@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+
+        <title>{{ config('app.name', 'TU SMPN 3 Cipatat') }}</title>
+
+        <!-- Fonts -->
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+
+        <!-- Scripts -->
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    </head>
+    <body class="bg-white font-sans text-slate-900 antialiased">
+        <div
+            id="tu-app-shell"
+            x-data="{ sidebarOpen: false, accountOpen: false }"
+            @keydown.escape.window="sidebarOpen = false; accountOpen = false"
+            class="flex min-h-screen bg-slate-50"
+        >
+            <!-- Sidebar -->
+            <aside
+                id="tu-sidebar"
+                :class="sidebarOpen ? 'flex translate-x-0' : 'hidden -translate-x-full lg:flex lg:translate-x-0'"
+                class="fixed inset-y-0 left-0 z-50 w-72 flex-col bg-blue-800 text-white shadow-2xl transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:shadow-none"
+            >
+                <div class="flex items-center gap-1 px-3 pt-3">
+                    <div class="relative flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-2 transition-colors duration-150 hover:bg-white/10">
+                        <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-bold text-blue-800 shadow-xs">
+                            TU
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <a href="{{ route(Auth::user()->dashboardRouteName()) }}" class="block w-full truncate text-left text-sm font-semibold text-white after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none">
+                                TU SMPN 3 Cipatat
+                            </a>
+                            <span class="block truncate text-xs text-blue-200">
+                                Portal · {{ Auth::user()->roleLabel() }}
+                            </span>
+                        </span>
+                    </div>
+
+                    <button
+                        type="button"
+                        @click="sidebarOpen = false"
+                        aria-label="Close menu"
+                        class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-blue-200 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:hidden"
+                    >
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                    </button>
+                </div>
+
+                <nav aria-label="Main" class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3">
+                    <ul class="flex flex-col gap-1">
+                        <li>
+                            <a
+                                href="{{ route(Auth::user()->dashboardRouteName()) }}"
+                                @if (request()->routeIs('*.dashboard', 'dashboard')) aria-current="page" @endif
+                                class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                            >
+                                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></svg>
+                                <span class="truncate">Dashboard</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="#administrasi" class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white lg:h-9">
+                                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M8 18v-1" /><path d="M12 18v-6" /><path d="M16 18v-3" /></svg>
+                                <span class="truncate">Administrasi TU</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="#arsip-surat" class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white lg:h-9">
+                                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+                                <span class="truncate">Arsip &amp; Surat</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="#jadwal-akademik" class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white lg:h-9">
+                                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M16 2v4" /><path d="M8 2v4" /><path d="M3 10h18" /></svg>
+                                <span class="truncate">Jadwal &amp; Agenda</span>
+                            </a>
+                        </li>
+                    </ul>
+
+                    @if (Auth::user()->hasRole('admin'))
+                        <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
+
+                        <div>
+                            <span id="sidebar-user-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                                User
+                            </span>
+                            <ul aria-labelledby="sidebar-user-section" class="flex flex-col gap-1">
+                                <li>
+                                    <a
+                                        href="{{ route('admin.users.index') }}"
+                                        @if (request()->routeIs('admin.users.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg>
+                                        <span class="truncate">Kelola User</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    @endif
+                </nav>
+            </aside>
+
+            <!-- Mobile Scrim -->
+            <div
+                x-show="sidebarOpen"
+                x-cloak
+                @click="sidebarOpen = false"
+                class="fixed inset-0 z-40 bg-blue-950/40 backdrop-blur-xs lg:hidden"
+            ></div>
+
+            <!-- Main Column -->
+            <div class="flex min-w-0 flex-1 flex-col bg-slate-50">
+                <header class="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 sm:px-4 lg:px-5">
+                    <button
+                        type="button"
+                        @click="sidebarOpen = true"
+                        aria-label="Menu"
+                        :aria-expanded="sidebarOpen.toString()"
+                        aria-controls="tu-sidebar"
+                        class="-ml-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-blue-800 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800 lg:hidden"
+                    >
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></svg>
+                    </button>
+
+                    <nav aria-label="Breadcrumb" class="min-w-0">
+                        <ol class="flex items-center gap-1.5 text-sm">
+                            <li class="hidden items-center gap-1.5 sm:flex">
+                                <a href="{{ route(Auth::user()->dashboardRouteName()) }}" class="rounded-sm whitespace-nowrap text-slate-500 transition-colors duration-150 hover:text-blue-800">
+                                    TU SMPN 3 Cipatat
+                                </a>
+                                <svg class="size-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                            </li>
+                            <li class="min-w-0">
+                                <span aria-current="page" class="block truncate font-medium text-blue-800">
+                                    {{ $breadcrumb ?? 'Dashboard' }}
+                                </span>
+                            </li>
+                        </ol>
+                    </nav>
+
+                    <div class="ml-auto flex items-center gap-3">
+                        <button type="button" class="hidden h-9 w-56 cursor-pointer items-center gap-2 rounded-lg bg-slate-50 px-3 text-sm text-slate-500 ring-1 ring-inset ring-slate-200 transition-colors duration-150 hover:ring-blue-300 md:inline-flex">
+                            <svg class="size-4 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
+                            <span class="grow text-left">Search</span>
+                            <kbd aria-hidden="true" class="rounded-sm border border-slate-200 bg-white px-1 font-mono text-[11px] font-medium text-blue-800">/</kbd>
+                        </button>
+
+                        <!-- Topbar User Dropdown (Hanya Foto Profil & Username) -->
+                        <div class="relative" @click.outside="accountOpen = false">
+                            <button
+                                type="button"
+                                id="topbar-user-menu-button"
+                                @click="accountOpen = !accountOpen"
+                                :aria-expanded="accountOpen.toString()"
+                                aria-controls="topbar-user-menu"
+                                class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800"
+                            >
+                                @if (Auth::user()->avatarUrl())
+                                    <img
+                                        src="{{ Auth::user()->avatarUrl() }}"
+                                        alt="{{ Auth::user()->name }}"
+                                        class="size-8 shrink-0 rounded-full object-cover ring-2 ring-blue-100"
+                                    />
+                                @else
+                                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-800 text-xs font-semibold text-white ring-2 ring-blue-100">
+                                        {{ Auth::user()->initials() }}
+                                    </span>
+                                @endif
+                                <span class="hidden max-w-36 truncate sm:block">{{ Auth::user()->name }}</span>
+                                <svg class="size-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                            </button>
+
+                            <div
+                                id="topbar-user-menu"
+                                x-show="accountOpen"
+                                x-cloak
+                                x-transition:enter="transition ease-out duration-150"
+                                x-transition:enter-start="opacity-0 scale-95"
+                                x-transition:enter-end="opacity-100 scale-100"
+                                x-transition:leave="transition ease-in duration-100"
+                                x-transition:leave-start="opacity-100 scale-100"
+                                x-transition:leave-end="opacity-0 scale-95"
+                                class="absolute right-0 z-30 mt-2 w-48 origin-top-right rounded-xl bg-white p-1.5 text-slate-800 shadow-lg ring-1 ring-slate-200"
+                            >
+                                <a href="{{ route('profile.edit') }}" class="flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-800">
+                                    <svg class="size-4 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" /></svg>
+                                    <span>Profile</span>
+                                </a>
+
+                                <a href="{{ route('profile.edit') }}#settings-password" class="flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-800">
+                                    <svg class="size-4 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg>
+                                    <span>Setting</span>
+                                </a>
+
+                                <div class="my-1 h-px bg-slate-200"></div>
+
+                                <form id="topbar-logout-form" method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-red-600 transition-colors duration-150 hover:bg-red-50">
+                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg>
+                                        <span>Logout</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <main class="w-full flex-1 px-3 py-4 sm:px-4 lg:px-5 lg:py-5">
+                    @isset($header)
+                        <div class="mb-4">
+                            {{ $header }}
+                        </div>
+                    @endisset
+
+                    {{ $slot }}
+                </main>
+            </div>
+        </div>
+
+        <x-toast-alerts />
+
+        <script>
+            document.getElementById('topbar-logout-form')?.addEventListener('submit', function (event) {
+                const form = this;
+
+                if (typeof window.Swal !== 'function') {
+                    return;
+                }
+
+                event.preventDefault();
+
+                window.Swal.fire({
+                    title: 'Konfirmasi Logout',
+                    text: 'Apakah Anda yakin ingin keluar dari sistem?',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#1e40af',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Ya, Logout',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+        </script>
+    </body>
+</html>
