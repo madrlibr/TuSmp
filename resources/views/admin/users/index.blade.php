@@ -101,6 +101,8 @@
                                 'role' => $selectedRole !== '' ? $selectedRole : null,
                                 'page' => $users->currentPage() > 1 ? $users->currentPage() : null,
                             ], fn ($value) => filled($value));
+                            $avatarUrl = $user->avatarUrl();
+                            $avatarThumbUrl = $user->avatarThumbUrl();
                         @endphp
                         <tr class="transition-colors duration-150 hover:bg-blue-50/40">
                             <td class="py-3 pr-4 pl-4 text-slate-500 tabular-nums sm:pl-5">
@@ -108,12 +110,35 @@
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-2.5">
-                                    @if ($user->avatarUrl())
-                                        <img
-                                            src="{{ $user->avatarUrl() }}"
-                                            alt="{{ $user->name }}"
-                                            class="size-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200"
-                                        />
+                                    @if ($avatarUrl)
+                                        <button
+                                            type="button"
+                                            class="avatar-preview-trigger group relative flex size-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full ring-1 ring-slate-200 transition hover:ring-2 hover:ring-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                                            data-avatar-src="{{ $avatarUrl }}"
+                                            data-avatar-thumb="{{ $avatarThumbUrl }}"
+                                            data-avatar-name="{{ $user->name }}"
+                                            data-avatar-role="{{ $user->roleLabel() }}"
+                                            data-avatar-email="{{ $user->email }}"
+                                            title="Klik untuk preview foto {{ $user->name }}"
+                                            aria-label="Preview foto profil {{ $user->name }}"
+                                        >
+                                            <img
+                                                src="{{ $avatarThumbUrl }}"
+                                                alt="{{ $user->name }}"
+                                                width="32"
+                                                height="32"
+                                                loading="{{ $loop->index < 4 ? 'eager' : 'lazy' }}"
+                                                decoding="async"
+                                                fetchpriority="{{ $loop->index < 4 ? 'high' : 'low' }}"
+                                                class="size-full object-cover transition-transform duration-150 group-hover:scale-105"
+                                            />
+                                            <span
+                                                class="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900/40 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                                                aria-hidden="true"
+                                            >
+                                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /><path d="M11 8v6" /><path d="M8 11h6" /></svg>
+                                            </span>
+                                        </button>
                                     @else
                                         <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-800 text-xs font-semibold text-white">
                                             {{ $user->initials() }}
@@ -186,7 +211,208 @@
         @endif
     </div>
 
+    <!-- Modal Preview Foto Profil -->
+    <div
+        id="index-avatar-preview-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="index-avatar-preview-name"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs"
+    >
+        <div id="index-avatar-preview-dialog" class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h2 id="index-avatar-preview-name" class="truncate text-base font-semibold text-slate-900"></h2>
+                        <span id="index-avatar-preview-role" class="inline-flex shrink-0 items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800 ring-1 ring-inset ring-blue-800/20"></span>
+                    </div>
+                    <p id="index-avatar-preview-email" class="mt-0.5 truncate text-xs text-slate-500"></p>
+                </div>
+                <button
+                    type="button"
+                    id="index-avatar-preview-close"
+                    aria-label="Tutup preview"
+                    class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                >
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5">
+                <div
+                    class="relative flex min-h-64 items-center justify-center overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200"
+                    style="background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%), linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e8f0 75%), linear-gradient(-45deg, transparent 75%, #e2e8f0 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;"
+                >
+                    <img
+                        id="index-avatar-preview-img"
+                        src=""
+                        alt="Preview foto profil"
+                        class="max-h-[65vh] w-full object-contain transition-opacity duration-150"
+                    />
+                    <div
+                        id="index-avatar-preview-loading"
+                        class="pointer-events-none absolute inset-0 hidden items-center justify-center bg-white/50 backdrop-blur-[1px]"
+                    >
+                        <div class="size-7 animate-spin rounded-full border-2 border-blue-800 border-t-transparent"></div>
+                    </div>
+                    <p id="index-avatar-preview-error" class="hidden px-4 text-center text-xs text-red-600">
+                        Gagal memuat foto profil.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end border-t border-slate-200 bg-slate-50 px-5 py-3">
+                <button
+                    type="button"
+                    id="index-avatar-preview-dismiss"
+                    class="inline-flex h-9 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                >
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
+        (function () {
+            const modal = document.getElementById('index-avatar-preview-modal');
+            const dialog = document.getElementById('index-avatar-preview-dialog');
+            const previewImg = document.getElementById('index-avatar-preview-img');
+            const nameEl = document.getElementById('index-avatar-preview-name');
+            const roleEl = document.getElementById('index-avatar-preview-role');
+            const emailEl = document.getElementById('index-avatar-preview-email');
+            const loadingEl = document.getElementById('index-avatar-preview-loading');
+            const errorEl = document.getElementById('index-avatar-preview-error');
+            const closeBtn = document.getElementById('index-avatar-preview-close');
+            const dismissBtn = document.getElementById('index-avatar-preview-dismiss');
+
+            const prefetchedUrls = new Set();
+            let activeRequestId = 0;
+
+            function prefetchFullImage(url) {
+                if (!url || prefetchedUrls.has(url)) {
+                    return;
+                }
+                prefetchedUrls.add(url);
+                const img = new Image();
+                img.decoding = 'async';
+                img.src = url;
+            }
+
+            function openAvatarPreview(trigger) {
+                if (!modal || !previewImg) {
+                    return;
+                }
+
+                const fullSrc = trigger.getAttribute('data-avatar-src') || '';
+                const thumbSrc = trigger.getAttribute('data-avatar-thumb') || '';
+                const userName = trigger.getAttribute('data-avatar-name') || 'Foto Profil';
+                const userRole = trigger.getAttribute('data-avatar-role') || '';
+                const userEmail = trigger.getAttribute('data-avatar-email') || '';
+
+                if (!fullSrc) {
+                    return;
+                }
+
+                activeRequestId += 1;
+                const currentRequest = activeRequestId;
+
+                if (nameEl) {
+                    nameEl.textContent = userName;
+                }
+                if (roleEl) {
+                    roleEl.textContent = userRole;
+                    roleEl.classList.toggle('hidden', !userRole);
+                }
+                if (emailEl) {
+                    emailEl.textContent = userEmail;
+                }
+
+                errorEl?.classList.add('hidden');
+                previewImg.classList.remove('hidden');
+                previewImg.alt = 'Foto profil ' + userName;
+
+                if (thumbSrc && thumbSrc !== fullSrc) {
+                    previewImg.src = thumbSrc;
+                    loadingEl?.classList.remove('hidden');
+                    loadingEl?.classList.add('flex');
+
+                    const hiRes = new Image();
+                    hiRes.decoding = 'async';
+                    hiRes.onload = function () {
+                        if (currentRequest !== activeRequestId) {
+                            return;
+                        }
+                        previewImg.src = fullSrc;
+                        loadingEl?.classList.add('hidden');
+                        loadingEl?.classList.remove('flex');
+                    };
+                    hiRes.onerror = function () {
+                        if (currentRequest !== activeRequestId) {
+                            return;
+                        }
+                        loadingEl?.classList.add('hidden');
+                        loadingEl?.classList.remove('flex');
+                    };
+                    hiRes.src = fullSrc;
+                } else {
+                    loadingEl?.classList.add('hidden');
+                    loadingEl?.classList.remove('flex');
+                    previewImg.src = fullSrc;
+                }
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.classList.add('overflow-hidden');
+            }
+
+            function closeAvatarPreview() {
+                if (!modal) {
+                    return;
+                }
+                activeRequestId += 1;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.classList.remove('overflow-hidden');
+            }
+
+            previewImg?.addEventListener('error', function () {
+                loadingEl?.classList.add('hidden');
+                loadingEl?.classList.remove('flex');
+                previewImg.classList.add('hidden');
+                errorEl?.classList.remove('hidden');
+            });
+
+            document.querySelectorAll('.avatar-preview-trigger').forEach(function (trigger) {
+                const warm = function () {
+                    prefetchFullImage(trigger.getAttribute('data-avatar-src'));
+                };
+                trigger.addEventListener('mouseenter', warm, { once: true });
+                trigger.addEventListener('focus', warm, { once: true });
+                trigger.addEventListener('click', function () {
+                    openAvatarPreview(trigger);
+                });
+            });
+
+            closeBtn?.addEventListener('click', closeAvatarPreview);
+            dismissBtn?.addEventListener('click', closeAvatarPreview);
+
+            modal?.addEventListener('click', function (event) {
+                if (dialog && !dialog.contains(event.target)) {
+                    closeAvatarPreview();
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+                    closeAvatarPreview();
+                }
+            });
+        })();
+
         document.querySelectorAll('.delete-user-form').forEach(function (form) {
             form.addEventListener('submit', function (event) {
                 event.preventDefault();

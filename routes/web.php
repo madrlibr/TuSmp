@@ -1,7 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\KelasController;
+use App\Http\Controllers\Admin\StudentController;
+use App\Http\Controllers\Admin\StudentDocumentController;
+use App\Http\Controllers\Admin\TingkatController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Siswa\StudentPortalController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +68,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:'.User::ROLE_ADMIN)->prefix('admin')->name('admin.')->group(function () {
         Route::resource('users', UserController::class)->except(['show']);
+        Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);
+        Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
+        Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);
+
+        Route::get('students/export', [StudentController::class, 'export'])->name('students.export');
+        Route::get('students/import', [StudentController::class, 'importForm'])->name('students.import');
+        Route::post('students/import', [StudentController::class, 'importStore'])->name('students.import.store');
+        Route::post('students/import/prepare', [StudentController::class, 'importPrepare'])->name('students.import.prepare');
+        Route::post('students/import/process', [StudentController::class, 'importProcess'])->name('students.import.process');
+        Route::post('students/import/report', [StudentController::class, 'importReport'])->name('students.import.report');
+        Route::get('students/import-template', [StudentController::class, 'importTemplate'])->name('students.import-template');
+        Route::delete('students/destroy-all', [StudentController::class, 'destroyAll'])->name('students.destroy-all');
+
+        Route::resource('students', StudentController::class)->parameters(['students' => 'student'])->except(['show']);
+        Route::post('students/{student}/generate-nipd', [StudentController::class, 'generateNipd'])
+            ->middleware('throttle:generate-nipd')
+            ->name('students.generate-nipd');
+        Route::get('students/{student}/orang-tua', [StudentController::class, 'parents'])->name('students.parents');
+        Route::put('students/{student}/orang-tua', [StudentController::class, 'updateParents'])->name('students.parents.update');
+        Route::get('students/{student}/pendidikan', [StudentController::class, 'education'])->name('students.education');
+        Route::put('students/{student}/pendidikan', [StudentController::class, 'updateEducation'])->name('students.education.update');
+        Route::get('students/{student}/kegemaran', [StudentController::class, 'hobbies'])->name('students.hobbies');
+        Route::put('students/{student}/kegemaran', [StudentController::class, 'updateHobbies'])->name('students.hobbies.update');
+        Route::get('students/{student}/berkas', [StudentController::class, 'documents'])->name('students.documents');
+        Route::post('students/{student}/berkas', [StudentController::class, 'uploadDocument'])->name('students.documents.store');
+        Route::get('students/{student}/berkas/{submission}', [StudentController::class, 'showDocumentFile'])->name('students.documents.file');
+        Route::delete('students/{student}/berkas/{submission}', [StudentController::class, 'destroyDocument'])->name('students.documents.destroy');
     });
 
     Route::get('/guru/dashboard', function () use ($iconUsers, $iconBook, $iconFile, $iconCheck) {
@@ -187,6 +219,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ],
         ]);
     })->middleware('role:'.User::ROLE_SISWA)->name('siswa.dashboard');
+
+    Route::middleware('role:'.User::ROLE_SISWA)->prefix('siswa')->name('siswa.')->group(function () {
+        Route::get('data', [StudentPortalController::class, 'edit'])->name('data.edit');
+        Route::put('data', [StudentPortalController::class, 'update'])->name('data.update');
+        Route::get('data/orang-tua', [StudentPortalController::class, 'parents'])->name('data.parents');
+        Route::put('data/orang-tua', [StudentPortalController::class, 'updateParents'])->name('data.parents.update');
+        Route::get('data/pendidikan', [StudentPortalController::class, 'education'])->name('data.education');
+        Route::put('data/pendidikan', [StudentPortalController::class, 'updateEducation'])->name('data.education.update');
+        Route::get('data/kegemaran', [StudentPortalController::class, 'hobbies'])->name('data.hobbies');
+        Route::put('data/kegemaran', [StudentPortalController::class, 'updateHobbies'])->name('data.hobbies.update');
+
+        Route::get('berkas', [StudentPortalController::class, 'documents'])->name('berkas.index');
+        Route::post('berkas', [StudentPortalController::class, 'uploadDocument'])->name('berkas.store');
+        Route::get('berkas/{submission}', [StudentPortalController::class, 'showDocumentFile'])->name('berkas.file');
+        Route::delete('berkas/{submission}', [StudentPortalController::class, 'destroyDocument'])->name('berkas.destroy');
+    });
 });
 
 Route::middleware('auth')->group(function () {

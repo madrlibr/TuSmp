@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\User;
+use App\Support\AvatarImageHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -68,7 +69,12 @@ class UserManagementTest extends TestCase
             ->get(route('admin.users.create'))
             ->assertOk()
             ->assertSee('Tambah User')
-            ->assertSee('Foto Profil');
+            ->assertSee('Foto Profil')
+            ->assertSee('w-full rounded-xl', false)
+            ->assertDontSee('max-w-2xl rounded-xl', false)
+            ->assertSee('avatar-adjust-trigger', false)
+            ->assertSee('avatar-adjust-modal', false)
+            ->assertSee('Pilih foto terlebih dahulu.');
 
         $avatarFile = UploadedFile::fake()->image('profil.jpg', 200, 200);
 
@@ -88,13 +94,19 @@ class UserManagementTest extends TestCase
         $this->assertNotNull($created->avatar);
         Storage::disk('public')->assertExists($created->avatar);
         $firstAvatar = $created->avatar;
+        $firstThumb = AvatarImageHelper::thumbPath($firstAvatar);
+        Storage::disk('public')->assertExists($firstThumb);
 
         $this->actingAs($admin)
             ->get(route('admin.users.edit', $created))
             ->assertOk()
             ->assertSee('Edit User')
             ->assertSee($created->email)
-            ->assertSee($created->avatarUrl());
+            ->assertSee($created->avatarUrl())
+            ->assertSee('w-full rounded-xl', false)
+            ->assertDontSee('max-w-2xl rounded-xl', false)
+            ->assertSee('avatar-adjust-trigger', false)
+            ->assertSee('avatar-adjust-modal', false);
 
         $newAvatarFile = UploadedFile::fake()->image('profil-baru.png', 200, 200);
 
@@ -113,13 +125,20 @@ class UserManagementTest extends TestCase
         $this->assertSame(User::ROLE_GURU, $created->role);
         $this->assertNotSame($firstAvatar, $created->avatar);
         Storage::disk('public')->assertMissing($firstAvatar);
+        Storage::disk('public')->assertMissing($firstThumb);
         Storage::disk('public')->assertExists($created->avatar);
         $secondAvatar = $created->avatar;
+        $secondThumb = AvatarImageHelper::thumbPath($secondAvatar);
+        Storage::disk('public')->assertExists($secondThumb);
 
         $this->actingAs($admin)
             ->get('http://localhost:8000/admin/users')
             ->assertOk()
-            ->assertSee('http://localhost:8000/storage/'.$created->avatar);
+            ->assertSee('http://localhost:8000/storage/'.$created->avatar)
+            ->assertSee('http://localhost:8000/storage/'.$secondThumb)
+            ->assertSee('avatar-preview-trigger', false)
+            ->assertSee('index-avatar-preview-modal', false)
+            ->assertSee('decoding="async"', false);
 
         // Cannot delete self
         $this->actingAs($admin)
@@ -135,5 +154,6 @@ class UserManagementTest extends TestCase
             ->assertSessionHas('toast_success');
         $this->assertDatabaseMissing('users', ['id' => $created->id]);
         Storage::disk('public')->assertMissing($secondAvatar);
+        Storage::disk('public')->assertMissing($secondThumb);
     }
 }

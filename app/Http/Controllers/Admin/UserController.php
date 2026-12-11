@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AvatarImageHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -23,6 +23,7 @@ class UserController extends Controller
         $role = (string) $request->query('role', '');
 
         $users = User::query()
+            ->select(['id', 'name', 'email', 'role', 'avatar', 'created_at'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($subQuery) use ($search) {
                     $subQuery->where('name', 'like', '%'.$search.'%')
@@ -70,6 +71,10 @@ class UserController extends Controller
         $avatarPath = $request->hasFile('avatar')
             ? $request->file('avatar')->store('avatars', 'public')
             : null;
+
+        if ($avatarPath) {
+            AvatarImageHelper::ensureThumbnail($avatarPath);
+        }
 
         User::create([
             'name' => $validated['name'],
@@ -122,13 +127,12 @@ class UserController extends Controller
         }
 
         if ($request->hasFile('avatar')) {
-            if ($user->avatar) {
-                Storage::disk('public')->delete($user->avatar);
-            }
+            AvatarImageHelper::deleteAvatarWithThumb($user->avatar);
 
             $payload['avatar'] = $request->file('avatar')->store('avatars', 'public');
+            AvatarImageHelper::ensureThumbnail($payload['avatar']);
         } elseif ($request->boolean('remove_avatar') && $user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
+            AvatarImageHelper::deleteAvatarWithThumb($user->avatar);
             $payload['avatar'] = null;
         }
 
@@ -160,9 +164,7 @@ class UserController extends Controller
                 ->with('toast_error', 'Akun yang sedang aktif tidak dapat dihapus.');
         }
 
-        if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
-        }
+        AvatarImageHelper::deleteAvatarWithThumb($user->avatar);
 
         $user->delete();
 

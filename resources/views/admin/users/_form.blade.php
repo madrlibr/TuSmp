@@ -4,43 +4,15 @@
 @endphp
 
 <div class="space-y-4">
-    <div>
-        <label for="user-avatar" class="mb-1.5 block text-sm font-medium text-slate-800">Foto Profil <span class="font-normal text-slate-500">(opsional, maks. 2 MB)</span></label>
-        <div class="flex flex-wrap items-center gap-4">
-            <div class="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-800 text-base font-semibold text-white ring-2 ring-blue-100">
-                <img
-                    id="avatar-preview-img"
-                    src="{{ $currentAvatarUrl ?? '' }}"
-                    alt="Preview foto profil"
-                    class="{{ $currentAvatarUrl ? '' : 'hidden ' }}size-full object-cover"
-                />
-                <span id="avatar-preview-fallback" class="{{ $currentAvatarUrl ? 'hidden' : '' }}">
-                    {{ $isEdit ? $user->initials() : 'TU' }}
-                </span>
-            </div>
-
-            <div class="min-w-0 flex-1 space-y-2">
-                <input
-                    id="user-avatar"
-                    name="avatar"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    class="block w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-600 file:mr-3 file:cursor-pointer file:border-0 file:bg-blue-800 file:px-3.5 file:py-2 file:text-xs file:font-medium file:text-white hover:file:bg-blue-900"
-                />
-                <p class="text-xs text-slate-500">Format yang didukung: JPG, PNG, atau WebP.</p>
-
-                @if ($isEdit && $currentAvatarUrl)
-                    <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600">
-                        <input type="checkbox" name="remove_avatar" value="1" class="rounded border-slate-300 text-blue-800 focus:ring-blue-800" />
-                        <span>Hapus foto saat ini</span>
-                    </label>
-                @endif
-            </div>
-        </div>
-        @error('avatar')
-            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-        @enderror
-    </div>
+    <x-avatar-upload
+        input-id="user-avatar"
+        label="Foto Profil"
+        :is-edit="$isEdit"
+        :current-avatar-url="$currentAvatarUrl"
+        :fallback-initials="$isEdit ? $user->initials() : 'TU'"
+        no-photo-message="Pilih foto terlebih dahulu."
+        helper-text="Format yang didukung: JPG, PNG, atau WebP. Klik logo profil untuk menyesuaikan posisi &amp; ukuran foto."
+    />
 
     <div>
         <label for="user-name" class="mb-1.5 block text-sm font-medium text-slate-800">Nama Lengkap</label>
@@ -152,24 +124,6 @@
 </div>
 
 <script>
-    document.getElementById('user-avatar')?.addEventListener('change', function (event) {
-        const file = event.target.files?.[0];
-        const previewImg = document.getElementById('avatar-preview-img');
-        const fallback = document.getElementById('avatar-preview-fallback');
-
-        if (!file || !previewImg) {
-            return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            previewImg.src = e.target.result;
-            previewImg.classList.remove('hidden');
-            fallback?.classList.add('hidden');
-        };
-        reader.readAsDataURL(file);
-    });
-
     document.getElementById('toggle-user-password')?.addEventListener('click', function () {
         const input = document.getElementById('user-password');
         const eyeOpen = document.getElementById('user-eye-open');

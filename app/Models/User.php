@@ -3,7 +3,10 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\AvatarImageHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -43,6 +46,20 @@ class User extends Authenticatable
     public function avatarUrl(): ?string
     {
         return $this->avatar ? asset('storage/'.ltrim($this->avatar, '/')) : null;
+    }
+
+    /**
+     * Get the optimized lightweight thumbnail URL for table/avatar list rendering.
+     */
+    public function avatarThumbUrl(): ?string
+    {
+        if (! $this->avatar) {
+            return null;
+        }
+
+        $thumbPath = AvatarImageHelper::resolveThumbPath($this->avatar);
+
+        return asset('storage/'.ltrim($thumbPath, '/'));
     }
 
     /**
@@ -86,6 +103,22 @@ class User extends Authenticatable
             self::ROLE_SISWA => 'Siswa',
             default => ucfirst((string) $this->role),
         };
+    }
+
+    /**
+     * Get the student profile associated with this user account.
+     */
+    public function student(): HasOne
+    {
+        return $this->hasOne(Student::class, 'user_id');
+    }
+
+    /**
+     * Get the student's submitted documents.
+     */
+    public function documentSubmissions(): HasMany
+    {
+        return $this->hasMany(StudentDocumentSubmission::class, 'user_id');
     }
 
     /**

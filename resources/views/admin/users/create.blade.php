@@ -17,7 +17,7 @@
         </div>
     </x-slot>
 
-    <div class="max-w-2xl rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80 sm:p-6">
+    <div class="w-full rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80 sm:p-6">
         <form method="POST" action="{{ route('admin.users.store') }}" enctype="multipart/form-data">
             @csrf
             @include('admin.users._form')
