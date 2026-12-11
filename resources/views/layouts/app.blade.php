@@ -111,6 +111,26 @@
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
                         <div>
+                            <span id="sidebar-konten-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                                Konten Sekolah
+                            </span>
+                            <ul aria-labelledby="sidebar-konten-section" class="flex flex-col gap-1">
+                                <li>
+                                    <a
+                                        href="{{ route('admin.profile_sekolah.index') }}"
+                                        @if (request()->routeIs('admin.profile_sekolah.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>
+                                        <span class="truncate">Profil Sekolah</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
+
+                        <div>
                             <span id="sidebar-akademik-siswa-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
                                 Akademik Siswa
                             </span>

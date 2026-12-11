@@ -1,18 +1,27 @@
 <?php
 
 use App\Http\Controllers\Admin\KelasController;
+use App\Http\Controllers\Admin\SchoolProfileController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentDocumentController;
 use App\Http\Controllers\Admin\TingkatController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Siswa\StudentPortalController;
+use App\Models\SchoolBanner;
+use App\Models\SchoolProfile;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('welcome', [
+        'banners' => SchoolBanner::query()
+            ->active()
+            ->ordered()
+            ->get(),
+        'profile' => SchoolProfile::current(),
+    ]);
 });
 
 Route::get('/dashboard', function (Request $request) {
@@ -67,6 +76,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->middleware('role:'.User::ROLE_ADMIN)->name('admin.dashboard');
 
     Route::middleware('role:'.User::ROLE_ADMIN)->prefix('admin')->name('admin.')->group(function () {
+        Route::get('profile_sekolah', [SchoolProfileController::class, 'index'])->name('profile_sekolah.index');
+        Route::put('profile_sekolah', [SchoolProfileController::class, 'update'])->name('profile_sekolah.update');
+        Route::post('profile_sekolah/banners', [SchoolProfileController::class, 'storeBanner'])->name('profile_sekolah.banners.store');
+        Route::put('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'updateBanner'])->name('profile_sekolah.banners.update');
+        Route::delete('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'destroyBanner'])->name('profile_sekolah.banners.destroy');
+
         Route::resource('users', UserController::class)->except(['show']);
         Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);
         Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
