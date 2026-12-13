@@ -7,7 +7,7 @@
 
 - [x] **T1** Konfigurasi waktu (`Asia/Jakarta`, locale `id`), `config/absensi.php`, Gate `absensi.koreksi` & `absensi.manual_koordinat`
 - [x] **T2** Skema & model `tahun_ajaran` + `jadwal_harian`
-- [ ] **T3** Skema & model `kalender_libur` + `jadwal_khusus`
+- [x] **T3** Skema & model `kalender_libur` + `jadwal_khusus`
 - [ ] **T4** `pengaturan_absensi` + seeder master
 - [ ] **T5** `JadwalResolver` + aturan konflik R4 + validasi pasca-resolusi
 
