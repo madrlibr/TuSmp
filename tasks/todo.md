@@ -9,11 +9,11 @@
 - [x] **T2** Skema & model `tahun_ajaran` + `jadwal_harian`
 - [x] **T3** Skema & model `kalender_libur` + `jadwal_khusus`
 - [x] **T4** `pengaturan_absensi` + seeder master
-- [ ] **T5** `JadwalResolver` + aturan konflik R4 + validasi pasca-resolusi
+- [x] **T5** `JadwalResolver` + aturan konflik R4 + validasi pasca-resolusi
 
 ## Checkpoint A — setelah T1–T5
 
-- [ ] Seluruh test hijau; `migrate:fresh --seed` sukses; nama kolom == kamus field §5
+- [x] Seluruh test hijau (79 test); `migrate:fresh --seed` sukses pada DB sementara; nama kolom == kamus field §5
 - [ ] **Review manusia**
 
 - [ ] **T6** CRUD `tahun_ajaran` (UI admin)
