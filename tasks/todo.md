@@ -17,7 +17,7 @@
 - [ ] **Review manusia**
 
 - [x] **T6** CRUD `tahun_ajaran` (UI admin)
-- [ ] **T7** CRUD `jadwal_harian` (UI admin, validasi T-07)
+- [x] **T7** CRUD `jadwal_harian` (UI admin, validasi T-07)
 - [ ] **T8** CRUD `kalender_libur` + `jadwal_khusus` (UI admin, tanpa jurusan)
 - [ ] **T9** `QrCodeParser` + `GeoLocationService`
 - [ ] **T10** `AbsensiToleransiService` (T-01…T-08, 100% cabang)
