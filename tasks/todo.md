@@ -8,7 +8,7 @@
 - [x] **T1** Konfigurasi waktu (`Asia/Jakarta`, locale `id`), `config/absensi.php`, Gate `absensi.koreksi` & `absensi.manual_koordinat`
 - [x] **T2** Skema & model `tahun_ajaran` + `jadwal_harian`
 - [x] **T3** Skema & model `kalender_libur` + `jadwal_khusus`
-- [ ] **T4** `pengaturan_absensi` + seeder master
+- [x] **T4** `pengaturan_absensi` + seeder master
 - [ ] **T5** `JadwalResolver` + aturan konflik R4 + validasi pasca-resolusi
 
 ## Checkpoint A — setelah T1–T5

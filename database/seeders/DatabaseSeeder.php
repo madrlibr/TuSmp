@@ -2,11 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Models\JadwalHarian;
 use App\Models\Kelas;
+use App\Models\PengaturanAbsensi;
 use App\Models\Student;
 use App\Models\StudentDocument;
 use App\Models\StudentDocumentSubmission;
 use App\Models\Tingkat;
+use App\Models\TahunAjaran;
 use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -202,5 +205,44 @@ class DatabaseSeeder extends Seeder
                 );
             }
         }
+
+        $tahunAjaran = TahunAjaran::updateOrCreate(
+            ['nama' => '2026/2027 - Ganjil'],
+            [
+                'semester' => 'ganjil',
+                'tanggal_mulai' => '2026-07-13',
+                'tanggal_selesai' => '2026-12-19',
+                'is_active' => true,
+            ]
+        );
+
+        $hariSekolah = [
+            'jam_masuk' => '07:00',
+            'toleransi_terlambat' => 15,
+            'jam_auto_alpa' => '07:45',
+            'jam_mulai_pulang' => '15:00',
+            'durasi_pulang' => 30,
+        ];
+
+        foreach (['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'] as $hari) {
+            JadwalHarian::updateOrCreate(
+                ['tahun_ajaran_id' => $tahunAjaran->id, 'hari' => $hari],
+                [
+                    'jam_masuk' => $hariSekolah['jam_masuk'],
+                    'toleransi_terlambat' => $hariSekolah['toleransi_terlambat'],
+                    'jam_auto_alpa' => $hariSekolah['jam_auto_alpa'],
+                    'jam_mulai_pulang' => $hariSekolah['jam_mulai_pulang'],
+                    'durasi_pulang' => $hariSekolah['durasi_pulang'],
+                    'is_libur' => in_array($hari, ['sabtu', 'minggu'], true),
+                ]
+            );
+        }
+
+        $pengaturanAbsensi = PengaturanAbsensi::first() ?? new PengaturanAbsensi();
+        $pengaturanAbsensi->fill([
+            'sekolah_latitude' => -6.8312345,
+            'sekolah_longitude' => 107.4212345,
+            'radius_izin_scan' => 150,
+        ])->save();
     }
 }
