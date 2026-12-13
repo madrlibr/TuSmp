@@ -25,7 +25,6 @@
             id="scan-form"
             method="POST"
             action="{{ route('absensi.scan.store') }}"
-            x-data="{ jenis: 'siswa' }"
             class="space-y-4 rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80"
         >
             @csrf
@@ -45,7 +44,7 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="scan-jenis" class="mb-1.5 block text-sm font-medium text-slate-800">Jenis Absensi</label>
-                    <select id="scan-jenis" name="jenis" x-model="jenis" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    <select id="scan-jenis" name="jenis" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
                         <option value="siswa">Siswa</option>
                         <option value="guru">Guru</option>
                     </select>
@@ -59,18 +58,18 @@
                 </div>
             </div>
 
-            <div x-show="jenis === 'siswa'">
-                <label for="scan-kode" class="mb-1.5 block text-sm font-medium text-slate-800">Kode QR Siswa</label>
+            <div>
+                <label for="scan-kode" class="mb-1.5 block text-sm font-medium text-slate-800">Kode QR</label>
                 <input
                     id="scan-kode"
                     name="kode_qr"
                     type="text"
-                    :disabled="jenis === 'guru'"
+                    required
                     autocomplete="off"
-                    placeholder="S:0135482910"
+                    placeholder="S:0135482910 atau G:12"
                     class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
                 />
-                <p class="mt-1 text-xs text-slate-500">Format kode: S:&lt;NISN&gt;. Kartu lama mengikuti pola yang sudah dikonfigurasi.</p>
+                <p class="mt-1 text-xs text-slate-500">Siswa: S:&lt;NISN&gt;. Guru: G:&lt;ID user&gt;. Kartu lama mengikuti pola yang sudah dikonfigurasi.</p>
             </div>
 
             @if (Auth::user()->hasRole('admin'))

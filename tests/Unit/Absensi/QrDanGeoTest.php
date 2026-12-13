@@ -57,6 +57,24 @@ class QrDanGeoTest extends TestCase
         Log::shouldHaveReceived('warning')->once();
     }
 
+    public function test_parser_guru_menerima_format_g_id(): void
+    {
+        $parser = app(QrCodeParser::class);
+
+        $this->assertSame(12, $parser->parseGuru('G:12'));
+        $this->assertSame(12, $parser->parseGuru('  G:12  '));
+    }
+
+    public function test_parser_guru_menolak_format_lain(): void
+    {
+        $parser = app(QrCodeParser::class);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Format QR tidak dikenali. Lapor ke piket.');
+
+        $parser->parseGuru('S:0135482910');
+    }
+
     public function test_haversine_menghitung_jarak_dalam_meter(): void
     {
         $geo = app(GeoLocationService::class);

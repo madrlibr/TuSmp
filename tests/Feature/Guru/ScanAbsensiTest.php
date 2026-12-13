@@ -196,7 +196,7 @@ class ScanAbsensiTest extends TestCase
         $this->scan(['kode_qr' => 'CARD-123'])->assertSessionHas('toast_error', 'Format QR tidak dikenali. Lapor ke piket.');
     }
 
-    public function test_guru_scan_sendiri_tanpa_toleransi_dinyatakan_hadir(): void
+    public function test_guru_scan_memakai_qr_tanpa_toleransi_dinyatakan_hadir(): void
     {
         $this->seed();
         $this->waktu('08:30:00');
@@ -204,12 +204,37 @@ class ScanAbsensiTest extends TestCase
 
         $this->scan([
             'jenis' => 'guru',
-            'kode_qr' => null,
+            'kode_qr' => 'G:'.$guru->id,
         ], $guru)->assertSessionHas('toast_success');
 
         $this->assertDatabaseHas('absensi', [
             'user_id' => $guru->id,
             'status' => Absensi::STATUS_HADIR,
+            'sumber' => Absensi::SUMBER_SCAN,
         ]);
+    }
+
+    public function test_qr_guru_tidak_ditemukan_ditolak(): void
+    {
+        $this->seed();
+        $this->waktu('08:30:00');
+
+        $this->scan([
+            'jenis' => 'guru',
+            'kode_qr' => 'G:99999',
+        ])->assertSessionHas('toast_error', 'QR guru tidak ditemukan atau bukan akun guru.');
+
+        $this->assertSame(0, Absensi::count());
+    }
+
+    public function test_qr_guru_tidak_boleh_memakai_format_siswa(): void
+    {
+        $this->seed();
+        $this->waktu('08:30:00');
+
+        $this->scan([
+            'jenis' => 'guru',
+            'kode_qr' => 'S:0135482910',
+        ])->assertSessionHas('toast_error', 'Format QR tidak dikenali. Lapor ke piket.');
     }
 }

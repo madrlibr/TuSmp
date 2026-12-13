@@ -6,6 +6,8 @@
 > **Revisi 0.2:** setuju timezone/locale (Q6); aturan pulang dipertegas + **absensi manual** ditambahkan (Q8); parser QR lama dibuat konfigurabel (Q10); scan pakai POST+CSRF dengan service layer (Q1); **role & tabel `users` tidak disentuh** (Q4/Q5); **jadwal khusus per tanggal/rentang** ditambahkan (Q9); Q2/Q3/Q7/Q11/Q12/Q13 disetujui sesuai usulan.
 >
 > **Keputusan final 13 Des 2026:** R1 scan POST+CSRF ✓ · R2 manual oleh admin/guru, siswa hanya melihat ✓ · R3 jadwal khusus melekat pada kalender libur ✓ · R4 konflik jadwal khusus → paling spesifik menang, konflik setingkat ditolak ✓. Semua open questions tertutup.
+>
+> **Koreksi 13 Des 2026 (T12):** scan guru **juga memakai QR kartu**, bukan akun login. Format yang dipakai: `G:<user_id>` (kartu guru akan dibagikan kemudian). Tidak ada kolom baru di `users`; format bisa diganti di `QrCodeParser` bila klien menentukan NIP.
 
 ---
 
@@ -258,7 +260,7 @@ selain itu           → ditolak (kecuali piketOverride admin, atau absensi manu
 | Q-02 | QR legacy cocok dengan regex di `config/absensi.php` | dipetakan ke NISN |
 | Q-03 | QR legacy belum terisi / format tak dikenal | ditolak: `Format QR tidak dikenali. Lapor ke piket.` + log aplikasi |
 | Q-04 | NISN tidak ditemukan/duplikat | ditolak dengan pesan jelas |
-| Q-05 | guru scan 08:30 | `hadir`, tanpa toleransi/alpa/kabur |
+| Q-05 | guru scan QR `G:<user_id>` pukul 08:30 | `hadir`, tanpa toleransi/alpa/kabur |
 | Q-06 | koreksi siswa → `terlambat` | diperbolehkan |
 | Q-07 | koreksi guru → `terlambat` | ditolak validasi |
 

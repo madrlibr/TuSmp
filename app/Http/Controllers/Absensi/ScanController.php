@@ -56,7 +56,18 @@ class ScanController extends Controller
         $guru = null;
 
         if ($validated['jenis'] === 'guru') {
-            $guru = $actor;
+            try {
+                $userId = $this->qr->parseGuru((string) $validated['kode_qr']);
+            } catch (InvalidArgumentException $exception) {
+                return back()->with('toast_error', $exception->getMessage());
+            }
+
+            $guru = User::find($userId);
+
+            if (! $guru || ! $guru->hasRole([User::ROLE_ADMIN, User::ROLE_GURU])) {
+                return back()->with('toast_error', 'QR guru tidak ditemukan atau bukan akun guru.');
+            }
+
             $kelasId = null;
             $tingkatId = null;
         } else {

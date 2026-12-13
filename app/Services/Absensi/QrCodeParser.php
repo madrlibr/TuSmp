@@ -39,4 +39,22 @@ final class QrCodeParser
 
         throw new InvalidArgumentException('Format QR tidak dikenali. Lapor ke piket.');
     }
+
+    /**
+     * Extract a user id from a teacher card QR with the `G:<user_id>` format.
+     *
+     * @throws InvalidArgumentException when the payload is not a teacher QR
+     */
+    public function parseGuru(string $payload): int
+    {
+        $payload = trim($payload);
+
+        if (preg_match('/^G:(\d+)$/', $payload, $matches) === 1) {
+            return (int) $matches[1];
+        }
+
+        Log::warning('Format QR guru tidak dikenali.', ['payload' => $payload]);
+
+        throw new InvalidArgumentException('Format QR tidak dikenali. Lapor ke piket.');
+    }
 }
