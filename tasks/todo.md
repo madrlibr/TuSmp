@@ -1,0 +1,69 @@
+# Task List — Sistem Absensi & Portal Siswa SMP (MVP)
+
+> Rencana lengkap: `tasks/plan.md` · Spec: `docs/rancangan-absensi-smp.md` v0.2 (disetujui 13 Des 2026)
+> Belum ada kode yang ditulis. Implementasi dimulai setelah rencana ini disetujui.
+
+## Phase 1 — Fondasi & Master
+
+- [x] **T1** Konfigurasi waktu (`Asia/Jakarta`, locale `id`), `config/absensi.php`, Gate `absensi.koreksi` & `absensi.manual_koordinat`
+- [ ] **T2** Skema & model `tahun_ajaran` + `jadwal_harian`
+- [ ] **T3** Skema & model `kalender_libur` + `jadwal_khusus`
+- [ ] **T4** `pengaturan_absensi` + seeder master
+- [ ] **T5** `JadwalResolver` + aturan konflik R4 + validasi pasca-resolusi
+
+## Checkpoint A — setelah T1–T5
+
+- [ ] Seluruh test hijau; `migrate:fresh --seed` sukses; nama kolom == kamus field §5
+- [ ] **Review manusia**
+
+- [ ] **T6** CRUD `tahun_ajaran` (UI admin)
+- [ ] **T7** CRUD `jadwal_harian` (UI admin, validasi T-07)
+- [ ] **T8** CRUD `kalender_libur` + `jadwal_khusus` (UI admin, tanpa jurusan)
+- [ ] **T9** `QrCodeParser` + `GeoLocationService`
+- [ ] **T10** `AbsensiToleransiService` (T-01…T-08, 100% cabang)
+
+## Checkpoint B — setelah T6–T10
+
+- [ ] Resolver + toleransi hijau; alur master bisa dipakai
+- [ ] **Review manusia**
+
+## Phase 2 — Scan
+
+- [ ] **T11** Skema & model `absensi` + `absensi_koreksi_logs`
+- [ ] **T12** Endpoint scan siswa & guru (POST+CSRF, QR, GPS, T-01…T-05, P-01…P-04, L-01…L-06)
+- [ ] **T13** Koordinat manual + `absensi_koordinat_manual_logs` (G-03…G-05)
+
+## Checkpoint C — setelah T11–T13
+
+- [ ] Scan end-to-end di browser; pesan T-03 persis; override admin & GPS terverifikasi
+- [ ] **Review manusia**
+
+## Phase 3 — Manual, Koreksi, Auto-alpa
+
+- [ ] **T14** Absensi manual siswa & guru (M-01…M-06, alasan wajib, siswa 403)
+- [ ] **T15** Koreksi tunggal + audit (Q-06/Q-07)
+- [ ] **T16** Scheduler `absensi:auto-alpa` + schedule tiap menit (T-06…T-08)
+
+## Checkpoint D — setelah T14–T16
+
+- [ ] Scan ditolak → manual → koreksi → audit; auto-alpa idempoten
+- [ ] Test regresi: tidak ada izin keluar/auto-kabur/jurusan/migrasi ke `users`
+- [ ] **Review manusia**
+
+## Phase 4 — Portal, Rekap, Dashboard
+
+- [ ] **T17** Portal siswa: absensi hari ini, jadwal (termasuk khusus), rekap, riwayat koreksi
+- [ ] **T18** Rekap harian/bulanan + filter + statistik H/T/S/I/A
+- [ ] **T19** Ekspor Excel (pakai `StudentSpreadsheetHelper`, kop + tanda tangan)
+- [ ] **T20** Dashboard admin & guru pakai angka nyata
+- [ ] **T21** Dashboard siswa pakai angka nyata
+
+## Checkpoint E — MVP selesai
+
+- [ ] `php artisan test`, `npm run build`, `vendor/bin/pint --test` hijau
+- [ ] Semua success criteria §8 terpenuhi
+- [ ] **Review akhir sebelum Fase 2**
+
+## Backlog Fase 2 (belum dijadwalkan)
+
+- [ ] B1 Koreksi massal · B2 Rekap semester/tahun · B3 PDF · B4 Statistik grafik · B5 Email orang tua · B6 Impor + log · B7 Kecualikan siswa dari 2FA
