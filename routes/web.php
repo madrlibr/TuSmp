@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentDocumentController;
 use App\Http\Controllers\Admin\TingkatController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Siswa\StudentPortalController;
 use App\Models\SchoolBanner;
@@ -86,6 +87,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);
         Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
         Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);
+
+        Route::resource('tahun-ajaran', TahunAjaranController::class)
+            ->parameters(['tahun-ajaran' => 'tahunAjaran'])
+            ->only(['index', 'store', 'update', 'destroy']);
 
         Route::get('students/export', [StudentController::class, 'export'])->name('students.export');
         Route::get('students/import', [StudentController::class, 'importForm'])->name('students.import');

@@ -16,7 +16,7 @@
 - [x] Seluruh test hijau (79 test); `migrate:fresh --seed` sukses pada DB sementara; nama kolom == kamus field §5
 - [ ] **Review manusia**
 
-- [ ] **T6** CRUD `tahun_ajaran` (UI admin)
+- [x] **T6** CRUD `tahun_ajaran` (UI admin)
 - [ ] **T7** CRUD `jadwal_harian` (UI admin, validasi T-07)
 - [ ] **T8** CRUD `kalender_libur` + `jadwal_khusus` (UI admin, tanpa jurusan)
 - [ ] **T9** `QrCodeParser` + `GeoLocationService`
