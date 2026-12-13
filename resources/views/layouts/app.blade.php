@@ -220,6 +220,46 @@
                                 </li>
                             </ul>
                         </div>
+
+                        <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
+
+                        <div>
+                            <span id="sidebar-absensi-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                                Absensi
+                            </span>
+                            <ul aria-labelledby="sidebar-absensi-section" class="flex flex-col gap-1">
+                                <li>
+                                    <a
+                                        href="{{ route('admin.tahun-ajaran.index') }}"
+                                        @if (request()->routeIs('admin.tahun-ajaran.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                                        <span class="truncate">Tahun Ajaran</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
+                                        href="{{ route('admin.jadwal-harian.index') }}"
+                                        @if (request()->routeIs('admin.jadwal-harian.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                        <span class="truncate">Jadwal Harian</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
+                                        href="{{ route('admin.kalender-libur.index') }}"
+                                        @if (request()->routeIs('admin.kalender-libur.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                                        <span class="truncate">Kalender Libur</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
                     @endif
 
                     @if (Auth::user()->hasRole('siswa'))

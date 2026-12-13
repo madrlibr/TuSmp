@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\StudentDocumentController;
 use App\Http\Controllers\Admin\TingkatController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Absensi\JadwalHarianController;
+use App\Http\Controllers\Absensi\KalenderLiburController;
 use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Siswa\StudentPortalController;
@@ -95,6 +96,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::resource('jadwal-harian', JadwalHarianController::class)
             ->parameters(['jadwal-harian' => 'jadwalHarian'])
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::resource('kalender-libur', KalenderLiburController::class)
+            ->parameters(['kalender-libur' => 'kalenderLibur'])
             ->only(['index', 'store', 'update', 'destroy']);
 
         Route::get('students/export', [StudentController::class, 'export'])->name('students.export');
