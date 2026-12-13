@@ -19,7 +19,7 @@
 - [x] **T6** CRUD `tahun_ajaran` (UI admin)
 - [x] **T7** CRUD `jadwal_harian` (UI admin, validasi T-07)
 - [x] **T8** CRUD `kalender_libur` + `jadwal_khusus` (UI admin, tanpa jurusan)
-- [ ] **T9** `QrCodeParser` + `GeoLocationService`
+- [x] **T9** `QrCodeParser` + `GeoLocationService`
 - [ ] **T10** `AbsensiToleransiService` (T-01…T-08, 100% cabang)
 
 ## Checkpoint B — setelah T6–T10
