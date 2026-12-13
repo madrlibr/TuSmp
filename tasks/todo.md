@@ -29,7 +29,7 @@
 
 ## Phase 2 — Scan
 
-- [ ] **T11** Skema & model `absensi` + `absensi_koreksi_logs`
+- [x] **T11** Skema & model `absensi` + `absensi_koreksi_logs`
 - [ ] **T12** Endpoint scan siswa & guru (POST+CSRF, QR, GPS, T-01…T-05, P-01…P-04, L-01…L-06)
 - [ ] **T13** Koordinat manual + `absensi_koordinat_manual_logs` (G-03…G-05)
 
