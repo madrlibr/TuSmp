@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class JadwalHarian extends Model
+{
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'jadwal_harian';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'tahun_ajaran_id',
+        'hari',
+        'jam_masuk',
+        'toleransi_terlambat',
+        'jam_auto_alpa',
+        'jam_mulai_pulang',
+        'durasi_pulang',
+        'is_libur',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'tahun_ajaran_id' => 'integer',
+            'toleransi_terlambat' => 'integer',
+            'durasi_pulang' => 'integer',
+            'is_libur' => 'boolean',
+        ];
+    }
+
+    /**
+     * Get the academic year that owns this daily schedule.
+     */
+    public function tahunAjaran(): BelongsTo
+    {
+        return $this->belongsTo(TahunAjaran::class, 'tahun_ajaran_id');
+    }
+}
