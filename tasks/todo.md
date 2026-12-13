@@ -20,11 +20,11 @@
 - [x] **T7** CRUD `jadwal_harian` (UI admin, validasi T-07)
 - [x] **T8** CRUD `kalender_libur` + `jadwal_khusus` (UI admin, tanpa jurusan)
 - [x] **T9** `QrCodeParser` + `GeoLocationService`
-- [ ] **T10** `AbsensiToleransiService` (T-01…T-08, 100% cabang)
+- [x] **T10** `AbsensiToleransiService` (T-01…T-08, 100% cabang)
 
 ## Checkpoint B — setelah T6–T10
 
-- [ ] Resolver + toleransi hijau; alur master bisa dipakai
+- [x] Resolver + toleransi hijau (117 test); alur master bisa dipakai dan terverifikasi di browser
 - [ ] **Review manusia**
 
 ## Phase 2 — Scan
