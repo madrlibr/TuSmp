@@ -10,6 +10,7 @@ use App\Http\Controllers\Absensi\JadwalHarianController;
 use App\Http\Controllers\Absensi\KalenderLiburController;
 use App\Http\Controllers\Absensi\KoreksiController;
 use App\Http\Controllers\Absensi\ManualAbsensiController;
+use App\Http\Controllers\Absensi\RekapController;
 use App\Http\Controllers\Absensi\ScanController;
 use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\ProfileController;
@@ -89,6 +90,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('absensi/manual', [ManualAbsensiController::class, 'store'])->name('absensi.manual.store');
         Route::get('absensi/koreksi', [KoreksiController::class, 'index'])->name('absensi.koreksi.index');
         Route::put('absensi/koreksi/{absensi}', [KoreksiController::class, 'update'])->name('absensi.koreksi.update');
+        Route::get('absensi/rekap', [RekapController::class, 'index'])->name('admin.rekap.index');
     });
 
     Route::middleware('role:'.User::ROLE_ADMIN)->prefix('admin')->name('admin.')->group(function () {
