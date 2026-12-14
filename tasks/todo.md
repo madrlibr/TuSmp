@@ -68,4 +68,5 @@
 ## Backlog Fase 2
 
 - [x] B1 Koreksi massal (179 test hijau)
-- [ ] B2 Rekap semester/tahun · B3 PDF · B4 Statistik grafik · B5 Email orang tua · B6 Impor + log · B7 Kecualikan siswa dari 2FA
+- [x] B2 Rekap semester/tahun ajaran (sudah ada di T18, dikunci dengan test)
+- [ ] B3 PDF · B4 Statistik grafik · B5 Email orang tua · B6 Impor + log · B7 Kecualikan siswa dari 2FA

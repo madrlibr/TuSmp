@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\Absensi;
 use App\Models\Kelas;
 use App\Models\Student;
+use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -80,5 +81,28 @@ class RekapAbsensiTest extends TestCase
             ->assertOk()
             ->assertSee('0599999994')
             ->assertDontSee('0599999995');
+    }
+
+    public function test_filter_tahun_ajaran_dan_semester_diterapkan(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $tahun = TahunAjaran::where('nama', '2026/2027 - Ganjil')->firstOrFail();
+        $siswa = Student::factory()->create(['nisn' => '0599999997']);
+
+        $this->beriAbsensi($siswa, '2026-12-07', Absensi::STATUS_HADIR);
+        $this->beriAbsensi($siswa, '2027-01-07', Absensi::STATUS_ALPA);
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekap.index', ['tahun_ajaran_id' => $tahun->id]))
+            ->assertOk()
+            ->assertSee('07 Desember 2026')
+            ->assertDontSee('07 Januari 2027');
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekap.index', ['semester' => 'genap']))
+            ->assertOk()
+            ->assertSee('07 Januari 2027')
+            ->assertDontSee('07 Desember 2026');
     }
 }

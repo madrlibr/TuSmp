@@ -310,7 +310,9 @@ Halaman `siswa.absensi`: kartu status hari ini (H/T/S/I/A + jam masuk/pulang), *
 
 ## 12. Rekap, Laporan & Ekspor
 
-Periode harian/bulanan (MVP), semester/tahun ajaran (Fase 2). Filter `tahun_ajaran_id`, `semester`, `tingkat_id`, `kelas_id`, rentang `tanggal`, `status`. Eager load `student.kelas.tingkat`, dilarang N+1. Ringkasan H/T/S/I/A per kelas & sekolah + persentase. Excel: perpanjang `StudentSpreadsheetHelper` (Q2). PDF: `barryvdh/laravel-dompdf` (Q3), kop `config('school')` + tanda tangan `SchoolProfile::current()`.
+Periode harian/bulanan (MVP), semester/tahun ajaran (**B2 selesai**). Filter `tahun_ajaran_id`, `semester`, `tingkat_id`, `kelas_id`, rentang `tanggal_mulai`/`tanggal_selesai`, `status`. Eager load `student.kelas.tingkat`, dilarang N+1. Ringkasan H/T/S/I/A per kelas & sekolah + persentase.
+
+**Asumsi B2:** karena `absensi` tidak menyimpan `tahun_ajaran_id`/`semester`, filter tahun ajaran memakai rentang `tanggal_mulai`–`tanggal_selesai` dari master, sedangkan filter semester memakai rentang bulan: ganjil = Juli–Desember, genap = Januari–Juni. Jika klien memakai kalender semester lain, sesuaikan `RekapService`. Excel: perpanjang `StudentSpreadsheetHelper` (Q2). PDF: `barryvdh/laravel-dompdf` (Q3), kop `config('school')` + tanda tangan `SchoolProfile::current()`.
 
 ---
 
