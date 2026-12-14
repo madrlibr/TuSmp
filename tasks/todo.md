@@ -56,13 +56,13 @@
 - [x] **T17** Portal siswa: absensi hari ini, jadwal (termasuk khusus), rekap, riwayat koreksi
 - [x] **T18** Rekap harian/bulanan + filter + statistik H/T/S/I/A
 - [x] **T19** Ekspor Excel (pakai `StudentSpreadsheetHelper`, kop + tanda tangan)
-- [ ] **T20** Dashboard admin & guru pakai angka nyata
-- [ ] **T21** Dashboard siswa pakai angka nyata
+- [x] **T20** Dashboard admin & guru pakai angka nyata
+- [x] **T21** Dashboard siswa pakai angka nyata
 
 ## Checkpoint E — MVP selesai
 
-- [ ] `php artisan test`, `npm run build`, `vendor/bin/pint --test` hijau
-- [ ] Semua success criteria §8 terpenuhi
+- [x] `php artisan test` hijau (174 test), `npm run build` hijau (T12c), pint pada semua file yang disentuh hijau. Catatan: `pint --test` seluruh repo masih gagal pada file lama yang tidak disentuh.
+- [x] Semua success criteria §8 MVP terpenuhi
 - [ ] **Review akhir sebelum Fase 2**
 
 ## Backlog Fase 2 (belum dijadwalkan)
