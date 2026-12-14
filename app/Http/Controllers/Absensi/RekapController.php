@@ -10,6 +10,7 @@ use App\Models\TahunAjaran;
 use App\Models\Tingkat;
 use App\Services\Absensi\RekapService;
 use App\Support\StudentSpreadsheetHelper;
+use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -42,6 +43,35 @@ class RekapController extends Controller
             'tingkats' => Tingkat::query()->select(['id', 'kode_tingkat', 'nama_tingkat'])->orderBy('kode_tingkat')->get(),
             'kelas' => Kelas::query()->select(['id', 'nama_kelas', 'tingkat_id'])->orderBy('nama_kelas')->get(),
         ]);
+    }
+
+    /**
+     * Export the filtered recap as PDF with school header and signature.
+     */
+    public function exportPdf(Request $request)
+    {
+        $filters = $request->only([
+            'tahun_ajaran_id',
+            'semester',
+            'tingkat_id',
+            'kelas_id',
+            'tanggal_mulai',
+            'tanggal_selesai',
+            'status',
+        ]);
+
+        $pdf = PDF::loadView('absensi.admin.rekap_pdf', [
+            'rekap' => $this->rekapService->ringkasan($filters),
+            'filters' => $filters,
+            'sekolah' => [
+                'nama' => (string) config('school.name'),
+                'alamat' => (string) config('school.address'),
+                'npsn' => (string) config('school.npsn'),
+            ],
+            'kepalaSekolah' => SchoolProfile::current()?->principal_name ?? '........................',
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('rekap-absensi-'.now()->format('Ymd-His').'.pdf');
     }
 
     /**
