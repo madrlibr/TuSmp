@@ -13,6 +13,7 @@ use App\Http\Controllers\Absensi\ManualAbsensiController;
 use App\Http\Controllers\Absensi\ScanController;
 use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Siswa\PortalAbsensiController;
 use App\Http\Controllers\Siswa\StudentPortalController;
 use App\Models\SchoolBanner;
 use App\Models\SchoolProfile;
@@ -271,6 +272,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('data/pendidikan', [StudentPortalController::class, 'updateEducation'])->name('data.education.update');
         Route::get('data/kegemaran', [StudentPortalController::class, 'hobbies'])->name('data.hobbies');
         Route::put('data/kegemaran', [StudentPortalController::class, 'updateHobbies'])->name('data.hobbies.update');
+
+        Route::get('absensi', [PortalAbsensiController::class, 'index'])->name('absensi');
+        Route::get('absensi/riwayat', [PortalAbsensiController::class, 'riwayat'])->name('absensi.riwayat');
 
         Route::get('berkas', [StudentPortalController::class, 'documents'])->name('berkas.index');
         Route::post('berkas', [StudentPortalController::class, 'uploadDocument'])->name('berkas.store');

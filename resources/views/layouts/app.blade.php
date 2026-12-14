@@ -344,6 +344,16 @@
                             <ul aria-labelledby="sidebar-siswa-akademik-section" class="flex flex-col gap-1">
                                 <li>
                                     <a
+                                        href="{{ route('siswa.absensi') }}"
+                                        @if (request()->routeIs('siswa.absensi*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                                        <span class="truncate">Absensi Saya</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
                                         href="{{ route('siswa.data.edit') }}"
                                         @if (request()->routeIs('siswa.data.*')) aria-current="page" @endif
                                         class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
