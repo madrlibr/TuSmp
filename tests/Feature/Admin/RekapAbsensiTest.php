@@ -105,4 +105,20 @@ class RekapAbsensiTest extends TestCase
             ->assertSee('07 Januari 2027')
             ->assertDontSee('07 Desember 2026');
     }
+
+    public function test_rekap_menampilkan_statistik_grafik_per_rombel(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $siswa = Student::factory()->create(['nisn' => '0599999998']);
+
+        $this->beriAbsensi($siswa, '2026-12-07', Absensi::STATUS_HADIR);
+        $this->beriAbsensi($siswa, '2026-12-08', Absensi::STATUS_ALPA);
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekap.index'))
+            ->assertOk()
+            ->assertSee('Statistik per Rombel')
+            ->assertSee('Persentase kehadiran', false);
+    }
 }

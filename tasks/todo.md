@@ -70,4 +70,5 @@
 - [x] B1 Koreksi massal (179 test hijau)
 - [x] B2 Rekap semester/tahun ajaran (sudah ada di T18, dikunci dengan test)
 - [x] B3 Ekspor PDF (kop + tanda tangan)
-- [ ] B4 Statistik grafik · B5 Email orang tua · B6 Impor + log · B7 Kecualikan siswa dari 2FA
+- [x] B4 Statistik grafik per rombel & sekolah
+- [ ] B5 Email orang tua · B6 Impor + log · B7 Kecualikan siswa dari 2FA

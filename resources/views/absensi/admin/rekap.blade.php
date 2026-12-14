@@ -139,6 +139,61 @@
             </div>
         </div>
 
+        <div class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm font-semibold text-slate-900">Statistik per Rombel</p>
+                <div class="flex flex-wrap gap-3 text-xs text-slate-600">
+                    @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-amber-500', 'sakit' => 'bg-sky-500', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="size-2.5 rounded-xs {{ $warna }}" aria-hidden="true"></span>
+                            {{ strtoupper(substr($status, 0, 1)) }}
+                        </span>
+                    @endforeach
+                </div>
+            </div>
+            <p class="mt-1 text-xs text-slate-500">Persentase kehadiran dihitung dari status hadir dan terlambat.</p>
+
+            <div class="mt-4 space-y-4">
+                @forelse ($rekap['perKelas'] as $item)
+                    <div>
+                        <div class="flex items-center justify-between gap-3 text-sm">
+                            <span class="font-medium text-slate-800">{{ $item['nama'] }}</span>
+                            <span class="text-slate-600 tabular-nums">{{ $item['persentase'] }}% · {{ $item['total'] }} catatan</span>
+                        </div>
+                        <div class="mt-1.5 flex h-3 w-full overflow-hidden rounded-xs bg-slate-100" role="img" aria-label="Komposisi status {{ $item['nama'] }}">
+                            @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-amber-500', 'sakit' => 'bg-sky-500', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
+                                @php
+                                    $lebar = $item['total'] > 0 ? round($item['counts'][$status] / $item['total'] * 100, 1) : 0;
+                                @endphp
+                                @if ($lebar > 0)
+                                    <span class="{{ $warna }}" style="width: {{ $lebar }}%" title="{{ ucfirst($status) }}: {{ $item['counts'][$status] }}"></span>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-sm text-slate-500">Belum ada data untuk ditampilkan.</p>
+                @endforelse
+            </div>
+
+            <div class="mt-5 border-t border-slate-200 pt-4">
+                <div class="flex items-center justify-between gap-3 text-sm">
+                    <span class="font-semibold text-slate-900">Sekolah</span>
+                    <span class="text-slate-600 tabular-nums">{{ $rekap['sekolah']['persentase'] }}% · {{ $rekap['sekolah']['total'] }} catatan</span>
+                </div>
+                <div class="mt-1.5 flex h-3 w-full overflow-hidden rounded-xs bg-slate-100" role="img" aria-label="Komposisi status seluruh sekolah">
+                    @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-amber-500', 'sakit' => 'bg-sky-500', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
+                        @php
+                            $lebar = $rekap['sekolah']['total'] > 0 ? round($rekap['sekolah']['counts'][$status] / $rekap['sekolah']['total'] * 100, 1) : 0;
+                        @endphp
+                        @if ($lebar > 0)
+                            <span class="{{ $warna }}" style="width: {{ $lebar }}%" title="{{ ucfirst($status) }}: {{ $rekap['sekolah']['counts'][$status] }}"></span>
+                        @endif
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
         <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
             <div class="border-b border-slate-200 px-4 py-3">
                 <p class="text-sm font-semibold text-slate-900">Detail Absensi</p>

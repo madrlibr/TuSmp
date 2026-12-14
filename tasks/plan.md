@@ -270,7 +270,7 @@ T9 + T10 ──> T12
 - B1 — Koreksi massal (berdasarkan filter kelas/tingkat/tanggal/status) + pratinjau + audit per baris. **Selesai.**
 - B2 — Rekap semester & tahun ajaran. **Selesai** (filter sudah ada sejak T18, diverifikasi dengan test di B2).
 - B3 — Ekspor PDF dengan kop + tanda tangan (`barryvdh/laravel-dompdf`, Q3 disetujui). **Selesai.**
-- B4 — Statistik per kelas & per sekolah (grafik).
+- B4 — Statistik per kelas & per sekolah (grafik). **Selesai** (bar komposisi status CSS, tanpa dependency baru).
 - B5 — Notifikasi email orang tua (Q12: `students.email`; produksi butuh SMTP).
 - B6 — Impor absensi + `absensi_import_logs`.
 - B7 — Pengecualian role `siswa` dari 2FA saat 2FA ditambahkan (koordinasi dengan rekan tim).
