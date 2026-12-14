@@ -21,6 +21,36 @@
             </div>
         @endif
 
+        <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+            <div class="bg-slate-900">
+                <video id="scan-video" class="aspect-video w-full object-cover" playsinline muted autoplay aria-label="Pratinjau kamera untuk memindai QR"></video>
+            </div>
+            <div class="flex flex-col gap-3 border-t border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        id="scan-mirror"
+                        aria-pressed="false"
+                        class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                    >
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M8 7 4 12l4 5"/><path d="m16 7 4 5-4 5"/></svg>
+                        <span data-mirror-label>Mirror</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="scan-ganti-kamera"
+                        class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                    >
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1-2h8l1 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+                        <span>Ganti Kamera</span>
+                    </button>
+                </div>
+                <p id="scan-kamera-status" role="status" class="text-xs text-slate-600">Menyiapkan kamera...</p>
+            </div>
+        </div>
+
+        <p class="text-xs text-slate-500">Toggle mirror hanya membalik tampilan pratinjau, tidak mengubah hasil pembacaan QR.</p>
+
         <form
             id="scan-form"
             method="POST"
@@ -91,32 +121,61 @@
     </div>
 
     <script>
-        document.getElementById('scan-form')?.addEventListener('submit', function (event) {
-            const form = this;
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('scan-form');
 
-            if (form.dataset.ready === '1') {
+            if (! form) {
                 return;
             }
 
-            event.preventDefault();
+            function kirimDenganLokasi() {
+                if (form.dataset.sending === '1') {
+                    return;
+                }
 
-            if (!navigator.geolocation) {
-                window.showToast('error', 'GPS tidak tersedia pada perangkat ini.');
-                return;
+                form.dataset.sending = '1';
+
+                if (! navigator.geolocation) {
+                    window.showToast('error', 'GPS tidak tersedia pada perangkat ini.');
+                    form.dataset.sending = '';
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(
+                    function (position) {
+                        document.getElementById('scan-latitude').value = position.coords.latitude;
+                        document.getElementById('scan-longitude').value = position.coords.longitude;
+                        form.dataset.ready = '1';
+                        form.submit();
+                    },
+                    function () {
+                        window.showToast('error', 'Lokasi tidak dapat diambil. Izinkan akses GPS terlebih dahulu.');
+                        form.dataset.sending = '';
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                );
             }
 
-            navigator.geolocation.getCurrentPosition(
-                function (position) {
-                    document.getElementById('scan-latitude').value = position.coords.latitude;
-                    document.getElementById('scan-longitude').value = position.coords.longitude;
-                    form.dataset.ready = '1';
-                    form.submit();
-                },
-                function () {
-                    window.showToast('error', 'Lokasi tidak dapat diambil. Izinkan akses GPS terlebih dahulu.');
-                },
-                { enableHighAccuracy: true, timeout: 10000 }
-            );
+            form.addEventListener('submit', function (event) {
+                if (form.dataset.ready === '1') {
+                    return;
+                }
+
+                event.preventDefault();
+                kirimDenganLokasi();
+            });
+
+            if (window.ScanKamera) {
+                window.ScanKamera.init({
+                    video: document.getElementById('scan-video'),
+                    kodeInput: document.getElementById('scan-kode'),
+                    jenisSelect: document.getElementById('scan-jenis'),
+                    submitForm: kirimDenganLokasi,
+                    mirrorButton: document.getElementById('scan-mirror'),
+                    gantiButton: document.getElementById('scan-ganti-kamera'),
+                    statusElement: document.getElementById('scan-kamera-status'),
+                });
+            }
         });
     </script>
 </x-app-layout>

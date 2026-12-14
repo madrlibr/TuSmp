@@ -8,6 +8,8 @@
 > **Keputusan final 13 Des 2026:** R1 scan POST+CSRF ✓ · R2 manual oleh admin/guru, siswa hanya melihat ✓ · R3 jadwal khusus melekat pada kalender libur ✓ · R4 konflik jadwal khusus → paling spesifik menang, konflik setingkat ditolak ✓. Semua open questions tertutup.
 >
 > **Koreksi 13 Des 2026 (T12):** scan guru **juga memakai QR kartu**, bukan akun login. Format yang dipakai: `G:<user_id>` (kartu guru akan dibagikan kemudian). Tidak ada kolom baru di `users`; format bisa diganti di `QrCodeParser` bila klien menentukan NIP.
+>
+> **Koreksi 13 Des 2026 (T12c):** halaman scan ditambah **pemindai QR via kamera** dengan fallback `BarcodeDetector` native dan `@zxing/browser`. Toggle **mirror hanya membalik preview** (frame decode tidak diubah), tersedia **tombol ganti kamera depan/belakang**, dan setelah QR terdeteksi form **langsung dikirim** (duplicate dicegah oleh unique constraint di `absensi`). Input manual tetap tersedia sebagai fallback.
 
 ---
 

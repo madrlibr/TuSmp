@@ -1,10 +1,12 @@
 import './bootstrap';
 
 import Alpine from 'alpinejs';
+import { initScanKamera } from './scan-kamera';
 import Swal from 'sweetalert2';
 
 window.Alpine = Alpine;
 window.Swal = Swal;
+window.ScanKamera = { init: initScanKamera };
 
 window.Toast = Swal.mixin({
     toast: true,

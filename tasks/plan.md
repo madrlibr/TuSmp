@@ -177,7 +177,19 @@ T9 + T10 ──> T12
 - Files: 1 migrasi, `app/Http/Requests/Absensi/KoordinatManualRequest.php`, update `ScanController.php`, `tests/Feature/Guru/KoordinatManualTest.php`
 - Scope: M (4 file)
 
-**Checkpoint C — setelah T11–T13**
+**T12c — Pemindai QR via kamera** · `M`
+- Deskripsi: Tambah preview kamera pada halaman scan dengan `BarcodeDetector` native + fallback `@zxing/browser`, toggle mirror preview, ganti kamera depan/belakang, dan auto-submit sekali setelah QR terbaca. Input manual tetap dipertahankan.
+- Acceptance:
+  - [ ] Video preview, tombol Mirror, dan tombol Ganti Kamera hadir serta berubah state.
+  - [ ] QR terbaca mengisi `kode_qr`, menyesuaikan `jenis` dari prefix `S:`/`G:`, lalu mengirim form sekali.
+  - [ ] Mirror hanya CSS pada video, tidak mengubah frame yang didekode.
+  - [ ] Kamera gagal/permission ditolak menampilkan pesan; fallback input manual tetap bekerja.
+- Verification: `php artisan test --filter=ScanKameraTest`; `npm run build`; cek browser untuk kontrol & konsol (kamera fisik tidak tersedia di lingkungan otomatis).
+- Dependencies: T12
+- Files: `resources/js/scan-kamera.js`, `resources/js/app.js`, `resources/views/absensi/guru/scan.blade.php`, `package.json`, `tests/Feature/Guru/ScanKameraTest.php`
+- Scope: M (5 file, belum termasuk `package-lock.json` yang dihasilkan npm)
+
+**Checkpoint C — setelah T11–T13 dan T12c**
 - [ ] Scan masuk/pulang siswa & guru bekerja end-to-end di browser (POST+CSRF).
 - [ ] Pesan penolakan T-03 persis; override admin & GPS terverifikasi.
 - [ ] **Review dengan manusia sebelum lanjut.**
