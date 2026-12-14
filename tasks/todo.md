@@ -43,12 +43,12 @@
 
 - [x] **T14** Absensi manual siswa & guru (M-01…M-06, alasan wajib, siswa 403)
 - [x] **T15** Koreksi tunggal + audit (Q-06/Q-07)
-- [ ] **T16** Scheduler `absensi:auto-alpa` + schedule tiap menit (T-06…T-08)
+- [x] **T16** Scheduler `absensi:auto-alpa` + schedule tiap menit (T-06…T-08)
 
 ## Checkpoint D — setelah T14–T16
 
-- [ ] Scan ditolak → manual → koreksi → audit; auto-alpa idempoten
-- [ ] Test regresi: tidak ada izin keluar/auto-kabur/jurusan/migrasi ke `users`
+- [x] Scan ditolak → manual → koreksi → audit; auto-alpa idempoten (162 test hijau)
+- [x] Test regresi: tidak ada izin keluar/auto-kabur/jurusan/migrasi ke `users`
 - [ ] **Review manusia**
 
 ## Phase 4 — Portal, Rekap, Dashboard
