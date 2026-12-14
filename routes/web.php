@@ -91,6 +91,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('absensi/koreksi', [KoreksiController::class, 'index'])->name('absensi.koreksi.index');
         Route::put('absensi/koreksi/{absensi}', [KoreksiController::class, 'update'])->name('absensi.koreksi.update');
         Route::get('absensi/rekap', [RekapController::class, 'index'])->name('admin.rekap.index');
+        Route::get('absensi/rekap/export-excel', [RekapController::class, 'exportExcel'])->name('admin.rekap.export-excel');
     });
 
     Route::middleware('role:'.User::ROLE_ADMIN)->prefix('admin')->name('admin.')->group(function () {

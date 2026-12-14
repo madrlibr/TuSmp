@@ -55,7 +55,7 @@
 
 - [x] **T17** Portal siswa: absensi hari ini, jadwal (termasuk khusus), rekap, riwayat koreksi
 - [x] **T18** Rekap harian/bulanan + filter + statistik H/T/S/I/A
-- [ ] **T19** Ekspor Excel (pakai `StudentSpreadsheetHelper`, kop + tanda tangan)
+- [x] **T19** Ekspor Excel (pakai `StudentSpreadsheetHelper`, kop + tanda tangan)
 - [ ] **T20** Dashboard admin & guru pakai angka nyata
 - [ ] **T21** Dashboard siswa pakai angka nyata
 
