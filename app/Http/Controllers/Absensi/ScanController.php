@@ -139,18 +139,19 @@ class ScanController extends Controller
             return $this->tolak($this->pesanPenolakanTerakhir);
         }
 
-        $kunci = [
-            'tanggal' => $tanggal,
-            'mode' => $mode,
-        ] + ($siswa ? ['student_id' => $siswa->id] : ['user_id' => $guru->id]);
+        $absensi = Absensi::entry($tanggal, $mode, $siswa?->id, $guru?->id)->first();
 
-        $absensi = Absensi::firstOrNew($kunci);
-
-        if ($absensi->exists) {
+        if ($absensi) {
             return $this->tolak('Absensi '.$mode.' sudah tercatat untuk hari ini.');
         }
 
+        $absensi = new Absensi;
+
         $absensi->fill([
+            'tanggal' => $tanggal,
+            'student_id' => $siswa?->id,
+            'user_id' => $guru?->id,
+            'mode' => $mode,
             'waktu' => $waktu,
             'status' => $status,
             'sumber' => $bolehOverride ? Absensi::SUMBER_KOREKSI : Absensi::SUMBER_SCAN,

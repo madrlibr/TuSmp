@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -103,6 +104,29 @@ class Absensi extends Model
                 throw new InvalidArgumentException('Guru tidak mengenal status terlambat.');
             }
         });
+    }
+
+    /**
+     * Find the unique row for one person, date and mode.
+     *
+     * whereDate is required because SQLite stores date columns as datetimes.
+     */
+    public function scopeEntry(
+        Builder $query,
+        string $tanggal,
+        string $mode,
+        ?int $studentId,
+        ?int $userId,
+    ): Builder {
+        $query->whereDate('tanggal', $tanggal)->where('mode', $mode);
+
+        if ($studentId !== null) {
+            $query->where('student_id', $studentId);
+        } else {
+            $query->where('user_id', $userId);
+        }
+
+        return $query;
     }
 
     /**

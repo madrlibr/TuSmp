@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\TingkatController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Absensi\JadwalHarianController;
 use App\Http\Controllers\Absensi\KalenderLiburController;
+use App\Http\Controllers\Absensi\ManualAbsensiController;
 use App\Http\Controllers\Absensi\ScanController;
 use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\ProfileController;
@@ -82,6 +83,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware(['role:'.User::ROLE_ADMIN.','.User::ROLE_GURU])->group(function () {
         Route::get('absensi/scan', [ScanController::class, 'index'])->name('absensi.scan');
         Route::post('absensi/scan', [ScanController::class, 'scan'])->name('absensi.scan.store');
+        Route::get('absensi/manual', [ManualAbsensiController::class, 'index'])->name('absensi.manual');
+        Route::post('absensi/manual', [ManualAbsensiController::class, 'store'])->name('absensi.manual.store');
     });
 
     Route::middleware('role:'.User::ROLE_ADMIN)->prefix('admin')->name('admin.')->group(function () {
