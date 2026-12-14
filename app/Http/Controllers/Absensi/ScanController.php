@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Absensi;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\ScanRequest;
 use App\Models\Absensi;
+use App\Models\AbsensiKoordinatManualLog;
 use App\Models\PengaturanAbsensi;
 use App\Models\Student;
 use App\Models\User;
@@ -21,6 +22,8 @@ use InvalidArgumentException;
 class ScanController extends Controller
 {
     private string $pesanPenolakanTerakhir = '';
+
+    private ?AbsensiKoordinatManualLog $logKoordinat = null;
 
     public function __construct(
         private readonly QrCodeParser $qr,
@@ -51,6 +54,23 @@ class ScanController extends Controller
         $mode = $validated['mode'];
         $override = (bool) ($validated['piket_override'] ?? false);
         $bolehOverride = $override && $actor->hasRole(User::ROLE_ADMIN);
+        $manual = (bool) ($validated['koordinat_manual'] ?? false);
+
+        $this->logKoordinat = null;
+
+        if ($manual) {
+            if (! $actor->can('absensi.manual_koordinat')) {
+                $this->catatKoordinatManual(
+                    $request,
+                    'ditolak',
+                    'Tidak memiliki permission absensi.manual_koordinat.'
+                );
+
+                abort(403, 'Akses ditolak. Anda tidak memiliki izin input koordinat manual.');
+            }
+
+            $this->catatKoordinatManual($request, 'diterima');
+        }
 
         $siswa = null;
         $guru = null;
@@ -59,13 +79,13 @@ class ScanController extends Controller
             try {
                 $userId = $this->qr->parseGuru((string) $validated['kode_qr']);
             } catch (InvalidArgumentException $exception) {
-                return back()->with('toast_error', $exception->getMessage());
+                return $this->tolak($exception->getMessage());
             }
 
             $guru = User::find($userId);
 
             if (! $guru || ! $guru->hasRole([User::ROLE_ADMIN, User::ROLE_GURU])) {
-                return back()->with('toast_error', 'QR guru tidak ditemukan atau bukan akun guru.');
+                return $this->tolak('QR guru tidak ditemukan atau bukan akun guru.');
             }
 
             $kelasId = null;
@@ -74,13 +94,13 @@ class ScanController extends Controller
             try {
                 $nisn = $this->qr->parse((string) $validated['kode_qr']);
             } catch (InvalidArgumentException $exception) {
-                return back()->with('toast_error', $exception->getMessage());
+                return $this->tolak($exception->getMessage());
             }
 
             $siswa = Student::with('kelas')->where('nisn', $nisn)->first();
 
             if (! $siswa) {
-                return back()->with('toast_error', 'NISN tidak ditemukan dalam data siswa.');
+                return $this->tolak('NISN tidak ditemukan dalam data siswa.');
             }
 
             $kelasId = $siswa->kelas_id;
@@ -90,17 +110,17 @@ class ScanController extends Controller
         $jadwal = $this->jadwalResolver->resolve($waktu, $kelasId, $tingkatId);
 
         if ($jadwal->is_libur) {
-            return back()->with('toast_error', $this->pesanLibur($jadwal->sumber));
+            return $this->tolak($this->pesanLibur($jadwal->sumber));
         }
 
         $pengaturan = PengaturanAbsensi::current();
 
         if (! $pengaturan) {
-            return back()->with('toast_error', 'Pengaturan lokasi sekolah belum tersedia.');
+            return $this->tolak('Pengaturan lokasi sekolah belum tersedia.');
         }
 
         if ($validated['latitude'] === null || $validated['longitude'] === null) {
-            return back()->with('toast_error', 'Koordinat lokasi tidak tersedia. Aktifkan GPS pada perangkat.');
+            return $this->tolak('Koordinat lokasi tidak tersedia. Aktifkan GPS pada perangkat.');
         }
 
         if (! $this->geo->dalamRadius(
@@ -110,13 +130,13 @@ class ScanController extends Controller
             $pengaturan->sekolah_longitude,
             $pengaturan->radius_izin_scan,
         )) {
-            return back()->with('toast_error', 'Scan ditolak. Lokasi Anda di luar radius sekolah.');
+            return $this->tolak('Scan ditolak. Lokasi Anda di luar radius sekolah.');
         }
 
         $status = $this->tentukanStatus($waktu, $jadwal, $mode, $bolehOverride, $siswa !== null);
 
         if ($status === null) {
-            return back()->with('toast_error', $this->pesanPenolakanTerakhir);
+            return $this->tolak($this->pesanPenolakanTerakhir);
         }
 
         $kunci = [
@@ -127,7 +147,7 @@ class ScanController extends Controller
         $absensi = Absensi::firstOrNew($kunci);
 
         if ($absensi->exists) {
-            return back()->with('toast_error', 'Absensi '.$mode.' sudah tercatat untuk hari ini.');
+            return $this->tolak('Absensi '.$mode.' sudah tercatat untuk hari ini.');
         }
 
         $absensi->fill([
@@ -137,8 +157,13 @@ class ScanController extends Controller
             'piket_override' => $bolehOverride,
             'latitude' => (float) $validated['latitude'],
             'longitude' => (float) $validated['longitude'],
+            'koordinat_manual' => $manual,
             'created_by' => $actor->id,
         ])->save();
+
+        if ($this->logKoordinat) {
+            $this->logKoordinat->update(['absensi_id' => $absensi->id]);
+        }
 
         if ($bolehOverride) {
             $absensi->koreksiLogs()->create([
@@ -154,6 +179,40 @@ class ScanController extends Controller
             'toast_success',
             'Absensi '.$mode.' tercatat: '.$status.' pukul '.$waktu->format('H:i').'.'
         );
+    }
+
+    /**
+     * Log every manual coordinate submission, including rejected ones.
+     */
+    private function catatKoordinatManual(
+        ScanRequest $request,
+        string $hasil,
+        ?string $alasanPenolakan = null,
+    ): void {
+        $this->logKoordinat = AbsensiKoordinatManualLog::create([
+            'user_id' => $request->user()->id,
+            'latitude' => (float) $request->input('latitude'),
+            'longitude' => (float) $request->input('longitude'),
+            'alasan' => (string) $request->input('alasan', ''),
+            'hasil' => $hasil,
+            'alasan_penolakan' => $alasanPenolakan,
+            'ip_address' => $request->ip(),
+        ]);
+    }
+
+    /**
+     * Reject with a toast while finalizing an existing coordinate audit log.
+     */
+    private function tolak(string $pesan): RedirectResponse
+    {
+        if ($this->logKoordinat) {
+            $this->logKoordinat->update([
+                'hasil' => 'ditolak',
+                'alasan_penolakan' => $pesan,
+            ]);
+        }
+
+        return back()->with('toast_error', $pesan);
     }
 
     /**

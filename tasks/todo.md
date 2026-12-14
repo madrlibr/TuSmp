@@ -32,11 +32,11 @@
 - [x] **T11** Skema & model `absensi` + `absensi_koreksi_logs`
 - [x] **T12** Endpoint scan siswa & guru (POST+CSRF, QR, GPS, T-01…T-05, P-01…P-04, L-01…L-06)
 - [x] **T12c** Kamera scanner QR (BarcodeDetector + ZXing, mirror preview, ganti kamera, auto-submit)
-- [ ] **T13** Koordinat manual + `absensi_koordinat_manual_logs` (G-03…G-05)
+- [x] **T13** Koordinat manual + `absensi_koordinat_manual_logs` (G-03…G-05)
 
-## Checkpoint C — setelah T11–T13
+## Checkpoint C — setelah T11–T13 dan T12c
 
-- [ ] Scan end-to-end di browser; pesan T-03 persis; override admin & GPS terverifikasi
+- [x] Scan end-to-end di browser; pesan T-03 persis; override admin & GPS terverifikasi; kamera & koordinat manual terverifikasi
 - [ ] **Review manusia**
 
 ## Phase 3 — Manual, Koreksi, Auto-alpa

@@ -123,7 +123,10 @@ Yang dibangun dari nol: master tahun ajaran/jadwal/libur/jadwal khusus/pengatura
 | `latitude`, `longitude` | `decimal(10,7)` nullable | `absensi` | |
 | `koordinat_manual` | `boolean` | `absensi` | default false |
 | `keterangan` | `text` nullable | `absensi` | |
-| `alasan` | `text` | log & absensi manual | wajib |
+| `alasan` | `text` | log & absensi manual | wajib saat `koordinat_manual=1` |
+| `hasil` | enum `diterima\|ditolak` | `absensi_koordinat_manual_logs` | default `diterima`, diubah saat penolakan |
+| `alasan_penolakan` | `text` nullable | `absensi_koordinat_manual_logs` | pesan penolakan terakhir |
+| `ip_address` | `string(45)` nullable | `absensi_koordinat_manual_logs` | |
 
 Status ditampilkan H/T/S/I/A lewat konstanta model, bukan kolom terpisah.
 
@@ -169,7 +172,7 @@ Index: `unique(tanggal, student_id, mode)`, `unique(tanggal, user_id, mode)`, `i
 `id`, `absensi_id` FK cascade, `field_diubah`, `nilai_lama`, `nilai_baru`, `alasan`, `aktor_id` FK users, `created_at`. Dipakai **juga** untuk pembuatan absensi manual (`field_diubah='created'`, `nilai_lama=null`).
 
 ### 6.8 `absensi_koordinat_manual_logs` (BARU)
-`id`, `absensi_id` nullable FK, `user_id` FK, `latitude`, `longitude`, `alasan`, `ip_address` nullable, `created_at`. **Setiap koordinat manual dicatat, termasuk yang ditolak.** Nama tabel sesuai permintaan.
+`id`, `absensi_id` nullable FK, `user_id` FK, `latitude`, `longitude`, `alasan`, `hasil` enum (`diterima`/`ditolak`) default `diterima`, `alasan_penolakan` nullable, `ip_address` nullable, `created_at`. **Setiap koordinat manual dicatat, termasuk yang ditolak.** Baris dibuat sebelum validasi lanjutan, lalu `absensi_id` diisi setelah absensi tersimpan; bila ada penolakan, `hasil` diubah ke `ditolak` dan `alasan_penolakan` diisi. Nama tabel sesuai permintaan.
 
 ### 6.9 `absensi_import_logs` (Fase 2)
 `id`, `tahun_ajaran_id` nullable FK, `nama_file`, `jumlah_baris`, `jumlah_berhasil`, `jumlah_gagal`, `aktor_id`, `created_at`.

@@ -102,6 +102,30 @@
                 <p class="mt-1 text-xs text-slate-500">Siswa: S:&lt;NISN&gt;. Guru: G:&lt;ID user&gt;. Kartu lama mengikuti pola yang sudah dikonfigurasi.</p>
             </div>
 
+            @can('absensi.manual_koordinat')
+                <div class="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+                    <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-800">
+                        <input type="checkbox" id="scan-koordinat-manual" name="koordinat_manual" value="1" class="size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800">
+                        <span>Input koordinat manual</span>
+                    </label>
+                    <fieldset id="scan-manual-fields" disabled class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="scan-lat-manual" class="mb-1.5 block text-sm font-medium text-slate-800">Latitude</label>
+                            <input id="scan-lat-manual" type="number" step="any" placeholder="-6.8312345" class="block h-11 w-full rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                        </div>
+                        <div>
+                            <label for="scan-lon-manual" class="mb-1.5 block text-sm font-medium text-slate-800">Longitude</label>
+                            <input id="scan-lon-manual" type="number" step="any" placeholder="107.4212345" class="block h-11 w-full rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="scan-alasan" class="mb-1.5 block text-sm font-medium text-slate-800">Alasan koordinat manual</label>
+                            <textarea id="scan-alasan" name="alasan" rows="2" maxlength="500" placeholder="Contoh: GPS perangkat tidak tersedia" class="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-blue-800"></textarea>
+                        </div>
+                    </fieldset>
+                    <p class="text-xs text-slate-500">Setiap input koordinat manual dicatat di log audit, termasuk yang ditolak.</p>
+                </div>
+            @endcan
+
             @if (Auth::user()->hasRole('admin'))
                 <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-800">
                     <input type="checkbox" name="piket_override" value="1" class="size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800">
@@ -128,12 +152,29 @@
                 return;
             }
 
+            const manualCheckbox = document.getElementById('scan-koordinat-manual');
+            const manualFields = document.getElementById('scan-manual-fields');
+
+            if (manualCheckbox && manualFields) {
+                manualCheckbox.addEventListener('change', function () {
+                    manualFields.disabled = ! manualCheckbox.checked;
+                });
+            }
+
             function kirimDenganLokasi() {
                 if (form.dataset.sending === '1') {
                     return;
                 }
 
                 form.dataset.sending = '1';
+
+                if (manualCheckbox && manualCheckbox.checked) {
+                    document.getElementById('scan-latitude').value = document.getElementById('scan-lat-manual').value;
+                    document.getElementById('scan-longitude').value = document.getElementById('scan-lon-manual').value;
+                    form.dataset.ready = '1';
+                    form.submit();
+                    return;
+                }
 
                 if (! navigator.geolocation) {
                     window.showToast('error', 'GPS tidak tersedia pada perangkat ini.');

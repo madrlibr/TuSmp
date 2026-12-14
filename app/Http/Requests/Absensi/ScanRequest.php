@@ -27,8 +27,10 @@ class ScanRequest extends FormRequest
             'jenis' => ['required', Rule::in(['siswa', 'guru'])],
             'kode_qr' => ['required', 'string', 'max:255'],
             'mode' => ['required', Rule::in([Absensi::MODE_MASUK, Absensi::MODE_PULANG])],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_if:koordinat_manual,1'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_if:koordinat_manual,1'],
+            'koordinat_manual' => ['nullable', 'boolean'],
+            'alasan' => ['nullable', 'string', 'max:500', 'required_if:koordinat_manual,1'],
             'piket_override' => ['nullable', 'boolean'],
         ];
     }
@@ -46,6 +48,7 @@ class ScanRequest extends FormRequest
             'mode.required' => 'Mode scan wajib dipilih.',
             'latitude.numeric' => 'Latitude harus berupa angka.',
             'longitude.numeric' => 'Longitude harus berupa angka.',
+            'alasan.required_if' => 'Alasan input koordinat manual wajib diisi.',
         ];
     }
 }
