@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Absensi\JadwalHarianController;
 use App\Http\Controllers\Absensi\KalenderLiburController;
 use App\Http\Controllers\Absensi\KoreksiController;
+use App\Http\Controllers\Absensi\KoreksiMassalController;
 use App\Http\Controllers\Absensi\ManualAbsensiController;
 use App\Http\Controllers\Absensi\RekapController;
 use App\Http\Controllers\Absensi\ScanController;
@@ -53,6 +54,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('absensi/manual', [ManualAbsensiController::class, 'store'])->name('absensi.manual.store');
         Route::get('absensi/koreksi', [KoreksiController::class, 'index'])->name('absensi.koreksi.index');
         Route::put('absensi/koreksi/{absensi}', [KoreksiController::class, 'update'])->name('absensi.koreksi.update');
+        Route::get('absensi/koreksi-massal', [KoreksiMassalController::class, 'index'])->name('admin.koreksi-massal.index');
+        Route::post('absensi/koreksi-massal/pratinjau', [KoreksiMassalController::class, 'preview'])->name('admin.koreksi-massal.preview');
+        Route::post('absensi/koreksi-massal', [KoreksiMassalController::class, 'apply'])->name('admin.koreksi-massal.apply');
         Route::get('absensi/rekap', [RekapController::class, 'index'])->name('admin.rekap.index');
         Route::get('absensi/rekap/export-excel', [RekapController::class, 'exportExcel'])->name('admin.rekap.export-excel');
     });

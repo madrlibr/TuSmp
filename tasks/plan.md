@@ -267,7 +267,7 @@ T9 + T10 ──> T12
 
 ## Backlog Fase 2 (tidak masuk acceptance MVP)
 
-- B1 — Koreksi massal (berdasarkan filter kelas/tanggal/status) + audit per baris.
+- B1 — Koreksi massal (berdasarkan filter kelas/tingkat/tanggal/status) + pratinjau + audit per baris. **Selesai.**
 - B2 — Rekap semester & tahun ajaran.
 - B3 — Ekspor PDF dengan kop + tanda tangan (`barryvdh/laravel-dompdf`, Q3 disetujui).
 - B4 — Statistik per kelas & per sekolah (grafik).

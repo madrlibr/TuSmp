@@ -63,8 +63,9 @@
 
 - [x] `php artisan test` hijau (174 test), `npm run build` hijau (T12c), pint pada semua file yang disentuh hijau. Catatan: `pint --test` seluruh repo masih gagal pada file lama yang tidak disentuh.
 - [x] Semua success criteria §8 MVP terpenuhi
-- [ ] **Review akhir sebelum Fase 2**
+- [x] **Review akhir sebelum Fase 2** (disetujui)
 
-## Backlog Fase 2 (belum dijadwalkan)
+## Backlog Fase 2
 
-- [ ] B1 Koreksi massal · B2 Rekap semester/tahun · B3 PDF · B4 Statistik grafik · B5 Email orang tua · B6 Impor + log · B7 Kecualikan siswa dari 2FA
+- [x] B1 Koreksi massal (179 test hijau)
+- [ ] B2 Rekap semester/tahun · B3 PDF · B4 Statistik grafik · B5 Email orang tua · B6 Impor + log · B7 Kecualikan siswa dari 2FA
