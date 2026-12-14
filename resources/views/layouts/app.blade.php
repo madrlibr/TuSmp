@@ -250,6 +250,16 @@
                                 </li>
                                 <li>
                                     <a
+                                        href="{{ route('absensi.koreksi.index') }}"
+                                        @if (request()->routeIs('absensi.koreksi.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                        <span class="truncate">Koreksi Absensi</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
                                         href="{{ route('admin.tahun-ajaran.index') }}"
                                         @if (request()->routeIs('admin.tahun-ajaran.*')) aria-current="page" @endif
                                         class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
@@ -308,6 +318,16 @@
                                     >
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                                         <span class="truncate">Absensi Manual</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
+                                        href="{{ route('absensi.koreksi.index') }}"
+                                        @if (request()->routeIs('absensi.koreksi.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                        <span class="truncate">Koreksi Absensi</span>
                                     </a>
                                 </li>
                             </ul>

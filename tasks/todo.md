@@ -42,7 +42,7 @@
 ## Phase 3 — Manual, Koreksi, Auto-alpa
 
 - [x] **T14** Absensi manual siswa & guru (M-01…M-06, alasan wajib, siswa 403)
-- [ ] **T15** Koreksi tunggal + audit (Q-06/Q-07)
+- [x] **T15** Koreksi tunggal + audit (Q-06/Q-07)
 - [ ] **T16** Scheduler `absensi:auto-alpa` + schedule tiap menit (T-06…T-08)
 
 ## Checkpoint D — setelah T14–T16
