@@ -23,6 +23,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('absensi:auto-alpa')->everyMinute();
+        $schedule->command('absensi:notifikasi-orang-tua')->dailyAt('16:00');
     })->create();
 
 // Prevent PHP 8.6 deprecation noise during Laravel's HandleExceptions bootstrap before display_errors is turned off.

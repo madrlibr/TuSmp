@@ -17,4 +17,18 @@ return [
     */
     'qr_legacy_patterns' => [],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Notifikasi Orang Tua
+    |--------------------------------------------------------------------------
+    |
+    | Email dikirim bila jumlah status alpa + terlambat dalam rentang hari
+    | mencapai ambang yang ditentukan. Alamat memakai students.email.
+    |
+    */
+    'notifikasi' => [
+        'ambang_berulang' => 3,
+        'rentang_hari' => 7,
+    ],
+
 ];
