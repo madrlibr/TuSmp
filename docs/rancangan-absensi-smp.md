@@ -298,7 +298,9 @@ Scheduler: `php artisan absensi:auto-alpa` via `schedule:run` tiap menit, queue 
 | Rekap sekolah / terbatas kelas | ✓ | kelasnya | diri sendiri | ✗ |
 | Ubah role / data `users` | ✗ (rekan tim) | ✗ | ✗ | ✗ |
 
-Audit: koreksi & manual → `absensi_koreksi_logs`; koordinat manual → `absensi_koordinat_manual_logs`; impor → `absensi_import_logs`; QR tak dikenal → log aplikasi.
+Audit: koreksi & manual → `absensi_koreksi_logs`; koordinat manual → `absensi_koordinat_manual_logs`; impor → `absensi_import_logs`; QR tak dikenal → log aplikasi. Notifikasi email → `notifikasi_kehadiran_logs`.
+
+**B7 (2FA) — ditunda:** proyek belum memiliki 2FA, dan manajemen role menjadi tanggung jawab rekan tim. Saat 2FA ditambahkan, role `siswa` **wajib dikecualikan** dari 2FA (portal siswa dipakai siswa, termasuk perangkat bersama), sedangkan `admin`/`guru` mengikuti kebijakan 2FA normal. Tidak ada perubahan kode absensi yang diperlukan untuk ini.
 
 ---
 
