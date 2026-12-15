@@ -30,21 +30,54 @@
         @keydown.escape.window="tutup()"
         class="space-y-4"
     >
-        <form method="GET" action="{{ route('absensi.koreksi.index') }}" class="flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+        <form method="GET" action="{{ route('absensi.koreksi.index') }}" class="grid gap-3 rounded-xl bg-white p-4 shadow-xs ring-1 ring-slate-200/80 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <div>
                 <label for="koreksi-tanggal" class="mb-1.5 block text-sm font-medium text-slate-800">Tanggal</label>
-                <input id="koreksi-tanggal" name="tanggal" type="date" value="{{ $tanggal }}" class="block h-11 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+                <input id="koreksi-tanggal" name="tanggal" type="date" value="{{ $tanggal }}" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+            </div>
+            <div>
+                <label for="koreksi-q" class="mb-1.5 block text-sm font-medium text-slate-800">Nama / NISN</label>
+                <input id="koreksi-q" name="q" type="text" value="{{ $q }}" placeholder="Cari siswa atau guru" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+            </div>
+            <div>
+                <label for="koreksi-tingkat" class="mb-1.5 block text-sm font-medium text-slate-800">Tingkat</label>
+                <select id="koreksi-tingkat" name="tingkat_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    <option value="">Semua tingkat</option>
+                    @foreach ($tingkats as $tingkat)
+                        <option value="{{ $tingkat->id }}" @selected($tingkatId === (string) $tingkat->id)>{{ $tingkat->nama_tingkat }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="koreksi-kelas" class="mb-1.5 block text-sm font-medium text-slate-800">Rombel</label>
+                <select id="koreksi-kelas" name="kelas_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    <option value="">Semua rombel</option>
+                    @foreach ($kelases as $kelas)
+                        <option value="{{ $kelas->id }}" @selected($kelasId === (string) $kelas->id)>{{ $kelas->nama_kelas }}</option>
+                    @endforeach
+                </select>
             </div>
             <div>
                 <label for="koreksi-status" class="mb-1.5 block text-sm font-medium text-slate-800">Status</label>
-                <select id="koreksi-status" name="status" class="block h-11 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                <select id="koreksi-status" name="status" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
                     <option value="">Semua status</option>
                     @foreach (['hadir' => 'Hadir (H)', 'terlambat' => 'Terlambat (T)', 'sakit' => 'Sakit (S)', 'izin' => 'Izin (I)', 'alpa' => 'Alpa (A)'] as $nilai => $label)
                         <option value="{{ $nilai }}" @selected($status === $nilai)>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
-            <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Tampilkan</button>
+            <div>
+                <label for="koreksi-mode" class="mb-1.5 block text-sm font-medium text-slate-800">Mode</label>
+                <select id="koreksi-mode" name="mode" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    <option value="">Semua mode</option>
+                    <option value="masuk" @selected($mode === 'masuk')>Masuk</option>
+                    <option value="pulang" @selected($mode === 'pulang')>Pulang</option>
+                </select>
+            </div>
+            <div class="flex items-end gap-2 xl:col-span-6">
+                <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Tampilkan</button>
+                <a href="{{ route('absensi.koreksi.index') }}" class="inline-flex h-11 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Reset</a>
+            </div>
         </form>
 
         @if ($errors->any())
@@ -75,8 +108,11 @@
                         @forelse ($absensis as $item)
                             <tr class="transition-colors duration-150 hover:bg-blue-50/40">
                                 <td class="py-3 pr-4 pl-4 text-slate-600 sm:pl-5">{{ $item->tanggal->translatedFormat('d F Y') }}</td>
-                                <td class="px-4 py-3 font-medium text-slate-900">
-                                    {{ $item->student?->nama ?? $item->guru?->name ?? '-' }}
+                                <td class="px-4 py-3">
+                                    <span class="block font-medium text-slate-900">{{ $item->student?->nama ?? $item->guru?->name ?? '-' }}</span>
+                                    @if ($item->student)
+                                        <span class="mt-0.5 block font-mono text-xs text-slate-500">{{ $item->student->nisn }}</span>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->mode) }}</td>
                                 <td class="px-4 py-3">

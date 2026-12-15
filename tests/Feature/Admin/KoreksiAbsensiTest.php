@@ -4,7 +4,9 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Absensi;
 use App\Models\AbsensiKoreksiLog;
+use App\Models\Kelas;
 use App\Models\Student;
+use App\Models\Tingkat;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -52,6 +54,48 @@ class KoreksiAbsensiTest extends TestCase
             ->get(route('absensi.koreksi.index', ['status' => Absensi::STATUS_HADIR]))
             ->assertOk()
             ->assertDontSee('0299999999');
+    }
+
+    public function test_filter_tingkat_kelas_nama_dan_mode_diterapkan(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $tingkatA = Tingkat::factory()->create(['nama_tingkat' => 'VII']);
+        $tingkatB = Tingkat::factory()->create(['nama_tingkat' => 'VIII']);
+        $kelasA = Kelas::factory()->create(['tingkat_id' => $tingkatA->id, 'nama_kelas' => 'VII A']);
+        $kelasB = Kelas::factory()->create(['tingkat_id' => $tingkatB->id, 'nama_kelas' => 'VIII A']);
+
+        $siswaA = Student::factory()->create(['nisn' => '0111111111', 'nama' => 'Siswa Alfa', 'kelas_id' => $kelasA->id]);
+        $siswaB = Student::factory()->create(['nisn' => '0222222222', 'nama' => 'Siswa Beta', 'kelas_id' => $kelasB->id]);
+
+        $this->absensiSiswa($siswaA);
+        $this->absensiSiswa($siswaB);
+
+        $this->actingAs($admin)
+            ->get(route('absensi.koreksi.index'))
+            ->assertOk()
+            ->assertSee('name="tingkat_id"', false)
+            ->assertSee('name="kelas_id"', false)
+            ->assertSee('name="q"', false)
+            ->assertSee('name="mode"', false);
+
+        $this->actingAs($admin)
+            ->get(route('absensi.koreksi.index', ['kelas_id' => $kelasB->id]))
+            ->assertOk()
+            ->assertSee('0222222222')
+            ->assertDontSee('0111111111');
+
+        $this->actingAs($admin)
+            ->get(route('absensi.koreksi.index', ['tingkat_id' => $tingkatA->id]))
+            ->assertOk()
+            ->assertSee('0111111111')
+            ->assertDontSee('0222222222');
+
+        $this->actingAs($admin)
+            ->get(route('absensi.koreksi.index', ['q' => 'Beta']))
+            ->assertOk()
+            ->assertSee('0222222222')
+            ->assertDontSee('0111111111');
     }
 
     public function test_admin_bisa_mengoreksi_status_dan_waktu_dengan_audit(): void

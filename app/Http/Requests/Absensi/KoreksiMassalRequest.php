@@ -27,8 +27,10 @@ class KoreksiMassalRequest extends FormRequest
             'kelas_id' => [
                 'nullable',
                 'exists:kelas,id',
-                'required_without_all:tingkat_id,tanggal_mulai,tanggal_selesai,status',
+                'required_without_all:tingkat_id,tanggal_mulai,tanggal_selesai,status,ids',
             ],
+            'ids' => ['nullable', 'array', 'min:1', 'required_without_all:kelas_id,tingkat_id,tanggal_mulai,tanggal_selesai,status'],
+            'ids.*' => ['integer', 'exists:absensi,id'],
             'tingkat_id' => ['nullable', 'exists:tingkat,id'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],

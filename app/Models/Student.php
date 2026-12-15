@@ -235,6 +235,14 @@ class Student extends Model
     }
 
     /**
+     * Get the attendance records for this student.
+     */
+    public function absensi(): HasMany
+    {
+        return $this->hasMany(Absensi::class);
+    }
+
+    /**
      * Get document submissions uploaded by or for this student.
      */
     public function submissions(): HasMany

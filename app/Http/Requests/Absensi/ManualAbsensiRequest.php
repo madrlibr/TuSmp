@@ -26,7 +26,14 @@ class ManualAbsensiRequest extends FormRequest
     {
         return [
             'jenis' => ['required', Rule::in(['siswa', 'guru'])],
-            'student_id' => ['nullable', 'required_if:jenis,siswa', 'exists:students,id', 'prohibited_if:jenis,guru'],
+            'student_id' => [
+                'nullable',
+                'exists:students,id',
+                'prohibited_if:jenis,guru',
+                Rule::requiredIf(fn () => $this->input('jenis') === 'siswa' && ! $this->filled('student_ids')),
+            ],
+            'student_ids' => ['nullable', 'array', 'min:1', 'prohibited_if:jenis,guru'],
+            'student_ids.*' => ['integer', 'exists:students,id'],
             'user_id' => ['nullable', 'required_if:jenis,guru', 'exists:users,id', 'prohibited_if:jenis,siswa'],
             'mode' => ['required', Rule::in([Absensi::MODE_MASUK, Absensi::MODE_PULANG])],
             'tanggal' => ['required', 'date'],

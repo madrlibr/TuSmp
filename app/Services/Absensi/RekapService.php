@@ -3,7 +3,13 @@
 namespace App\Services\Absensi;
 
 use App\Models\Absensi;
+use App\Models\Kelas;
+use App\Models\SchoolProfile;
+use App\Models\Student;
 use App\Models\TahunAjaran;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 final class RekapService
@@ -109,5 +115,219 @@ final class RekapService
                     $this->hitung($items, $statuses)
                 );
             });
+    }
+
+    /**
+     * Paginated per-student recap with one count column per status.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function perSiswa(array $filters, int $perHalaman = 15): LengthAwarePaginator
+    {
+        $query = Student::query()->with('kelas.tingkat');
+
+        if (! empty($filters['tingkat_id'])) {
+            $query->whereHas('kelas', fn ($q) => $q->where('tingkat_id', (int) $filters['tingkat_id']));
+        }
+
+        if (! empty($filters['kelas_id'])) {
+            $query->where('kelas_id', (int) $filters['kelas_id']);
+        }
+
+        if (! empty($filters['status'])) {
+            $query->whereHas('absensi', function ($q) use ($filters): void {
+                $this->terapkanRentang($q, $filters);
+                $q->where('status', $filters['status']);
+            });
+        }
+
+        $statuses = [
+            Absensi::STATUS_HADIR,
+            Absensi::STATUS_TERLAMBAT,
+            Absensi::STATUS_SAKIT,
+            Absensi::STATUS_IZIN,
+            Absensi::STATUS_ALPA,
+        ];
+
+        foreach ($statuses as $status) {
+            $query->withCount(["absensi as {$status}" => function ($q) use ($filters, $status): void {
+                $this->terapkanRentang($q, $filters);
+                $q->where('status', $status);
+            }]);
+        }
+
+        $query->withCount(['absensi as total' => function ($q) use ($filters): void {
+            $this->terapkanRentang($q, $filters);
+        }]);
+
+        return $query->orderBy('nama')->paginate($perHalaman)->withQueryString();
+    }
+
+    /**
+     * Build a formal monthly report grouped by class for the PDF template.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function laporanBulanan(array $filters): array
+    {
+        $bulan = preg_match('/^\d{4}-\d{2}$/', (string) ($filters['bulan'] ?? ''))
+            ? (string) $filters['bulan']
+            : Carbon::now('Asia/Jakarta')->format('Y-m');
+
+        [$tahun, $bulanAngka] = explode('-', $bulan);
+        $mulai = Carbon::create((int) $tahun, (int) $bulanAngka, 1);
+        $akhir = $mulai->copy()->endOfMonth();
+        $daysInMonth = $mulai->daysInMonth;
+
+        $dayColumns = [];
+
+        for ($hari = 1; $hari <= $daysInMonth; $hari++) {
+            $dayColumns[] = ['day' => $hari];
+        }
+
+        $kelasQuery = Kelas::query()->with('tingkat')->orderBy('nama_kelas');
+
+        if (! empty($filters['kelas_id'])) {
+            $kelasQuery->where('id', (int) $filters['kelas_id']);
+        } elseif (! empty($filters['tingkat_id'])) {
+            $kelasQuery->where('tingkat_id', (int) $filters['tingkat_id']);
+        }
+
+        $kelases = $kelasQuery->get();
+
+        $absensis = Absensi::query()
+            ->select(['id', 'tanggal', 'student_id', 'status', 'mode'])
+            ->whereNotNull('student_id')
+            ->whereDate('tanggal', '>=', $mulai->toDateString())
+            ->whereDate('tanggal', '<=', $akhir->toDateString())
+            ->get();
+
+        $kode = [
+            Absensi::STATUS_HADIR => 'H',
+            Absensi::STATUS_TERLAMBAT => 'T',
+            Absensi::STATUS_SAKIT => 'S',
+            Absensi::STATUS_IZIN => 'I',
+            Absensi::STATUS_ALPA => 'A',
+        ];
+
+        $indexAbsensi = [];
+
+        foreach ($absensis as $absensi) {
+            $indexAbsensi[$absensi->student_id][(int) $absensi->tanggal->format('d')] = $kode[$absensi->status] ?? '';
+        }
+
+        $reports = [];
+
+        foreach ($kelases as $kelas) {
+            $siswas = Student::query()
+                ->select(['id', 'nisn', 'nipd', 'nama', 'jenis_kelamin', 'kelas_id'])
+                ->where('kelas_id', $kelas->id)
+                ->orderBy('nama')
+                ->get();
+
+            $rows = [];
+            $ringkasan = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
+
+            foreach ($siswas as $index => $siswa) {
+                $statuses = [];
+                $counts = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
+
+                foreach ($dayColumns as $kolom) {
+                    $kodeStatus = $indexAbsensi[$siswa->id][$kolom['day']] ?? '';
+                    $statuses[$kolom['day']] = ['code' => $kodeStatus];
+
+                    if (isset($counts[$kodeStatus])) {
+                        $counts[$kodeStatus]++;
+                        $ringkasan[$kodeStatus]++;
+                    }
+                }
+
+                $total = array_sum($counts);
+                $hadir = $counts['H'] + $counts['T'];
+                $rows[] = [
+                    'no' => $index + 1,
+                    'kode' => $siswa->nisn ?? '-',
+                    'kode2' => $siswa->nipd ?? '-',
+                    'nama' => $siswa->nama,
+                    'jk' => $siswa->jenis_kelamin,
+                    'statuses' => $statuses,
+                    'counts' => $counts,
+                    'total' => $total,
+                    'persen' => $total > 0 ? round($hadir / $total * 100, 1) : 0,
+                ];
+            }
+
+            $reports[] = [
+                'kelas' => $kelas,
+                'bulanLabel' => $mulai->translatedFormat('F Y'),
+                'daysInMonth' => $daysInMonth,
+                'dayColumns' => $dayColumns,
+                'rows' => $rows,
+                'semester' => $this->semesterLabel($filters),
+                'summary' => array_merge($ringkasan, [
+                    'total_siswa' => $siswas->count(),
+                    'total_l' => $siswas->where('jenis_kelamin', 'L')->count(),
+                    'total_p' => $siswas->where('jenis_kelamin', 'P')->count(),
+                ]),
+                'waliKelas' => null,
+            ];
+        }
+
+        $tahunAjaran = null;
+
+        if (! empty($filters['tahun_ajaran_id'])) {
+            $tahunAjaran = TahunAjaran::find((int) $filters['tahun_ajaran_id']);
+        } else {
+            $tahunAjaran = TahunAjaran::where('is_active', true)->first() ?? TahunAjaran::orderByDesc('tanggal_mulai')->first();
+        }
+
+        $profil = SchoolProfile::current();
+
+        return [
+            'reports' => $reports,
+            'profil' => $profil,
+            'tahunAjaran' => $tahunAjaran,
+            'periodeLabel' => $mulai->translatedFormat('F Y'),
+            'semesterLabel' => $this->semesterLabel($filters),
+            'isSiswa' => true,
+        ];
+    }
+
+    /**
+     * @param  Builder  $query
+     * @param  array<string, mixed>  $filters
+     */
+    private function terapkanRentang($query, array $filters): void
+    {
+        if (! empty($filters['tanggal_mulai'])) {
+            $query->whereDate('tanggal', '>=', $filters['tanggal_mulai']);
+        }
+
+        if (! empty($filters['tanggal_selesai'])) {
+            $query->whereDate('tanggal', '<=', $filters['tanggal_selesai']);
+        }
+
+        if (! empty($filters['bulan']) && preg_match('/^\d{4}-\d{2}$/', (string) $filters['bulan'])) {
+            $awal = Carbon::parse($filters['bulan'].'-01');
+            $query->whereDate('tanggal', '>=', $awal->toDateString())
+                ->whereDate('tanggal', '<=', $awal->copy()->endOfMonth()->toDateString());
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function semesterLabel(array $filters): string
+    {
+        $semester = strtolower((string) ($filters['semester'] ?? ''));
+
+        if (in_array($semester, ['ganjil', 'genap'], true)) {
+            return ucfirst($semester);
+        }
+
+        $bulan = (int) (explode('-', (string) ($filters['bulan'] ?? Carbon::now('Asia/Jakarta')->format('Y-m')))[1] ?? 0);
+
+        return $bulan >= 7 ? 'Ganjil' : 'Genap';
     }
 }

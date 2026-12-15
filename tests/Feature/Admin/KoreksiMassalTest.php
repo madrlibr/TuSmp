@@ -56,6 +56,53 @@ class KoreksiMassalTest extends TestCase
             ->assertJson(['jumlah' => 2]);
     }
 
+    public function test_pratinjau_menampilkan_data_absensi_yang_akan_dikoreksi(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $kelasA = Kelas::where('nama_kelas', 'VII A')->firstOrFail();
+
+        $siswa = Student::factory()->create(['nisn' => '0899999997', 'kelas_id' => $kelasA->id]);
+        $this->beriAbsensi($siswa, Absensi::STATUS_ALPA);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.koreksi-massal.preview'), [
+                'kelas_id' => $kelasA->id,
+                'status' => Absensi::STATUS_ALPA,
+                'status_baru' => Absensi::STATUS_HADIR,
+            ])
+            ->assertOk()
+            ->assertJsonPath('jumlah', 1)
+            ->assertJsonPath('baris.0.nisn', '0899999997')
+            ->assertJsonPath('baris.0.status', Absensi::STATUS_ALPA);
+    }
+
+    public function test_apply_dengan_ids_hanya_mengubah_baris_terpilih(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $kelasA = Kelas::where('nama_kelas', 'VII A')->firstOrFail();
+
+        $siswa1 = Student::factory()->create(['nisn' => '0899999998', 'kelas_id' => $kelasA->id]);
+        $siswa2 = Student::factory()->create(['nisn' => '0899999999', 'kelas_id' => $kelasA->id]);
+        $this->beriAbsensi($siswa1, Absensi::STATUS_ALPA);
+        $this->beriAbsensi($siswa2, Absensi::STATUS_ALPA);
+
+        $terpilih = Absensi::where('student_id', $siswa1->id)->value('id');
+
+        $this->actingAs($admin)
+            ->post(route('admin.koreksi-massal.apply'), [
+                'ids' => [$terpilih],
+                'status_baru' => Absensi::STATUS_HADIR,
+                'alasan' => 'Koreksi baris terpilih',
+            ])
+            ->assertSessionHas('toast_success');
+
+        $this->assertSame(1, Absensi::where('status', Absensi::STATUS_HADIR)->count());
+        $this->assertSame(1, Absensi::where('status', Absensi::STATUS_ALPA)->count());
+        $this->assertSame(1, AbsensiKoreksiLog::count());
+    }
+
     public function test_apply_mengubah_status_dan_menulis_audit_per_baris(): void
     {
         $this->seed();

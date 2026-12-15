@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Absensi;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\KoreksiMassalRequest;
+use App\Models\Absensi;
 use App\Models\Kelas;
 use App\Models\Tingkat;
 use App\Services\Absensi\KoreksiMassalService;
@@ -33,8 +34,21 @@ class KoreksiMassalController extends Controller
      */
     public function preview(KoreksiMassalRequest $request): JsonResponse
     {
+        $filters = $this->filters($request);
+        $baris = $this->service->pratinjauBaris($filters);
+
         return response()->json([
-            'jumlah' => $this->service->pratinjau($this->filters($request)),
+            'jumlah' => $this->service->pratinjau($filters),
+            'baris' => $baris->map(fn (Absensi $item): array => [
+                'id' => $item->id,
+                'tanggal' => $item->tanggal->translatedFormat('d F Y'),
+                'nama' => $item->student?->nama ?? '-',
+                'nisn' => $item->student?->nisn ?? '-',
+                'kelas' => $item->student?->kelas?->nama_kelas ?? '-',
+                'status' => $item->status,
+                'mode' => $item->mode,
+                'waktu' => $item->waktu?->format('H:i') ?? '-',
+            ])->all(),
         ]);
     }
 
@@ -45,12 +59,21 @@ class KoreksiMassalController extends Controller
     {
         $validated = $request->validated();
 
-        $jumlah = $this->service->terapkan(
-            $this->filters($request),
-            $validated['status_baru'],
-            $validated['alasan'],
-            $request->user()->id
-        );
+        if (! empty($validated['ids'])) {
+            $jumlah = $this->service->terapkanIds(
+                array_map('intval', $validated['ids']),
+                $validated['status_baru'],
+                $validated['alasan'],
+                $request->user()->id
+            );
+        } else {
+            $jumlah = $this->service->terapkan(
+                $this->filters($request),
+                $validated['status_baru'],
+                $validated['alasan'],
+                $request->user()->id
+            );
+        }
 
         return back()->with('toast_success', $jumlah.' catatan absensi berhasil dikoreksi.');
     }

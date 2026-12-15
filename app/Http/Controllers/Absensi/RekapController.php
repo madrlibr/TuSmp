@@ -34,10 +34,12 @@ class RekapController extends Controller
             'tanggal_mulai',
             'tanggal_selesai',
             'status',
+            'bulan',
         ]);
 
         return view('absensi.admin.rekap', [
             'rekap' => $this->rekapService->ringkasan($filters),
+            'perSiswa' => $this->rekapService->perSiswa($filters),
             'filters' => $filters,
             'tahunAjarans' => TahunAjaran::query()->select(['id', 'nama'])->orderByDesc('tanggal_mulai')->get(),
             'tingkats' => Tingkat::query()->select(['id', 'kode_tingkat', 'nama_tingkat'])->orderBy('kode_tingkat')->get(),
@@ -58,17 +60,12 @@ class RekapController extends Controller
             'tanggal_mulai',
             'tanggal_selesai',
             'status',
+            'bulan',
         ]);
 
         $pdf = PDF::loadView('absensi.admin.rekap_pdf', [
-            'rekap' => $this->rekapService->ringkasan($filters),
+            'laporan' => $this->rekapService->laporanBulanan($filters),
             'filters' => $filters,
-            'sekolah' => [
-                'nama' => (string) config('school.name'),
-                'alamat' => (string) config('school.address'),
-                'npsn' => (string) config('school.npsn'),
-            ],
-            'kepalaSekolah' => SchoolProfile::current()?->principal_name ?? '........................',
         ])->setPaper('a4', 'landscape');
 
         return $pdf->download('rekap-absensi-'.now()->format('Ymd-His').'.pdf');
@@ -87,6 +84,7 @@ class RekapController extends Controller
             'tanggal_mulai',
             'tanggal_selesai',
             'status',
+            'bulan',
         ]);
 
         $rekap = $this->rekapService->ringkasan($filters);

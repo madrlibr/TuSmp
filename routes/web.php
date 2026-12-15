@@ -54,6 +54,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('absensi/scan', [ScanController::class, 'scan'])->name('absensi.scan.store');
         Route::get('absensi/manual', [ManualAbsensiController::class, 'index'])->name('absensi.manual');
         Route::post('absensi/manual', [ManualAbsensiController::class, 'store'])->name('absensi.manual.store');
+        Route::get('absensi/manual/data', [ManualAbsensiController::class, 'data'])->name('absensi.manual.data');
         Route::get('absensi/koreksi', [KoreksiController::class, 'index'])->name('absensi.koreksi.index');
         Route::put('absensi/koreksi/{absensi}', [KoreksiController::class, 'update'])->name('absensi.koreksi.update');
         Route::get('absensi/koreksi-massal', [KoreksiMassalController::class, 'index'])->name('admin.koreksi-massal.index');

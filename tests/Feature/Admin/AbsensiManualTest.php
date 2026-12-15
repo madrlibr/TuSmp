@@ -150,4 +150,57 @@ class AbsensiManualTest extends TestCase
             'sumber' => Absensi::SUMBER_MANUAL,
         ]);
     }
+
+    public function test_halaman_manual_memiliki_statistik_filter_dan_tabel_real_time(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        Student::factory()->create(['nisn' => '0299999990']);
+
+        $this->actingAs($admin)
+            ->get(route('absensi.manual'))
+            ->assertOk()
+            ->assertSee('Statistik Hari Ini')
+            ->assertSee('name="tingkat_id"', false)
+            ->assertSee('name="kelas_id"', false)
+            ->assertSee('name="student_ids[]"', false)
+            ->assertSee('Tabel Absensi Real-time')
+            ->assertSee('manual/data', false);
+    }
+
+    public function test_store_multi_select_siswa_mencatat_setiap_siswa(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $siswa1 = Student::factory()->create(['nisn' => '0299999991']);
+        $siswa2 = Student::factory()->create(['nisn' => '0299999992']);
+
+        $data = $this->dataSiswa();
+        unset($data['student_id']);
+        $data['student_ids'] = [$siswa1->id, $siswa2->id];
+
+        $this->actingAs($admin)
+            ->post(route('absensi.manual.store'), $data)
+            ->assertSessionHas('toast_success');
+
+        $this->assertSame(2, Absensi::count());
+        $this->assertSame(2, AbsensiKoreksiLog::count());
+        $this->assertDatabaseHas('absensi', ['student_id' => $siswa1->id]);
+        $this->assertDatabaseHas('absensi', ['student_id' => $siswa2->id]);
+    }
+
+    public function test_endpoint_data_mengembalikan_absensi_sesuai_tanggal(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $siswa = Student::factory()->create(['nisn' => '0299999993']);
+        $this->actingAs($admin)->post(route('absensi.manual.store'), $this->dataSiswa($siswa));
+
+        $this->actingAs($admin)
+            ->getJson(route('absensi.manual.data', ['tanggal' => '2026-12-14']))
+            ->assertOk()
+            ->assertJsonPath('0.nisn', '0299999993');
+
+        $this->actingAs($admin)
+            ->getJson(route('absensi.manual.data', ['tanggal' => '2026-12-15']))
+            ->assertOk()
+            ->assertJsonCount(0);
+    }
 }

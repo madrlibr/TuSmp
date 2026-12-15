@@ -72,6 +72,10 @@
                 <input id="rekap-selesai" name="tanggal_selesai" type="date" value="{{ $filters['tanggal_selesai'] ?? '' }}" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800" />
             </div>
             <div>
+                <label for="rekap-bulan" class="mb-1.5 block text-sm font-medium text-slate-800">Bulan (ekspor)</label>
+                <input id="rekap-bulan" name="bulan" type="month" value="{{ $filters['bulan'] ?? '' }}" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+            </div>
+            <div>
                 <label for="rekap-status" class="mb-1.5 block text-sm font-medium text-slate-800">Status</label>
                 <select id="rekap-status" name="status" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800">
                     <option value="">Semua status</option>
@@ -137,6 +141,60 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+
+        <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+            <div class="border-b border-slate-200 px-4 py-3">
+                <p class="text-sm font-semibold text-slate-900">Rekap per Siswa</p>
+                <p class="mt-0.5 text-xs text-slate-500">Rekapitulasi mengikuti filter yang aktif.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-600">
+                        <tr>
+                            <th scope="col" class="px-4 py-3 sm:pl-5">NISN</th>
+                            <th scope="col" class="px-4 py-3">Nama</th>
+                            <th scope="col" class="px-4 py-3">Rombel</th>
+                            <th scope="col" class="px-4 py-3">H</th>
+                            <th scope="col" class="px-4 py-3">T</th>
+                            <th scope="col" class="px-4 py-3">S</th>
+                            <th scope="col" class="px-4 py-3">I</th>
+                            <th scope="col" class="px-4 py-3">A</th>
+                            <th scope="col" class="px-4 py-3">Total</th>
+                            <th scope="col" class="px-4 py-3">% Hadir</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        @forelse ($perSiswa as $siswa)
+                            @php
+                                $total = (int) ($siswa->total ?? 0);
+                                $hadir = (int) ($siswa->hadir ?? 0) + (int) ($siswa->terlambat ?? 0);
+                            @endphp
+                            <tr class="transition-colors duration-150 hover:bg-blue-50/40">
+                                <td class="px-4 py-3 font-mono text-xs text-slate-600 sm:pl-5">{{ $siswa->nisn }}</td>
+                                <td class="px-4 py-3 font-medium text-slate-900">{{ $siswa->nama }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $siswa->kelas?->nama_kelas ?? '-' }}</td>
+                                <td class="px-4 py-3 tabular-nums text-blue-800">{{ $siswa->hadir ?? 0 }}</td>
+                                <td class="px-4 py-3 tabular-nums text-amber-800">{{ $siswa->terlambat ?? 0 }}</td>
+                                <td class="px-4 py-3 tabular-nums text-emerald-800">{{ $siswa->sakit ?? 0 }}</td>
+                                <td class="px-4 py-3 tabular-nums text-emerald-800">{{ $siswa->izin ?? 0 }}</td>
+                                <td class="px-4 py-3 tabular-nums text-red-800">{{ $siswa->alpa ?? 0 }}</td>
+                                <td class="px-4 py-3 tabular-nums text-slate-700">{{ $total }}</td>
+                                <td class="px-4 py-3 tabular-nums text-slate-700">{{ $total > 0 ? round($hadir / $total * 100, 1) : 0 }}%</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="10" class="px-4 py-8 text-center text-sm text-slate-500">Belum ada siswa yang sesuai filter.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @if ($perSiswa->hasPages())
+                <div class="border-t border-slate-200 px-4 py-3 sm:px-5">
+                    {{ $perSiswa->links() }}
+                </div>
+            @endif
         </div>
 
         <div class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80">

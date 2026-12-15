@@ -5,42 +5,76 @@ namespace App\Http\Controllers\Absensi;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\ManualAbsensiRequest;
 use App\Models\Absensi;
+use App\Models\Kelas;
 use App\Models\Student;
+use App\Models\Tingkat;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class ManualAbsensiController extends Controller
 {
     /**
-     * Show the manual attendance form.
+     * Show the manual attendance form with live monitoring.
      */
     public function index(): View
     {
+        $tanggal = Carbon::now('Asia/Jakarta')->toDateString();
+
+        $siswas = Student::query()
+            ->select(['id', 'nama', 'nisn', 'kelas_id'])
+            ->with('kelas:id,nama_kelas,tingkat_id')
+            ->orderBy('nama')
+            ->get();
+
+        $entri = $this->entriTanggal($tanggal);
+
+        $statistik = [
+            'hadir' => $entri->where('status', Absensi::STATUS_HADIR)->count(),
+            'terlambat' => $entri->where('status', Absensi::STATUS_TERLAMBAT)->count(),
+            'sakit' => $entri->where('status', Absensi::STATUS_SAKIT)->count(),
+            'izin' => $entri->where('status', Absensi::STATUS_IZIN)->count(),
+            'alpa' => $entri->where('status', Absensi::STATUS_ALPA)->count(),
+        ];
+
         return view('absensi.admin.manual', [
-            'siswas' => Student::query()
-                ->select(['id', 'nama', 'nisn', 'kelas_id'])
-                ->with('kelas:id,nama_kelas')
-                ->orderBy('nama')
-                ->get(),
+            'siswas' => $siswas,
             'gurus' => User::query()
                 ->select(['id', 'name'])
                 ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_GURU])
                 ->orderBy('name')
                 ->get(),
+            'tingkats' => Tingkat::query()->orderBy('nama_tingkat')->get(['id', 'nama_tingkat']),
+            'kelases' => Kelas::query()->orderBy('nama_kelas')->get(['id', 'nama_kelas', 'tingkat_id']),
+            'tanggalHariIni' => $tanggal,
+            'statistik' => $statistik,
+            'entri' => $entri,
         ]);
     }
 
     /**
-     * Store a manual attendance record with an audit trail.
+     * Return the latest attendance rows for a date for the live table.
+     */
+    public function data(Request $request): JsonResponse
+    {
+        $tanggal = (string) $request->query('tanggal', Carbon::now('Asia/Jakarta')->toDateString());
+
+        return response()->json(
+            $this->entriTanggal($tanggal)->map(fn (Absensi $item): array => $this->barisData($item))->all()
+        );
+    }
+
+    /**
+     * Store one attendance record per selected student, each with an audit trail.
      */
     public function store(ManualAbsensiRequest $request): RedirectResponse
     {
         $validated = $request->validated();
         $actor = $request->user();
-
-        $studentId = null;
-        $userId = null;
 
         if ($validated['jenis'] === 'guru') {
             $guru = User::findOrFail($validated['user_id']);
@@ -49,50 +83,98 @@ class ManualAbsensiController extends Controller
                 return back()->with('toast_error', 'Target yang dipilih bukan akun guru.');
             }
 
-            $userId = $guru->id;
+            $targets = [['student_id' => null, 'user_id' => $guru->id]];
         } else {
-            $studentId = (int) $validated['student_id'];
-        }
+            $studentIds = $validated['student_ids'] ?? [$validated['student_id']];
 
-        $absensi = Absensi::entry(
-            $validated['tanggal'],
-            $validated['mode'],
-            $studentId,
-            $userId
-        )->first();
-
-        if ($absensi) {
-            return back()->with(
-                'toast_error',
-                'Absensi '.$validated['mode'].' pada tanggal tersebut sudah tercatat. Gunakan Koreksi Absensi.'
+            $targets = array_map(
+                fn ($id): array => ['student_id' => (int) $id, 'user_id' => null],
+                $studentIds
             );
         }
 
-        $absensi = new Absensi;
+        $tersimpan = 0;
+        $ditolak = 0;
 
-        $absensi->fill([
-            'tanggal' => $validated['tanggal'],
-            'student_id' => $studentId,
-            'user_id' => $userId,
-            'mode' => $validated['mode'],
-            'waktu' => $validated['waktu'],
-            'status' => $validated['status'],
-            'sumber' => Absensi::SUMBER_MANUAL,
-            'keterangan' => $validated['keterangan'] ?? null,
-            'created_by' => $actor->id,
-        ])->save();
+        foreach ($targets as $target) {
+            $sudahAda = Absensi::entry(
+                $validated['tanggal'],
+                $validated['mode'],
+                $target['student_id'],
+                $target['user_id']
+            )->exists();
 
-        $absensi->koreksiLogs()->create([
-            'field_diubah' => 'created',
-            'nilai_lama' => null,
-            'nilai_baru' => $validated['status'],
-            'alasan' => $validated['alasan'],
-            'aktor_id' => $actor->id,
-        ]);
+            if ($sudahAda) {
+                $ditolak++;
 
-        return back()->with(
-            'toast_success',
-            'Absensi manual berhasil dicatat: '.$validated['status'].'.'
-        );
+                continue;
+            }
+
+            $absensi = new Absensi;
+
+            $absensi->fill([
+                'tanggal' => $validated['tanggal'],
+                'student_id' => $target['student_id'],
+                'user_id' => $target['user_id'],
+                'mode' => $validated['mode'],
+                'waktu' => $validated['waktu'],
+                'status' => $validated['status'],
+                'sumber' => Absensi::SUMBER_MANUAL,
+                'keterangan' => $validated['keterangan'] ?? null,
+                'created_by' => $actor->id,
+            ])->save();
+
+            $absensi->koreksiLogs()->create([
+                'field_diubah' => 'created',
+                'nilai_lama' => null,
+                'nilai_baru' => $validated['status'],
+                'alasan' => $validated['alasan'],
+                'aktor_id' => $actor->id,
+            ]);
+
+            $tersimpan++;
+        }
+
+        if ($tersimpan === 0) {
+            return back()->with('toast_error', 'Absensi pada tanggal tersebut sudah tercatat. Gunakan Koreksi Absensi.');
+        }
+
+        $pesan = $tersimpan.' absensi manual berhasil dicatat: '.$validated['status'].'.';
+
+        if ($ditolak > 0) {
+            $pesan .= ' '.$ditolak.' entri dilewati karena sudah tercatat.';
+        }
+
+        return back()->with('toast_success', $pesan);
+    }
+
+    /**
+     * @return Collection<int, Absensi>
+     */
+    private function entriTanggal(string $tanggal): Collection
+    {
+        return Absensi::query()
+            ->with(['student.kelas', 'guru'])
+            ->whereDate('tanggal', $tanggal)
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function barisData(Absensi $item): array
+    {
+        return [
+            'id' => $item->id,
+            'nama' => $item->student?->nama ?? $item->guru?->name ?? '-',
+            'nisn' => $item->student?->nisn ?? '-',
+            'kelas' => $item->student?->kelas?->nama_kelas ?? '-',
+            'mode' => $item->mode,
+            'status' => $item->status,
+            'waktu' => $item->waktu?->format('H:i') ?? '-',
+            'sumber' => $item->sumber,
+        ];
     }
 }

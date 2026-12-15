@@ -57,6 +57,45 @@ class RekapAbsensiTest extends TestCase
             ->assertSee('Ringkasan Sekolah');
     }
 
+    public function test_rekap_per_siswa_tersedia_dengan_paginasi(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $kelasA = Kelas::where('nama_kelas', 'VII A')->firstOrFail();
+
+        $siswa1 = Student::factory()->create(['nisn' => '0599999996', 'nama' => 'Siswa Pertama', 'kelas_id' => $kelasA->id]);
+        $siswa2 = Student::factory()->create(['nisn' => '0599999997', 'nama' => 'Siswa Kedua', 'kelas_id' => $kelasA->id]);
+
+        $this->beriAbsensi($siswa1, '2026-12-07', Absensi::STATUS_HADIR);
+        $this->beriAbsensi($siswa2, '2026-12-07', Absensi::STATUS_ALPA);
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekap.index', ['kelas_id' => $kelasA->id]))
+            ->assertOk()
+            ->assertSee('Rekap per Siswa')
+            ->assertSee('0599999996')
+            ->assertSee('0599999997');
+    }
+
+    public function test_ekspor_pdf_dan_excel_per_bulan_tersedia(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $kelasA = Kelas::where('nama_kelas', 'VII A')->firstOrFail();
+        $siswa = Student::factory()->create(['nisn' => '0599999998', 'kelas_id' => $kelasA->id]);
+
+        $this->beriAbsensi($siswa, '2026-12-07', Absensi::STATUS_HADIR);
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekap.export-pdf', ['bulan' => '2026-12', 'kelas_id' => $kelasA->id]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekap.export-excel', ['bulan' => '2026-12', 'kelas_id' => $kelasA->id]))
+            ->assertOk();
+    }
+
     public function test_filter_status_dan_kelas_diterapkan(): void
     {
         $this->seed();
