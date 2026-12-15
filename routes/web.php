@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Absensi\JadwalHarianController;
 use App\Http\Controllers\Absensi\KalenderLiburController;
 use App\Http\Controllers\Absensi\KoreksiController;
+use App\Http\Controllers\Absensi\ImportAbsensiController;
 use App\Http\Controllers\Absensi\KoreksiMassalController;
 use App\Http\Controllers\Absensi\ManualAbsensiController;
 use App\Http\Controllers\Absensi\RekapController;
@@ -60,6 +61,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('absensi/rekap', [RekapController::class, 'index'])->name('admin.rekap.index');
         Route::get('absensi/rekap/export-excel', [RekapController::class, 'exportExcel'])->name('admin.rekap.export-excel');
         Route::get('absensi/rekap/export-pdf', [RekapController::class, 'exportPdf'])->name('admin.rekap.export-pdf');
+        Route::get('absensi/import', [ImportAbsensiController::class, 'index'])->name('admin.absensi-import.index');
+        Route::post('absensi/import', [ImportAbsensiController::class, 'store'])->name('admin.absensi-import.store');
+        Route::get('absensi/import/template', [ImportAbsensiController::class, 'template'])->name('admin.absensi-import.template');
     });
 
     Route::middleware('role:'.User::ROLE_ADMIN)->prefix('admin')->name('admin.')->group(function () {

@@ -72,4 +72,5 @@
 - [x] B3 Ekspor PDF (kop + tanda tangan)
 - [x] B4 Statistik grafik per rombel & sekolah
 - [x] B5 Notifikasi email orang tua (187 test hijau)
-- [ ] B6 Impor + log · B7 Kecualikan siswa dari 2FA
+- [x] B6 Impor absensi + `absensi_import_logs` (191 test hijau)
+- [ ] B7 Kecualikan siswa dari 2FA — **ditunda**: belum ada 2FA di proyek (koordinasi rekan tim)
