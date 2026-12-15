@@ -29,6 +29,12 @@ class DatabaseSeeder extends Seeder
                 'role' => User::ROLE_ADMIN,
             ],
             [
+                'name' => 'Administrator2',
+                'email' => 'admin2@tusmp.sch.id',
+                'password' => 'password',
+                'role' => User::ROLE_ADMIN,
+            ],
+            [
                 'name' => 'Budi Santoso, S.Pd.',
                 'email' => 'guru@tusmp.sch.id',
                 'password' => 'password',

@@ -99,6 +99,88 @@
     >
         <x-absensi.settings-tabs active="libur" />
 
+        <section aria-labelledby="kalender-bulanan" class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
+                <div>
+                    <h2 id="kalender-bulanan" class="text-sm font-semibold text-slate-900">Kalender Bulanan</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">{{ $labelBulan }} · klik tanggal untuk menambah entri pada hari tersebut.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('admin.kalender-libur.index', array_filter(['tahun_ajaran_id' => $tahunAjaranId, 'bulan' => $bulanSebelumnya])) }}" class="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" aria-label="Bulan sebelumnya">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    </a>
+                    <form method="GET" action="{{ route('admin.kalender-libur.index') }}">
+                        @if ($tahunAjaranId !== '')
+                            <input type="hidden" name="tahun_ajaran_id" value="{{ $tahunAjaranId }}">
+                        @endif
+                        <input id="kalender-bulan" name="bulan" type="month" value="{{ $bulan }}" class="block h-11 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    </form>
+                    <a href="{{ route('admin.kalender-libur.index', array_filter(['tahun_ajaran_id' => $tahunAjaranId, 'bulan' => $bulanBerikutnya])) }}" class="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" aria-label="Bulan berikutnya">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                </div>
+            </div>
+
+            @php
+                $peta = [];
+                foreach ($entriBulan as $entri) {
+                    $hari = (int) $entri->tanggal_mulai->format('d');
+                    $sampai = (int) $entri->tanggal_selesai->format('d');
+                    for ($h = $hari; $h <= $sampai && $h <= $jumlahHari; $h++) {
+                        $peta[$h][] = $entri;
+                    }
+                }
+            @endphp
+
+            <div class="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-xs font-semibold text-slate-600">
+                @foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $namaHari)
+                    <div class="px-1 py-2">{{ $namaHari }}</div>
+                @endforeach
+            </div>
+            <div class="grid grid-cols-7">
+                @for ($i = 0; $i < $offsetHari; $i++)
+                    <div class="min-h-20 border-b border-r border-slate-100 bg-slate-50/50"></div>
+                @endfor
+                @for ($hari = 1; $hari <= $jumlahHari; $hari++)
+                    <div class="min-h-20 border-b border-r border-slate-100 p-1.5">
+                        <span class="inline-flex size-6 items-center justify-center rounded-full text-xs font-medium text-slate-700">{{ $hari }}</span>
+                        <div class="mt-1 space-y-1">
+                            @forelse ($peta[$hari] ?? [] as $entri)
+                                <button
+                                    type="button"
+                                    @click="bukaEdit(@js([
+                                        'id' => $entri->id,
+                                        'tahun_ajaran_id' => $entri->tahun_ajaran_id,
+                                        'jenis' => $entri->jenis,
+                                        'tipe' => $entri->tipe,
+                                        'cakupan' => $entri->cakupan,
+                                        'tanggal_mulai' => $entri->tanggal_mulai->toDateString(),
+                                        'tanggal_selesai' => $entri->tanggal_selesai->toDateString(),
+                                        'keterangan' => $entri->keterangan,
+                                        'target_tingkat_id' => $entri->target_tingkat_id,
+                                        'target_kelas_id' => $entri->target_kelas_id,
+                                        'jadwal_khusus' => $entri->jadwalKhusus ? [
+                                            'jam_masuk' => $entri->jadwalKhusus->jam_masuk,
+                                            'toleransi_terlambat' => $entri->jadwalKhusus->toleransi_terlambat,
+                                            'jam_auto_alpa' => $entri->jadwalKhusus->jam_auto_alpa,
+                                            'jam_mulai_pulang' => $entri->jadwalKhusus->jam_mulai_pulang,
+                                            'durasi_pulang' => $entri->jadwalKhusus->durasi_pulang,
+                                            'is_libur' => $entri->jadwalKhusus->is_libur,
+                                        ] : null,
+                                    ]))"
+                                    class="block w-full cursor-pointer truncate rounded-xs px-1.5 py-1 text-left text-[11px] font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 {{ $entri->tipe === 'libur_penuh' ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-blue-100 text-blue-900 hover:bg-blue-200' }}"
+                                    title="{{ $entri->keterangan ?: ucfirst(str_replace('_', ' ', $entri->tipe)) }}"
+                                >
+                                    {{ $entri->keterangan ?: ucfirst(str_replace('_', ' ', $entri->tipe)) }}
+                                </button>
+                            @empty
+                            @endforelse
+                        </div>
+                    </div>
+                @endfor
+            </div>
+        </section>
+
         <div class="flex flex-wrap items-center justify-between gap-3">
             <form method="GET" action="{{ route('admin.kalender-libur.index') }}" class="flex flex-wrap items-center gap-2">
                 <label for="filter-tahun-libur" class="text-sm font-medium text-slate-700">Tahun ajaran</label>

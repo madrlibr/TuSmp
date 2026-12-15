@@ -8,6 +8,7 @@ use App\Models\KalenderLibur;
 use App\Models\Kelas;
 use App\Models\TahunAjaran;
 use App\Models\Tingkat;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -47,12 +48,34 @@ class KalenderLiburController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $bulan = preg_match('/^\d{4}-\d{2}$/', (string) $request->query('bulan', ''))
+            ? (string) $request->query('bulan')
+            : Carbon::now('Asia/Jakarta')->format('Y-m');
+
+        $awalBulan = Carbon::parse($bulan.'-01');
+        $akhirBulan = $awalBulan->copy()->endOfMonth();
+
+        $entriBulan = KalenderLibur::query()
+            ->select(['id', 'tahun_ajaran_id', 'jenis', 'tipe', 'tanggal_mulai', 'tanggal_selesai', 'keterangan', 'cakupan', 'target_tingkat_id', 'target_kelas_id'])
+            ->with('jadwalKhusus')
+            ->whereDate('tanggal_mulai', '<=', $akhirBulan->toDateString())
+            ->whereDate('tanggal_selesai', '>=', $awalBulan->toDateString())
+            ->orderBy('tanggal_mulai')
+            ->get();
+
         return view('absensi.admin.kalender_libur.index', [
             'kalenderLiburs' => $kalenderLiburs,
             'tahunAjarans' => $tahunAjarans,
             'tahunAjaranId' => $tahunAjaranId,
             'tingkats' => Tingkat::query()->select(['id', 'nama_tingkat', 'kode_tingkat'])->orderBy('kode_tingkat')->get(),
             'kelas' => Kelas::query()->select(['id', 'nama_kelas'])->orderBy('nama_kelas')->get(),
+            'bulan' => $bulan,
+            'labelBulan' => $awalBulan->translatedFormat('F Y'),
+            'jumlahHari' => $awalBulan->daysInMonth,
+            'offsetHari' => ((int) $awalBulan->format('N') + 6) % 7,
+            'entriBulan' => $entriBulan,
+            'bulanSebelumnya' => $awalBulan->copy()->subMonth()->format('Y-m'),
+            'bulanBerikutnya' => $awalBulan->copy()->addMonth()->format('Y-m'),
         ]);
     }
 

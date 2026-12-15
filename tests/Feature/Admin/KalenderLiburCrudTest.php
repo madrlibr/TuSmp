@@ -56,6 +56,18 @@ class KalenderLiburCrudTest extends TestCase
             ->assertSee('name="jam_mulai_pulang"', false);
     }
 
+    public function test_halaman_kalender_memiliki_tampilan_bulanan(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.kalender-libur.index', ['bulan' => '2026-12']))
+            ->assertOk()
+            ->assertSee('Kalender Bulanan')
+            ->assertSee('Desember 2026')
+            ->assertSee('name="bulan"', false);
+    }
+
     public function test_admin_bisa_menambah_libur_penuh_seluruh_sekolah(): void
     {
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
