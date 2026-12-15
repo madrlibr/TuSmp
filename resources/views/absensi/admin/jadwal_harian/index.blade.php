@@ -1,10 +1,10 @@
 <x-app-layout>
-    <x-slot name="breadcrumb">Jadwal Harian</x-slot>
+    <x-slot name="breadcrumb">Pengaturan Absensi / Jadwal Harian</x-slot>
 
     <x-slot name="header">
         <div>
             <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Kelola Jadwal Harian</h1>
-            <p class="mt-1 text-sm text-slate-600">Jam masuk, toleransi, jam pulang, dan status libur per hari untuk satu tahun ajaran.</p>
+            <p class="mt-1 text-sm text-slate-600">Jam masuk, toleransi, jam pulang, dan status libur untuk tujuh hari dalam satu tahun ajaran.</p>
         </div>
     </x-slot>
 
@@ -23,24 +23,6 @@
                 durasi_pulang: 30,
                 is_libur: false,
             },
-            kosong() {
-                return {
-                    tahun_ajaran_id: {{ (int) $tahunAjaranId }},
-                    hari: 'senin',
-                    jam_masuk: '07:00',
-                    toleransi_terlambat: 15,
-                    jam_auto_alpa: '07:45',
-                    jam_mulai_pulang: '15:00',
-                    durasi_pulang: 30,
-                    is_libur: false,
-                };
-            },
-            bukaTambah() {
-                this.editing = null;
-                this.fields = this.kosong();
-                this.open = true;
-                this.$nextTick(() => this.$refs.hari?.focus());
-            },
             bukaEdit(data) {
                 this.editing = data.id;
                 this.fields = {
@@ -54,13 +36,15 @@
                     is_libur: data.is_libur,
                 };
                 this.open = true;
-                this.$nextTick(() => this.$refs.hari?.focus());
+                this.$nextTick(() => this.$refs.masuk?.focus());
             },
             tutup() { this.open = false; },
         }"
         @keydown.escape.window="tutup()"
         class="space-y-4"
     >
+        <x-absensi.settings-tabs active="jadwal" />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
             <form method="GET" action="{{ route('admin.jadwal-harian.index') }}" class="flex flex-wrap items-center gap-2">
                 <label for="filter-tahun" class="text-sm font-medium text-slate-700">Tahun ajaran</label>
@@ -72,14 +56,7 @@
                 <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Tampilkan</button>
             </form>
 
-            <button
-                type="button"
-                @click="bukaTambah()"
-                class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-            >
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                <span>Tambah Jadwal</span>
-            </button>
+            <p class="text-xs text-slate-500">Tujuh hari tersedia secara tetap dan hanya dapat diubah, tidak ditambah atau dihapus.</p>
         </div>
 
         @if ($errors->any())
@@ -125,37 +102,30 @@
                                     @endif
                                 </td>
                                 <td class="py-3 pr-4 pl-4 text-right sm:pr-5">
-                                    <div class="inline-flex items-center gap-1.5">
-                                        <button
-                                            type="button"
-                                            @click="bukaEdit(@js([
-                                                'id' => $item->id,
-                                                'tahun_ajaran_id' => $item->tahun_ajaran_id,
-                                                'hari' => $item->hari,
-                                                'jam_masuk' => $item->jam_masuk,
-                                                'toleransi_terlambat' => $item->toleransi_terlambat,
-                                                'jam_auto_alpa' => $item->jam_auto_alpa,
-                                                'jam_mulai_pulang' => $item->jam_mulai_pulang,
-                                                'durasi_pulang' => $item->durasi_pulang,
-                                                'is_libur' => $item->is_libur,
-                                            ]))"
-                                            class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-                                        >
-                                            Edit
-                                        </button>
-                                        <form method="POST" action="{{ route('admin.jadwal-harian.destroy', $item) }}" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <input type="hidden" name="tahun_ajaran_id" value="{{ $tahunAjaranId }}">
-                                            <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-red-200 bg-white px-3 text-xs font-medium text-red-600 transition-colors duration-150 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Hapus</button>
-                                        </form>
-                                    </div>
+                                    <button
+                                        type="button"
+                                        @click="bukaEdit(@js([
+                                            'id' => $item->id,
+                                            'tahun_ajaran_id' => $item->tahun_ajaran_id,
+                                            'hari' => $item->hari,
+                                            'jam_masuk' => $item->jam_masuk,
+                                            'toleransi_terlambat' => $item->toleransi_terlambat,
+                                            'jam_auto_alpa' => $item->jam_auto_alpa,
+                                            'jam_mulai_pulang' => $item->jam_mulai_pulang,
+                                            'durasi_pulang' => $item->durasi_pulang,
+                                            'is_libur' => $item->is_libur,
+                                        ]))"
+                                        class="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                                    >
+                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                        Edit
+                                    </button>
                                 </td>
                             </tr>
                         @empty
                             <tr>
                                 <td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">
-                                    Belum ada jadwal pada tahun ajaran ini. Gunakan tombol Tambah Jadwal untuk membuat jadwal harian.
+                                    Belum ada tahun ajaran. Buat tahun ajaran terlebih dahulu untuk mengatur jadwal harian.
                                 </td>
                             </tr>
                         @endforelse
@@ -171,41 +141,27 @@
             @click.self="tutup()"
             class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 sm:items-center"
         >
-            <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-lg ring-1 ring-slate-200" role="dialog" aria-modal="true" aria-label="Form Jadwal Harian">
+            <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-lg ring-1 ring-slate-200" role="dialog" aria-modal="true" aria-label="Ubah Jadwal Harian">
                 <div class="flex items-center justify-between gap-3">
-                    <h2 class="text-lg font-semibold text-slate-900" x-text="editing ? 'Ubah Jadwal Harian' : 'Tambah Jadwal Harian'"></h2>
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-900">Ubah Jadwal Harian</h2>
+                        <p class="mt-0.5 text-xs text-slate-500" x-text="fields.hari ? fields.hari.charAt(0).toUpperCase() + fields.hari.slice(1) : ''"></p>
+                    </div>
                     <button type="button" @click="tutup()" aria-label="Tutup form" class="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
                         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                     </button>
                 </div>
 
-                <form method="POST" :action="editing ? '{{ route('admin.jadwal-harian.index') }}/' + editing : '{{ route('admin.jadwal-harian.store') }}'" class="mt-4 space-y-4">
+                <form method="POST" :action="'{{ route('admin.jadwal-harian.index') }}/' + editing" class="mt-4 space-y-4">
                     @csrf
-                    <input type="hidden" name="_method" :value="editing ? 'PUT' : 'POST'">
-
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="jh-tahun" class="mb-1.5 block text-sm font-medium text-slate-800">Tahun Ajaran</label>
-                            <select id="jh-tahun" name="tahun_ajaran_id" x-model="fields.tahun_ajaran_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                                @foreach ($tahunAjarans as $tahun)
-                                    <option value="{{ $tahun->id }}">{{ $tahun->nama }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <label for="jh-hari" class="mb-1.5 block text-sm font-medium text-slate-800">Hari</label>
-                            <select id="jh-hari" name="hari" x-ref="hari" x-model="fields.hari" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                                @foreach (['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'] as $hari)
-                                    <option value="{{ $hari }}">{{ ucfirst($hari) }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
+                    <input type="hidden" name="_method" value="PUT">
+                    <input type="hidden" name="tahun_ajaran_id" x-model="fields.tahun_ajaran_id">
+                    <input type="hidden" name="hari" x-model="fields.hari">
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label for="jh-masuk" class="mb-1.5 block text-sm font-medium text-slate-800">Jam Masuk</label>
-                            <input id="jh-masuk" name="jam_masuk" type="time" required x-model="fields.jam_masuk" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+                            <input id="jh-masuk" name="jam_masuk" type="time" required x-ref="masuk" x-model="fields.jam_masuk" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
                         </div>
                         <div>
                             <label for="jh-toleransi" class="mb-1.5 block text-sm font-medium text-slate-800">Toleransi (menit)</label>
@@ -240,9 +196,7 @@
 
                     <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
                         <button type="button" @click="tutup()" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Batal</button>
-                        <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
-                            <span x-text="editing ? 'Simpan Perubahan' : 'Simpan Jadwal'"></span>
-                        </button>
+                        <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Simpan Perubahan</button>
                     </div>
                 </form>
             </div>

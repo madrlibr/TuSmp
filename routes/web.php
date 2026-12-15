@@ -12,6 +12,7 @@ use App\Http\Controllers\Absensi\KoreksiController;
 use App\Http\Controllers\Absensi\ImportAbsensiController;
 use App\Http\Controllers\Absensi\KoreksiMassalController;
 use App\Http\Controllers\Absensi\ManualAbsensiController;
+use App\Http\Controllers\Absensi\PengaturanLokasiController;
 use App\Http\Controllers\Absensi\RekapController;
 use App\Http\Controllers\Absensi\ScanController;
 use App\Http\Controllers\Absensi\TahunAjaranController;
@@ -84,11 +85,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::resource('jadwal-harian', JadwalHarianController::class)
             ->parameters(['jadwal-harian' => 'jadwalHarian'])
-            ->only(['index', 'store', 'update', 'destroy']);
+            ->only(['index', 'update']);
 
         Route::resource('kalender-libur', KalenderLiburController::class)
             ->parameters(['kalender-libur' => 'kalenderLibur'])
             ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::get('pengaturan-lokasi', [PengaturanLokasiController::class, 'index'])->name('pengaturan-lokasi.index');
+        Route::put('pengaturan-lokasi', [PengaturanLokasiController::class, 'update'])->name('pengaturan-lokasi.update');
 
         Route::get('students/export', [StudentController::class, 'export'])->name('students.export');
         Route::get('students/import', [StudentController::class, 'importForm'])->name('students.import');

@@ -301,3 +301,27 @@ Tidak ada. Seluruh pertanyaan di `docs/rancangan-absensi-smp.md` §19 sudah tert
 ---
 
 **Langkah berikutnya:** review rencana ini. Setelah disetujui, implementasi dimulai dari **T1**, satu task per sesi, dengan TDD (test dulu) dan verifikasi tiap checkpoint. **Belum ada kode yang ditulis.**
+
+---
+
+## Perbaikan Prioritas (Disetujui 15 Des 2026)
+
+Keputusan dependency: peta lokasi memakai **Leaflet via CDN + tile OpenStreetMap** (tanpa paket npm baru).
+
+### UTAMA (memblokir penggunaan)
+
+- **U1 — Pengaturan Lokasi Sekolah.** Halaman admin dengan peta Leaflet (klik/drag marker), input `sekolah_latitude`, `sekolah_longitude`, `radius_izin_scan`, tombol "Gunakan lokasi saya". Controller `PengaturanLokasiController` (admin only) + `PengaturanLokasiRequest`. Akar masalah: tanpa UI ini koordinat sekolah terkunci pada nilai seeder sehingga scan/manual selalu "di luar radius" bila lokasi asli berbeda.
+- **U2 — Koordinat manual scan.** Satu pasang input bernama `latitude`/`longitude` yang dipakai baik oleh GPS maupun input manual (tanpa salin ke hidden). Mengetik koordinat otomatis menandai mode manual + mewajibkan alasan. Audit tetap mencatat diterima/ditolak.
+- **U3 — Jadwal harian 7 baris tetap.** Controller memastikan tujuh baris (Senin–Minggu) ada untuk tahun ajaran terpilih; rute `store` dan `destroy` dihapus; UI hanya tombol Edit. Seeder tetap membuat tujuh baris.
+- **U4 — Halaman bertab.** Kalender Libur, Jadwal Harian, dan Pengaturan Lokasi memakai satu komponen tab bersama di bawah `/admin/pengaturan`.
+
+### UI SEKUNDER
+
+- S1 Scan: pilih jenis/mode lewat kartu interaktif, bukan dropdown.
+- S2 Manual: tanggal+waktu otomatis, tabel real-time, multi-select siswa, filter tingkat/rombel, kartu statistik.
+- S3 Koreksi: filter status/tanggal/rombel.
+- S4 Koreksi massal: multi-select baris + pratinjau data absensi.
+- S5 Rekap: detail per siswa + pagination + ekspor per bulan.
+- S6 Template PDF formal mengikuti `docs/referensi-rekap-absensi-pdf.txt`.
+
+Eksekusi: Update spec/plan/todo → U1–U4 (TDD per slice) → S1–S6 → verifikasi penuh (test, build, pint, audit).

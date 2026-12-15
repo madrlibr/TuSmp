@@ -6,11 +6,14 @@ use App\Models\JadwalHarian;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class JadwalHarianCrudTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const HARI = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'];
 
     private function tahunTanpaJadwal(): TahunAjaran
     {
@@ -53,60 +56,36 @@ class JadwalHarianCrudTest extends TestCase
             ->assertSee('name="is_libur"', false);
     }
 
-    public function test_admin_bisa_menambah_jadwal_harian(): void
+    public function test_halaman_jadwal_membuat_tujuh_baris_untuk_tahun_ajaran_baru(): void
     {
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
         $tahun = $this->tahunTanpaJadwal();
 
-        $this->actingAs($admin)
-            ->post(route('admin.jadwal-harian.store'), [
-                'tahun_ajaran_id' => $tahun->id,
-                'hari' => 'senin',
-                'jam_masuk' => '07:00',
-                'toleransi_terlambat' => 15,
-                'jam_auto_alpa' => '07:45',
-                'jam_mulai_pulang' => '15:00',
-                'durasi_pulang' => 30,
-                'is_libur' => 0,
-            ])
-            ->assertRedirect(route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $tahun->id]))
-            ->assertSessionHas('toast_success');
+        $response = $this->actingAs($admin)
+            ->get(route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $tahun->id]))
+            ->assertOk()
+            ->assertDontSee('Tambah Jadwal');
 
-        $this->assertDatabaseHas('jadwal_harian', [
-            'tahun_ajaran_id' => $tahun->id,
-            'hari' => 'senin',
-            'jam_masuk' => '07:00',
-            'toleransi_terlambat' => 15,
-            'jam_auto_alpa' => '07:45',
-        ]);
+        foreach (self::HARI as $hari) {
+            $response->assertSee(ucfirst($hari));
+        }
+
+        $this->assertSame(7, JadwalHarian::where('tahun_ajaran_id', $tahun->id)->count());
+    }
+
+    public function test_tidak_ada_rute_tambah_dan_hapus_jadwal(): void
+    {
+        $this->assertFalse(Route::has('admin.jadwal-harian.store'));
+        $this->assertFalse(Route::has('admin.jadwal-harian.destroy'));
     }
 
     public function test_validasi_menolak_jam_auto_alpa_sebelum_batas_toleransi(): void
     {
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
         $tahun = $this->tahunTanpaJadwal();
-
-        $this->actingAs($admin)
-            ->post(route('admin.jadwal-harian.store'), [
-                'tahun_ajaran_id' => $tahun->id,
-                'hari' => 'selasa',
-                'jam_masuk' => '07:00',
-                'toleransi_terlambat' => 30,
-                'jam_auto_alpa' => '07:20',
-                'jam_mulai_pulang' => '15:00',
-                'durasi_pulang' => 30,
-            ])
-            ->assertSessionHasErrors(['jam_auto_alpa']);
-    }
-
-    public function test_validasi_menolak_hari_duplikat_dalam_tahun_ajaran_sama(): void
-    {
-        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
-        $tahun = $this->tahunTanpaJadwal();
-
-        JadwalHarian::create([
+        $jadwal = JadwalHarian::create([
             'tahun_ajaran_id' => $tahun->id,
-            'hari' => 'rabu',
+            'hari' => 'selasa',
             'jam_masuk' => '07:00',
             'toleransi_terlambat' => 15,
             'jam_auto_alpa' => '07:45',
@@ -116,16 +95,16 @@ class JadwalHarianCrudTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->post(route('admin.jadwal-harian.store'), [
+            ->put(route('admin.jadwal-harian.update', $jadwal), [
                 'tahun_ajaran_id' => $tahun->id,
-                'hari' => 'rabu',
-                'jam_masuk' => '08:00',
-                'toleransi_terlambat' => 10,
-                'jam_auto_alpa' => '08:30',
+                'hari' => 'selasa',
+                'jam_masuk' => '07:00',
+                'toleransi_terlambat' => 30,
+                'jam_auto_alpa' => '07:20',
                 'jam_mulai_pulang' => '15:00',
                 'durasi_pulang' => 30,
             ])
-            ->assertSessionHasErrors(['hari']);
+            ->assertSessionHasErrors(['jam_auto_alpa']);
     }
 
     public function test_admin_bisa_mengubah_jadwal_harian(): void
@@ -163,27 +142,5 @@ class JadwalHarianCrudTest extends TestCase
             'jam_mulai_pulang' => '10:00',
             'durasi_pulang' => 15,
         ]);
-    }
-
-    public function test_admin_bisa_menghapus_jadwal_harian(): void
-    {
-        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
-        $tahun = $this->tahunTanpaJadwal();
-        $jadwal = JadwalHarian::create([
-            'tahun_ajaran_id' => $tahun->id,
-            'hari' => 'jumat',
-            'jam_masuk' => '07:00',
-            'toleransi_terlambat' => 15,
-            'jam_auto_alpa' => '07:45',
-            'jam_mulai_pulang' => '15:00',
-            'durasi_pulang' => 30,
-            'is_libur' => false,
-        ]);
-
-        $this->actingAs($admin)
-            ->delete(route('admin.jadwal-harian.destroy', $jadwal))
-            ->assertSessionHas('toast_success');
-
-        $this->assertDatabaseMissing('jadwal_harian', ['id' => $jadwal->id]);
     }
 }

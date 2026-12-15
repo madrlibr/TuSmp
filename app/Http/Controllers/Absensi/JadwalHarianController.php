@@ -14,8 +14,17 @@ class JadwalHarianController extends Controller
 {
     private const URUTAN_HARI = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'];
 
+    private const JAM_DEFAULT = [
+        'jam_masuk' => '07:00',
+        'toleransi_terlambat' => 15,
+        'jam_auto_alpa' => '07:45',
+        'jam_mulai_pulang' => '15:00',
+        'durasi_pulang' => 30,
+        'is_libur' => false,
+    ];
+
     /**
-     * Display the daily schedule for the selected academic year.
+     * Display the seven fixed daily schedule rows for the selected academic year.
      */
     public function index(Request $request): View
     {
@@ -31,6 +40,15 @@ class JadwalHarianController extends Controller
             (string) ($aktif ?? $tahunAjarans->first()?->id ?? 0)
         );
 
+        if ($tahunAjaranId > 0) {
+            foreach (self::URUTAN_HARI as $hari) {
+                JadwalHarian::query()->firstOrCreate(
+                    ['tahun_ajaran_id' => $tahunAjaranId, 'hari' => $hari],
+                    self::JAM_DEFAULT
+                );
+            }
+        }
+
         $jadwalHarians = JadwalHarian::query()
             ->select(['id', 'tahun_ajaran_id', 'hari', 'jam_masuk', 'toleransi_terlambat', 'jam_auto_alpa', 'jam_mulai_pulang', 'durasi_pulang', 'is_libur'])
             ->where('tahun_ajaran_id', $tahunAjaranId)
@@ -45,19 +63,8 @@ class JadwalHarianController extends Controller
     }
 
     /**
-     * Store a newly created daily schedule.
-     */
-    public function store(JadwalHarianRequest $request): RedirectResponse
-    {
-        JadwalHarian::create($request->validated());
-
-        return redirect()
-            ->route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $request->input('tahun_ajaran_id')])
-            ->with('toast_success', 'Jadwal harian berhasil ditambahkan.');
-    }
-
-    /**
-     * Update the specified daily schedule.
+     * Update the specified daily schedule. Adding and deleting rows is not allowed:
+     * every academic year always has exactly seven fixed days.
      */
     public function update(JadwalHarianRequest $request, JadwalHarian $jadwalHarian): RedirectResponse
     {
@@ -66,18 +73,5 @@ class JadwalHarianController extends Controller
         return redirect()
             ->route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $request->input('tahun_ajaran_id')])
             ->with('toast_success', 'Jadwal harian berhasil diperbarui.');
-    }
-
-    /**
-     * Remove the specified daily schedule.
-     */
-    public function destroy(JadwalHarian $jadwalHarian): RedirectResponse
-    {
-        $tahunAjaranId = $jadwalHarian->tahun_ajaran_id;
-        $jadwalHarian->delete();
-
-        return redirect()
-            ->route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $tahunAjaranId])
-            ->with('toast_success', 'Jadwal harian berhasil dihapus.');
     }
 }

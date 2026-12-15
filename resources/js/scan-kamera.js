@@ -132,6 +132,18 @@ export function initScanKamera(options) {
         }
     }
 
+    function pilihJenis(nilai) {
+        if (jenisSelect instanceof HTMLSelectElement) {
+            jenisSelect.value = nilai;
+
+            return;
+        }
+
+        document.querySelectorAll('input[name="jenis"]').forEach(function (radio) {
+            radio.checked = radio.value === nilai;
+        });
+    }
+
     function terdeteksi(nilai) {
         if (selesai || ! nilai) {
             return;
@@ -141,9 +153,9 @@ export function initScanKamera(options) {
         kodeInput.value = nilai;
 
         if (nilai.startsWith('G:')) {
-            jenisSelect.value = 'guru';
+            pilihJenis('guru');
         } else if (nilai.startsWith('S:')) {
-            jenisSelect.value = 'siswa';
+            pilihJenis('siswa');
         }
 
         pesan('QR terbaca. Mengirim absensi...', false);

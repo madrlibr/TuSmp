@@ -10,10 +10,21 @@
 
     <div class="mx-auto max-w-2xl space-y-4">
         @if ($pengaturan)
-            <div class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
-                <p class="font-medium text-slate-900">Lokasi sekolah</p>
-                <p class="mt-1 tabular-nums">{{ $pengaturan->sekolah_latitude }}, {{ $pengaturan->sekolah_longitude }}</p>
-                <p class="mt-1">Radius izin scan: <span class="font-medium tabular-nums">{{ $pengaturan->radius_izin_scan }} meter</span></p>
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
+                <div>
+                    <p class="font-medium text-slate-900">Lokasi sekolah</p>
+                    <p class="mt-1 tabular-nums">{{ $pengaturan->sekolah_latitude }}, {{ $pengaturan->sekolah_longitude }}</p>
+                    <p class="mt-1">Radius izin scan: <span class="font-medium tabular-nums">{{ $pengaturan->radius_izin_scan }} meter</span></p>
+                </div>
+                @if (Auth::user()->hasRole('admin'))
+                    <a
+                        href="{{ route('admin.pengaturan-lokasi.index') }}"
+                        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-blue-800 transition-colors duration-150 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                    >
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        Ubah Lokasi
+                    </a>
+                @endif
             </div>
         @else
             <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="alert">
@@ -58,8 +69,6 @@
             class="space-y-4 rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80"
         >
             @csrf
-            <input type="hidden" name="latitude" id="scan-latitude">
-            <input type="hidden" name="longitude" id="scan-longitude">
 
             @if ($errors->any())
                 <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
@@ -71,22 +80,37 @@
                 </div>
             @endif
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="scan-jenis" class="mb-1.5 block text-sm font-medium text-slate-800">Jenis Absensi</label>
-                    <select id="scan-jenis" name="jenis" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                        <option value="siswa">Siswa</option>
-                        <option value="guru">Guru</option>
-                    </select>
+            <fieldset>
+                <legend class="mb-1.5 text-sm font-medium text-slate-800">Jenis Absensi</legend>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="relative flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 transition-colors duration-150 hover:bg-white has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
+                        <input type="radio" name="jenis" value="siswa" checked class="size-4 shrink-0 accent-blue-800">
+                        <svg class="size-4 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/></svg>
+                        <span class="text-sm font-medium text-slate-800">Siswa</span>
+                    </label>
+                    <label class="relative flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 transition-colors duration-150 hover:bg-white has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
+                        <input type="radio" name="jenis" value="guru" class="size-4 shrink-0 accent-blue-800">
+                        <svg class="size-4 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                        <span class="text-sm font-medium text-slate-800">Guru</span>
+                    </label>
                 </div>
-                <div>
-                    <label for="scan-mode" class="mb-1.5 block text-sm font-medium text-slate-800">Mode Scan</label>
-                    <select id="scan-mode" name="mode" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                        <option value="masuk">Masuk</option>
-                        <option value="pulang">Pulang</option>
-                    </select>
+            </fieldset>
+
+            <fieldset>
+                <legend class="mb-1.5 text-sm font-medium text-slate-800">Mode Scan</legend>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="relative flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 transition-colors duration-150 hover:bg-white has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
+                        <input type="radio" name="mode" value="masuk" checked class="size-4 shrink-0 accent-blue-800">
+                        <svg class="size-4 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h2a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a3 3 0 0 1 3-3h2"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span class="text-sm font-medium text-slate-800">Masuk</span>
+                    </label>
+                    <label class="relative flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 transition-colors duration-150 hover:bg-white has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
+                        <input type="radio" name="mode" value="pulang" class="size-4 shrink-0 accent-blue-800">
+                        <svg class="size-4 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V7a3 3 0 0 1 3-3h2"/><path d="m15 12-2 2-4-4"/><path d="M15 3h-2a3 3 0 0 0-3 3v11a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1"/></svg>
+                        <span class="text-sm font-medium text-slate-800">Pulang</span>
+                    </label>
                 </div>
-            </div>
+            </fieldset>
 
             <div>
                 <label for="scan-kode" class="mb-1.5 block text-sm font-medium text-slate-800">Kode QR</label>
@@ -102,29 +126,58 @@
                 <p class="mt-1 text-xs text-slate-500">Siswa: S:&lt;NISN&gt;. Guru: G:&lt;ID user&gt;. Kartu lama mengikuti pola yang sudah dikonfigurasi.</p>
             </div>
 
-            @can('absensi.manual_koordinat')
-                <div class="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+            <div class="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-sm font-medium text-slate-900">Lokasi scan</p>
+                    <button
+                        type="button"
+                        id="scan-gunakan-gps"
+                        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                    >
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+                        <span>Gunakan GPS</span>
+                    </button>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="scan-latitude" class="mb-1.5 block text-sm font-medium text-slate-800">Latitude</label>
+                        <input
+                            id="scan-latitude"
+                            name="latitude"
+                            type="number"
+                            step="any"
+                            placeholder="-6.8312345"
+                            class="block h-11 w-full rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800"
+                        />
+                    </div>
+                    <div>
+                        <label for="scan-longitude" class="mb-1.5 block text-sm font-medium text-slate-800">Longitude</label>
+                        <input
+                            id="scan-longitude"
+                            name="longitude"
+                            type="number"
+                            step="any"
+                            placeholder="107.4212345"
+                            class="block h-11 w-full rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800"
+                        />
+                    </div>
+                </div>
+
+                @can('absensi.manual_koordinat')
                     <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-800">
                         <input type="checkbox" id="scan-koordinat-manual" name="koordinat_manual" value="1" class="size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800">
                         <span>Input koordinat manual</span>
                     </label>
-                    <fieldset id="scan-manual-fields" disabled class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="scan-lat-manual" class="mb-1.5 block text-sm font-medium text-slate-800">Latitude</label>
-                            <input id="scan-lat-manual" type="number" step="any" placeholder="-6.8312345" class="block h-11 w-full rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                        </div>
-                        <div>
-                            <label for="scan-lon-manual" class="mb-1.5 block text-sm font-medium text-slate-800">Longitude</label>
-                            <input id="scan-lon-manual" type="number" step="any" placeholder="107.4212345" class="block h-11 w-full rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                        </div>
-                        <div class="sm:col-span-2">
-                            <label for="scan-alasan" class="mb-1.5 block text-sm font-medium text-slate-800">Alasan koordinat manual</label>
-                            <textarea id="scan-alasan" name="alasan" rows="2" maxlength="500" placeholder="Contoh: GPS perangkat tidak tersedia" class="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-blue-800"></textarea>
-                        </div>
+                    <fieldset id="scan-manual-fields" disabled>
+                        <label for="scan-alasan" class="mb-1.5 block text-sm font-medium text-slate-800">Alasan koordinat manual</label>
+                        <textarea id="scan-alasan" name="alasan" rows="2" maxlength="500" placeholder="Contoh: GPS perangkat tidak tersedia" class="block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-blue-800"></textarea>
                     </fieldset>
-                    <p class="text-xs text-slate-500">Setiap input koordinat manual dicatat di log audit, termasuk yang ditolak.</p>
-                </div>
-            @endcan
+                    <p class="text-xs text-slate-500">Mengetik koordinat otomatis menandai input manual. Setiap input manual dicatat di log audit, termasuk yang ditolak.</p>
+                @endcan
+
+                <p id="scan-lokasi-status" role="status" class="text-xs text-slate-600"></p>
+            </div>
 
             @if (Auth::user()->hasRole('admin'))
                 <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-800">
@@ -152,12 +205,61 @@
                 return;
             }
 
+            const inputLat = document.getElementById('scan-latitude');
+            const inputLon = document.getElementById('scan-longitude');
+            const statusLokasi = document.getElementById('scan-lokasi-status');
+            const tombolGps = document.getElementById('scan-gunakan-gps');
             const manualCheckbox = document.getElementById('scan-koordinat-manual');
             const manualFields = document.getElementById('scan-manual-fields');
+
+            function setModeManual(aktif) {
+                if (! manualCheckbox || ! manualFields) {
+                    return;
+                }
+
+                manualCheckbox.checked = aktif;
+                manualFields.disabled = ! aktif;
+            }
 
             if (manualCheckbox && manualFields) {
                 manualCheckbox.addEventListener('change', function () {
                     manualFields.disabled = ! manualCheckbox.checked;
+                });
+            }
+
+            [inputLat, inputLon].forEach(function (input) {
+                input?.addEventListener('input', function () {
+                    if (inputLat.value !== '' || inputLon.value !== '') {
+                        setModeManual(true);
+                    }
+                });
+            });
+
+            function isiKoordinat(lat, lon) {
+                inputLat.value = lat;
+                inputLon.value = lon;
+            }
+
+            if (tombolGps) {
+                tombolGps.addEventListener('click', function () {
+                    if (! navigator.geolocation) {
+                        statusLokasi.textContent = 'GPS tidak tersedia pada perangkat ini.';
+                        return;
+                    }
+
+                    statusLokasi.textContent = 'Mengambil lokasi perangkat...';
+
+                    navigator.geolocation.getCurrentPosition(
+                        function (position) {
+                            setModeManual(false);
+                            isiKoordinat(position.coords.latitude, position.coords.longitude);
+                            statusLokasi.textContent = 'Koordinat GPS berhasil diisi.';
+                        },
+                        function () {
+                            statusLokasi.textContent = 'Lokasi tidak dapat diambil. Izinkan akses GPS atau isi koordinat manual.';
+                        },
+                        { enableHighAccuracy: true, timeout: 10000 }
+                    );
                 });
             }
 
@@ -168,11 +270,24 @@
 
                 form.dataset.sending = '1';
 
-                if (manualCheckbox && manualCheckbox.checked) {
-                    document.getElementById('scan-latitude').value = document.getElementById('scan-lat-manual').value;
-                    document.getElementById('scan-longitude').value = document.getElementById('scan-lon-manual').value;
+                function kirim() {
                     form.dataset.ready = '1';
                     form.submit();
+                }
+
+                if (manualCheckbox && manualCheckbox.checked) {
+                    if (inputLat.value === '' || inputLon.value === '') {
+                        window.showToast('error', 'Latitude dan longitude wajib diisi untuk koordinat manual.');
+                        form.dataset.sending = '';
+                        return;
+                    }
+
+                    kirim();
+                    return;
+                }
+
+                if (inputLat.value !== '' && inputLon.value !== '') {
+                    kirim();
                     return;
                 }
 
@@ -184,13 +299,11 @@
 
                 navigator.geolocation.getCurrentPosition(
                     function (position) {
-                        document.getElementById('scan-latitude').value = position.coords.latitude;
-                        document.getElementById('scan-longitude').value = position.coords.longitude;
-                        form.dataset.ready = '1';
-                        form.submit();
+                        isiKoordinat(position.coords.latitude, position.coords.longitude);
+                        kirim();
                     },
                     function () {
-                        window.showToast('error', 'Lokasi tidak dapat diambil. Izinkan akses GPS terlebih dahulu.');
+                        window.showToast('error', 'Lokasi tidak dapat diambil. Izinkan akses GPS atau isi koordinat manual.');
                         form.dataset.sending = '';
                     },
                     { enableHighAccuracy: true, timeout: 10000 }
@@ -210,7 +323,6 @@
                 window.ScanKamera.init({
                     video: document.getElementById('scan-video'),
                     kodeInput: document.getElementById('scan-kode'),
-                    jenisSelect: document.getElementById('scan-jenis'),
                     submitForm: kirimDenganLokasi,
                     mirrorButton: document.getElementById('scan-mirror'),
                     gantiButton: document.getElementById('scan-ganti-kamera'),

@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="breadcrumb">Kalender Libur</x-slot>
+    <x-slot name="breadcrumb">Pengaturan Absensi / Kalender Libur</x-slot>
 
     <x-slot name="header">
         <div>
@@ -97,6 +97,8 @@
         @keydown.escape.window="tutup()"
         class="space-y-4"
     >
+        <x-absensi.settings-tabs active="libur" />
+
         <div class="flex flex-wrap items-center justify-between gap-3">
             <form method="GET" action="{{ route('admin.kalender-libur.index') }}" class="flex flex-wrap items-center gap-2">
                 <label for="filter-tahun-libur" class="text-sm font-medium text-slate-700">Tahun ajaran</label>
