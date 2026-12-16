@@ -95,3 +95,17 @@
 ### Checkpoint F — setelah UTAMA
 
 - [x] `php artisan test` hijau, `npm run build` hijau, pint pada file yang disentuh hijau
+
+## Revisi (16 Des 2026)
+
+- [x] **R1** Halaman pratinjau ekspor dengan filter periode (bulan/semester/tahun) + rombel
+- [x] **R2** Ekspor PDF/Excel mengikuti periode; tombol Cetak dari pratinjau
+- [x] **R3** Pagination 15 baris terpisah untuk per siswa (`siswa_page`) & per rombel (`kelas_page`)
+- [x] **R4** Bagian Detail Absensi dihapus dari halaman rekap
+- [x] **R5** Statistik baru: donut + tren 14 hari dengan animasi halus
+- [x] **R6** Filter cepat "Hari ini" & "7 hari terakhir" di Koreksi Massal
+- [x] **R7** Sidebar: grup Absensi, Rekapitulasi, dan satu menu Pengaturan Absensi & Jadwal
+
+### Checkpoint G — revisi
+
+- [x] `php artisan test` hijau (216 test), `npm run build` hijau, pint hijau, verifikasi browser tanpa console error
