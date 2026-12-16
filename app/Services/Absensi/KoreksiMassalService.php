@@ -38,6 +38,10 @@ final class KoreksiMassalService
             $query->where('status', $filters['status']);
         }
 
+        if (! empty($filters['mode'])) {
+            $query->where('mode', $filters['mode']);
+        }
+
         return $query;
     }
 

@@ -8,6 +8,7 @@ use App\Models\TahunAjaran;
 use App\Services\Absensi\AbsensiImportService;
 use App\Support\StudentSpreadsheetHelper;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -37,7 +38,8 @@ class ImportAbsensiController extends Controller
         $hasil = $this->service->impor(
             $request->file('file'),
             ! empty($validated['tahun_ajaran_id']) ? (int) $validated['tahun_ajaran_id'] : null,
-            $request->user()->id
+            $request->user()->id,
+            $validated['jenis'] ?? 'siswa'
         );
 
         return back()->with(
@@ -49,15 +51,19 @@ class ImportAbsensiController extends Controller
     /**
      * Download the XLSX import template.
      */
-    public function template(): BinaryFileResponse
+    public function template(Request $request): BinaryFileResponse
     {
+        $untukGuru = $request->query('jenis') === 'guru';
+        $kode = $untukGuru ? 'user_id' : 'nisn';
+        $contoh = $untukGuru ? '12' : '0135482910';
+
         $path = StudentSpreadsheetHelper::createXlsxFile([
-            ['nisn', 'tanggal', 'mode', 'waktu', 'status', 'keterangan'],
-            ['0135482910', '2026-12-14', 'masuk', '07:00', 'hadir', 'Contoh'],
-            ['0135482910', '2026-12-15', 'pulang', '15:10', 'hadir', ''],
+            [$kode, 'tanggal', 'mode', 'waktu', 'status', 'keterangan'],
+            [$contoh, '2026-12-14', 'masuk', '07:00', 'hadir', 'Contoh'],
+            [$contoh, '2026-12-15', 'pulang', '15:10', 'hadir', ''],
         ]);
 
-        return response()->download($path, 'template-impor-absensi.xlsx', [
+        return response()->download($path, 'template-impor-absensi-'.($untukGuru ? 'guru' : 'siswa').'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
     }

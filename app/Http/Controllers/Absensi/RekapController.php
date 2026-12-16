@@ -95,6 +95,74 @@ class RekapController extends Controller
     }
 
     /**
+     * Preview the teacher attendance report.
+     */
+    public function previewGuru(Request $request): View
+    {
+        $filters = $this->filters($request);
+
+        return view('absensi.admin.rekap_guru_pratinjau', [
+            'laporan' => $this->rekapService->laporanGuru($filters),
+            'filters' => $filters,
+            'tahunAjarans' => TahunAjaran::query()->select(['id', 'nama'])->orderByDesc('tanggal_mulai')->get(),
+        ]);
+    }
+
+    /**
+     * Export the teacher report as PDF.
+     */
+    public function exportPdfGuru(Request $request)
+    {
+        $filters = $this->filters($request);
+
+        return PDF::loadView('absensi.admin.rekap_guru_pdf', [
+            'laporan' => $this->rekapService->laporanGuru($filters),
+        ])->setPaper('a4', 'landscape')
+            ->download('rekap-absensi-guru-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    /**
+     * Export the teacher report as XLSX.
+     */
+    public function exportExcelGuru(Request $request): BinaryFileResponse
+    {
+        $filters = $this->filters($request);
+        $laporan = $this->rekapService->laporanGuru($filters);
+        $baris = $laporan['reports'][0]['rows'] ?? [];
+
+        $rows = [
+            [(string) config('school.name')],
+            [(string) config('school.address')],
+            ['REKAP ABSENSI GURU'],
+            ['Periode: '.$laporan['periodeLabel']],
+            [],
+            ['No', 'ID', 'Nama', ...array_map(fn (Carbon $tanggal): string => $tanggal->format('d'), $laporan['reports'][0]['hari'] ?? []), 'H', 'T', 'S', 'I', 'A', 'Total', '% Hadir'],
+        ];
+
+        foreach ($baris as $row) {
+            $cells = [(string) $row['no'], $row['kode'], $row['nama']];
+
+            foreach ($laporan['reports'][0]['hari'] ?? [] as $tanggal) {
+                $cells[] = $row['statuses'][$tanggal->toDateString()]['code'] ?? '';
+            }
+
+            foreach (['H', 'T', 'S', 'I', 'A'] as $kode) {
+                $cells[] = (string) $row['counts'][$kode];
+            }
+
+            $cells[] = (string) $row['total'];
+            $cells[] = $row['persen'].'%';
+            $rows[] = $cells;
+        }
+
+        $path = StudentSpreadsheetHelper::createXlsxFile($rows, 7);
+
+        return response()->download($path, 'rekap-absensi-guru-'.now()->format('Ymd-His').'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
      * Export the filtered recap as PDF with school header and signature.
      */
     public function exportPdf(Request $request)

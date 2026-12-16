@@ -109,3 +109,12 @@
 ### Checkpoint G — revisi
 
 - [x] `php artisan test` hijau (216 test), `npm run build` hijau, pint hijau, verifikasi browser tanpa console error
+
+## Penambahan lanjutan
+
+- [x] **R8** Rekap Absensi Guru: pratinjau + filter periode + Cetak/Download PDF/Download Excel
+- [x] **R9** Impor absensi guru (kolom `user_id`, template guru terpisah) dan mode absen di Koreksi Massal
+
+### Checkpoint H
+
+- [x] `php artisan test` hijau (221 test), `npm run build` hijau, pint hijau

@@ -63,6 +63,15 @@
                 </div>
             </div>
 
+            <div>
+                <label for="km-mode" class="mb-1.5 block text-sm font-medium text-slate-800">Mode Absen</label>
+                <select id="km-mode" name="mode" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    <option value="">Semua mode</option>
+                    <option value="masuk" @selected(old('mode') === 'masuk')>Masuk</option>
+                    <option value="pulang" @selected(old('mode') === 'pulang')>Pulang</option>
+                </select>
+            </div>
+
             <div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
                 <span class="text-xs font-medium text-slate-600">Filter cepat</span>
                 <button type="button" id="km-cepat-hari-ini" class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
