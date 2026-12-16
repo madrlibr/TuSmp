@@ -52,7 +52,7 @@
                     </button>
                 </div>
 
-                <nav aria-label="Main" class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3">
+                <nav aria-label="Main" class="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3">
                     <ul class="flex flex-col gap-1">
                         <li>
                             <a
