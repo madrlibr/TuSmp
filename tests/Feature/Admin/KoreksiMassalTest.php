@@ -56,6 +56,20 @@ class KoreksiMassalTest extends TestCase
             ->assertJson(['jumlah' => 2]);
     }
 
+    public function test_filter_waktu_cepat_hari_ini_dan_tujuh_hari_tersedia(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.koreksi-massal.index'))
+            ->assertOk()
+            ->assertSee('Filter cepat')
+            ->assertSee('Hari ini')
+            ->assertSee('7 hari terakhir')
+            ->assertSee('id="km-cepat-hari-ini"', false)
+            ->assertSee('id="km-cepat-7-hari"', false);
+    }
+
     public function test_pratinjau_menampilkan_data_absensi_yang_akan_dikoreksi(): void
     {
         $this->seed();

@@ -93,7 +93,7 @@ class PengaturanLokasiTest extends TestCase
             $this->actingAs($admin)
                 ->get(route($rute))
                 ->assertOk()
-                ->assertSee('Pengaturan Lokasi')
+                ->assertSee('Lokasi Sekolah')
                 ->assertSee('Jadwal Harian')
                 ->assertSee('Kalender Libur')
                 ->assertSee('aria-label="Pengaturan absensi"', false);

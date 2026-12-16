@@ -63,6 +63,19 @@
                 </div>
             </div>
 
+            <div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                <span class="text-xs font-medium text-slate-600">Filter cepat</span>
+                <button type="button" id="km-cepat-hari-ini" class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                    Hari ini
+                </button>
+                <button type="button" id="km-cepat-7-hari" class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+                    7 hari terakhir
+                </button>
+                <span class="text-xs text-slate-500">Otomatis mengisi Tanggal Mulai dan Tanggal Selesai sesuai waktu sekolah (Asia/Jakarta).</span>
+            </div>
+
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="km-status-baru" class="mb-1.5 block text-sm font-medium text-slate-800">Status Baru</label>
@@ -124,6 +137,32 @@
             const tabel = document.getElementById('km-tabel-pratinjau');
             const badan = document.getElementById('km-baris-pratinjau');
             const wadahIds = document.getElementById('km-ids');
+            const mulai = document.getElementById('km-mulai');
+            const selesai = document.getElementById('km-selesai');
+
+            function tanggalJakarta(offsetHari) {
+                const waktu = new Date(Date.now() + offsetHari * 86400000);
+
+                return new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Asia/Jakarta',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                }).format(waktu);
+            }
+
+            function aturRentang(offsetMulai) {
+                mulai.value = tanggalJakarta(offsetMulai);
+                selesai.value = tanggalJakarta(0);
+            }
+
+            document.getElementById('km-cepat-hari-ini').addEventListener('click', function () {
+                aturRentang(0);
+            });
+
+            document.getElementById('km-cepat-7-hari').addEventListener('click', function () {
+                aturRentang(-6);
+            });
 
             function teks(nilai) {
                 return String(nilai ?? '').replace(/[&<>"']/g, function (karakter) {
