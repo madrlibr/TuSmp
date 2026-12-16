@@ -77,20 +77,21 @@
 
 ## Perbaikan Prioritas — UTAMA
 
-- [ ] **U1** Pengaturan Lokasi Sekolah: controller + request + halaman peta Leaflet CDN + rute + menu (admin only)
-- [ ] **U2** Scan: input koordinat tunggal dipakai GPS & manual, auto-detect mode manual, alasan wajib
-- [ ] **U3** Jadwal harian: 7 baris tetap, hapus rute tambah/hapus, UI edit-only, seeder 7 baris
-- [ ] **U4** Satukan Kalender Libur + Jadwal Harian + Pengaturan Lokasi dalam tab bersama
+- [x] **U1** Pengaturan Lokasi Sekolah: controller + request + halaman peta Leaflet CDN + rute + menu (admin only)
+- [x] **U2** Scan: input koordinat tunggal dipakai GPS & manual, auto-detect mode manual, alasan wajib
+- [x] **U3** Jadwal harian: 7 baris tetap, hapus rute tambah/hapus, UI edit-only, seeder 7 baris
+- [x] **U4** Satukan Kalender Libur + Jadwal Harian + Pengaturan Lokasi dalam tab bersama
 
 ## Perbaikan Prioritas — UI SEKUNDER
 
-- [ ] **S1** Scan: kartu pilihan jenis & mode
-- [ ] **S2** Manual: waktu otomatis, tabel real-time, multi-select, filter rombel/tingkat, statistik
-- [ ] **S3** Koreksi: filter tambahan
-- [ ] **S4** Koreksi massal: multi-select + pratinjau data absensi
-- [ ] **S5** Rekap: per siswa + pagination + ekspor per bulan
-- [ ] **S6** Template PDF formal sesuai referensi
+- [x] **S1** Scan: kartu pilihan jenis & mode
+- [x] **S2** Manual: waktu otomatis, tabel real-time, multi-select, filter rombel/tingkat, statistik
+- [x] **S3** Koreksi: filter tambahan
+- [x] **S4** Koreksi massal: multi-select + pratinjau data absensi
+- [x] **S5** Rekap: per siswa + pagination + ekspor per bulan
+- [x] **S6** Template PDF formal sesuai referensi
+- [x] **S7** Kalender libur: tampilan kalender bulanan interaktif
 
 ### Checkpoint F — setelah UTAMA
 
-- [ ] `php artisan test` hijau, `npm run build` hijau, pint pada file yang disentuh hijau
+- [x] `php artisan test` hijau, `npm run build` hijau, pint pada file yang disentuh hijau
