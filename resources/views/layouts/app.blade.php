@@ -115,15 +115,66 @@
                                 Konten Sekolah
                             </span>
                             <ul aria-labelledby="sidebar-konten-section" class="flex flex-col gap-1">
-                                <li>
-                                    <a
-                                        href="{{ route('admin.profile_sekolah.index') }}"
-                                        @if (request()->routeIs('admin.profile_sekolah.*')) aria-current="page" @endif
-                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                <li x-data="{ open: {{ request()->routeIs('admin.profile_sekolah.*') ? 'true' : 'false' }} }">
+                                    <button
+                                        type="button"
+                                        @click="open = !open"
+                                        :aria-expanded="open.toString()"
+                                        aria-controls="sidebar-profile-sekolah-dropdown"
+                                        class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:h-9 {{ request()->routeIs('admin.profile_sekolah.*') ? 'bg-white/15 text-white' : 'text-blue-100' }}"
                                     >
-                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>
-                                        <span class="truncate">Profil Sekolah</span>
-                                    </a>
+                                        <span class="flex min-w-0 items-center gap-2.5">
+                                            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>
+                                            <span class="truncate">Manajemen Profil</span>
+                                        </span>
+                                        <svg
+                                            class="size-4 shrink-0 transition-transform duration-200"
+                                            :class="{ 'rotate-180': open }"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="1.75"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <path d="m6 9 6 6 6-6" />
+                                        </svg>
+                                    </button>
+
+                                    <ul
+                                        id="sidebar-profile-sekolah-dropdown"
+                                        x-show="open"
+                                        x-cloak
+                                        x-transition:enter="transition ease-out duration-150"
+                                        x-transition:enter-start="opacity-0 -translate-y-1"
+                                        x-transition:enter-end="opacity-100 translate-y-0"
+                                        x-transition:leave="transition ease-in duration-100"
+                                        x-transition:leave-start="opacity-100 translate-y-0"
+                                        x-transition:leave-end="opacity-0 -translate-y-1"
+                                        class="mt-1 space-y-1 pl-4"
+                                    >
+                                        <li>
+                                            <a
+                                                href="{{ route('admin.profile_sekolah.index', ['tab' => 'sambutan']) }}#modul-sambutan"
+                                                @if (request()->routeIs('admin.profile_sekolah.*') && request()->query('tab', 'sambutan') === 'sambutan') aria-current="page" @endif
+                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
+                                            >
+                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                                                <span class="truncate">Profil Sekolah</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a
+                                                href="{{ route('admin.profile_sekolah.index', ['tab' => 'kontak']) }}#modul-kontak"
+                                                @if (request()->query('tab') === 'kontak') aria-current="page" @endif
+                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
+                                            >
+                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+                                                <span class="truncate">Kontak &amp; Peta</span>
+                                            </a>
+                                        </li>
+                                    </ul>
                                 </li>
                             </ul>
                         </div>

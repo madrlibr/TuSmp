@@ -9,6 +9,13 @@
     $principalTitle = $profile?->principal_title ?: 'Kepala Sekolah';
     $principalPhoto = $profile?->principalPhotoUrl();
     $welcomeMessage = $profile?->welcome_message ?: "Assalamu'alaikum warahmatullahi wabarakatuh.\n\nSelamat datang di SMPN 3 Cipatat. Kami berkomitmen menyediakan lingkungan belajar yang aman, nyaman, dan menyenangkan bagi seluruh siswa, serta ruang tumbuh yang seimbang untuk akademik, karakter, dan kebersamaan.\n\nSemoga website ini menjadi jembatan informasi yang bermanfaat bagi siswa, orang tua, guru, dan seluruh warga sekolah.";
+    $contactAddress = $profile?->displayAddress() ?: (string) config('school.address', 'Kecamatan Cipatat, Kabupaten Bandung Barat');
+    $schoolPhone = $profile?->phone;
+    $schoolEmail = $profile?->email;
+    $schoolWhatsappUrl = $profile?->whatsappUrl();
+    $operationalHours = $profile?->operational_hours;
+    $mapEmbedUrl = $profile?->mapsEmbedUrl() ?: 'https://www.google.com/maps?q='.urlencode($contactAddress).'&output=embed';
+    $mapsUrl = $profile?->mapsUrl() ?: 'https://www.google.com/maps/search/?api=1&query='.urlencode($contactAddress);
 @endphp
 
 <!DOCTYPE html>
@@ -105,13 +112,13 @@
                                         </span>
                                     </a>
 
-                                    <a href="#portal" @click="open = null" class="group flex gap-3 rounded-lg p-3 transition-colors duration-150 hover:bg-sea-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">
+                                    <a href="#kontak" @click="open = null" class="group flex gap-3 rounded-lg p-3 transition-colors duration-150 hover:bg-sea-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">
                                         <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sea-50 text-sea-800">
                                             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" /></svg>
                                         </span>
                                         <span class="min-w-0">
-                                            <span class="block text-sm font-medium text-sea-950">Layanan digital</span>
-                                            <span class="mt-0.5 block text-[13px] leading-snug text-sea-600">Portal TU untuk seluruh warga sekolah.</span>
+                                            <span class="block text-sm font-medium text-sea-950">Kontak &amp; lokasi</span>
+                                            <span class="mt-0.5 block text-[13px] leading-snug text-sea-600">Alamat, kontak, dan peta sekolah.</span>
                                         </span>
                                     </a>
                                 </div>
@@ -126,7 +133,7 @@
 
                     <a href="#nilai" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Akademik</a>
                     <a href="#jenjang" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kesiswaan</a>
-                    <a href="#portal" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Informasi</a>
+                    <a href="#kontak" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kontak</a>
                 </div>
 
                 <div class="hidden items-center gap-2 lg:flex">
@@ -155,7 +162,7 @@
                     <a href="#profil" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Profil</a>
                     <a href="#nilai" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Akademik</a>
                     <a href="#jenjang" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kesiswaan</a>
-                    <a href="#portal" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Informasi</a>
+                    <a href="#kontak" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kontak</a>
 
                     <div class="mt-3 border-t border-sea-100 pt-3">
                         @auth
@@ -395,6 +402,107 @@
                     </div>
                 </div>
             </section>
+
+            <section id="kontak" class="scroll-mt-24 border-b border-sea-100 bg-sea-50/60" aria-labelledby="kontak-heading">
+                <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+                    <div class="max-w-2xl">
+                        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-sea-600">Kontak &amp; Lokasi</p>
+                        <h2 id="kontak-heading" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-sea-950 sm:text-4xl">
+                            Hubungi &amp; kunjungi kami
+                        </h2>
+                        <p class="mt-4 text-pretty text-base leading-relaxed text-sea-700">
+                            Kunjungi sekolah kami atau hubungi melalui kontak berikut untuk mendapatkan informasi lebih lanjut.
+                        </p>
+                    </div>
+
+                    <div class="mt-10 grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+                        <div class="lg:col-span-5">
+                            <ul class="space-y-5">
+                                <li class="flex gap-4">
+                                    <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-sea-800 ring-1 ring-sea-100" aria-hidden="true">
+                                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+                                    </span>
+                                    <span class="min-w-0">
+                                        <span class="block text-sm font-semibold text-sea-950">Alamat</span>
+                                        <span class="mt-1 block whitespace-pre-line text-sm leading-relaxed text-sea-700">{{ $contactAddress }}</span>
+                                    </span>
+                                </li>
+
+                                @if ($schoolPhone)
+                                    <li class="flex gap-4">
+                                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-sea-800 ring-1 ring-sea-100" aria-hidden="true">
+                                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
+                                        </span>
+                                        <span class="min-w-0">
+                                            <span class="block text-sm font-semibold text-sea-950">Telepon</span>
+                                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $schoolPhone) }}" class="mt-1 block text-sm text-sea-700 transition-colors duration-150 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">{{ $schoolPhone }}</a>
+                                        </span>
+                                    </li>
+                                @endif
+
+                                @if ($schoolEmail)
+                                    <li class="flex gap-4">
+                                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-sea-800 ring-1 ring-sea-100" aria-hidden="true">
+                                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+                                        </span>
+                                        <span class="min-w-0">
+                                            <span class="block text-sm font-semibold text-sea-950">Email</span>
+                                            <a href="mailto:{{ $schoolEmail }}" class="mt-1 block break-all text-sm text-sea-700 transition-colors duration-150 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">{{ $schoolEmail }}</a>
+                                        </span>
+                                    </li>
+                                @endif
+
+                                @if ($operationalHours)
+                                    <li class="flex gap-4">
+                                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-sea-800 ring-1 ring-sea-100" aria-hidden="true">
+                                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+                                        </span>
+                                        <span class="min-w-0">
+                                            <span class="block text-sm font-semibold text-sea-950">Jam Layanan</span>
+                                            <span class="mt-1 block text-sm leading-relaxed text-sea-700">{{ $operationalHours }}</span>
+                                        </span>
+                                    </li>
+                                @endif
+                            </ul>
+
+                            <div class="mt-8 flex flex-wrap gap-3">
+                                <a
+                                    href="{{ $mapsUrl }}"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="inline-flex h-11 items-center justify-center rounded-lg bg-sea-950 px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-sea-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400"
+                                >
+                                    Buka di Google Maps
+                                </a>
+                                @if ($schoolWhatsappUrl)
+                                    <a
+                                        href="{{ $schoolWhatsappUrl }}"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="inline-flex h-11 items-center justify-center rounded-lg bg-white px-5 text-sm font-semibold text-sea-900 ring-1 ring-inset ring-sea-200 transition-colors duration-150 hover:bg-sea-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400"
+                                    >
+                                        Chat WhatsApp
+                                    </a>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-7">
+                            <div class="overflow-hidden rounded-2xl bg-white ring-1 ring-sea-200">
+                                <iframe
+                                    src="{{ $mapEmbedUrl }}"
+                                    title="Peta lokasi SMPN 3 Cipatat"
+                                    class="h-80 w-full sm:h-[28rem]"
+                                    loading="lazy"
+                                    referrerpolicy="no-referrer-when-downgrade"
+                                    allowfullscreen
+                                ></iframe>
+                            </div>
+                            <p class="mt-3 text-sm text-sea-600">{{ $contactAddress }}</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
 
         <footer class="border-t border-white/10 bg-sea-950 text-sea-100">
@@ -421,6 +529,7 @@
                                 <li><a href="#profil" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Profil</a></li>
                                 <li><a href="#nilai" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Nilai</a></li>
                                 <li><a href="#jenjang" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Jenjang</a></li>
+                                <li><a href="#kontak" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kontak &amp; Peta</a></li>
                             </ul>
                         </div>
 
@@ -438,7 +547,8 @@
 
                         <div>
                             <h2 class="text-sm font-medium text-sun-300">Lokasi</h2>
-                            <p class="mt-3 text-sm leading-relaxed text-sea-200">Kecamatan Cipatat<br>Kabupaten Bandung Barat<br>Jawa Barat</p>
+                            <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-sea-200">{{ $contactAddress }}</p>
+                            <a href="#kontak" class="mt-2 inline-block rounded-sm text-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Lihat peta</a>
                         </div>
                     </div>
                 </div>
