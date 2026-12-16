@@ -9,9 +9,11 @@ use App\Models\StudentDocumentSubmission;
 use App\Models\User;
 use App\Support\AvatarImageHelper;
 use App\Support\StudentSpreadsheetHelper;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -20,6 +22,57 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentDataService
 {
+    public const DEFAULT_FALLBACK_PASSWORD = 'Password123';
+
+    public static function loginEmailDomain(): string
+    {
+        return (string) config('school.email_domain', 'smpn3cipatat.sch.id');
+    }
+
+    public static function buildLoginEmail(string $nisn): string
+    {
+        return strtolower(trim($nisn)).'@'.self::loginEmailDomain();
+    }
+
+    public static function resolvePasswordFromBirthDate(mixed $birthDate): string
+    {
+        $minDate = '1995-01-01';
+        $maxDate = now()->format('Y-m-d');
+
+        if ($birthDate instanceof \DateTimeInterface) {
+            $ymd = $birthDate->format('Y-m-d');
+
+            return ($ymd >= $minDate && $ymd <= $maxDate)
+                ? $birthDate->format('dmY')
+                : self::DEFAULT_FALLBACK_PASSWORD;
+        }
+
+        if (! is_string($birthDate)) {
+            return self::DEFAULT_FALLBACK_PASSWORD;
+        }
+
+        $trimmed = trim($birthDate);
+        if ($trimmed === '') {
+            return self::DEFAULT_FALLBACK_PASSWORD;
+        }
+
+        foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d'] as $format) {
+            try {
+                $parsed = Carbon::createFromFormat('!'.$format, $trimmed);
+                if ($parsed !== false && $parsed->format($format) === $trimmed) {
+                    $ymd = $parsed->format('Y-m-d');
+
+                    return ($ymd >= $minDate && $ymd <= $maxDate)
+                        ? $parsed->format('dmY')
+                        : self::DEFAULT_FALLBACK_PASSWORD;
+                }
+            } catch (\Throwable) {
+                // Try next format.
+            }
+        }
+
+        return self::DEFAULT_FALLBACK_PASSWORD;
+    }
     /**
      * Validate and save Halaman 1: Data Pribadi, Tempat Tinggal, Kesehatan, dan Bantuan KIP/PIP.
      *
@@ -85,13 +138,23 @@ class StudentDataService
         ];
 
         if ($allowUserLink) {
-            $rules['nipd'] = ['nullable', 'string', 'min:4', 'max:30', 'regex:/^[A-Za-z0-9.\-\/]+$/', Rule::unique('students', 'nipd')->ignore($student?->id)];
-            $rules['user_id'] = [
-                'nullable',
-                'integer',
-                Rule::exists('users', 'id')->where('role', User::ROLE_SISWA),
-                Rule::unique('students', 'user_id')->ignore($student?->id),
+            $rules['nisn'] = [
+                'required',
+                'digits:10',
+                Rule::unique('students', 'nisn')->ignore($student?->id),
+                function (string $attribute, mixed $value, \Closure $fail) use ($student): void {
+                    $loginEmail = self::buildLoginEmail((string) $value);
+                    $conflictUser = User::query()
+                        ->where('email', $loginEmail)
+                        ->when($student?->user_id, fn ($q) => $q->where('id', '!=', $student->user_id))
+                        ->first();
+
+                    if ($conflictUser && ($conflictUser->role !== User::ROLE_SISWA || $conflictUser->student()->exists())) {
+                        $fail('Email login '.$loginEmail.' sudah digunakan oleh pengguna lain.');
+                    }
+                },
             ];
+            $rules['nipd'] = ['nullable', 'string', 'min:4', 'max:30', 'regex:/^[A-Za-z0-9.\-\/]+$/', Rule::unique('students', 'nipd')->ignore($student?->id)];
             $rules['kelas_id'] = ['nullable', 'integer', 'exists:kelas,id'];
         }
 
@@ -134,6 +197,101 @@ class StudentDataService
         }
 
         return $validated;
+    }
+
+    /**
+     * Create a student profile along with its linked siswa user account.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    public function createStudentWithUser(array $validated): Student
+    {
+        return DB::transaction(function () use ($validated): Student {
+            $nama = trim((string) ($validated['nama'] ?? ''));
+            $nisn = trim((string) ($validated['nisn'] ?? ''));
+            unset($validated['nama'], $validated['user_id']);
+
+            $loginEmail = self::buildLoginEmail($nisn);
+            $rawPassword = self::resolvePasswordFromBirthDate($validated['tanggal_lahir'] ?? null);
+
+            $user = $this->upsertSiswaUser($loginEmail, $nama, $rawPassword);
+
+            $validated['user_id'] = $user->id;
+            $student = Student::create($validated);
+            $student->setRelation('user', $user);
+
+            return $student;
+        });
+    }
+
+    /**
+     * Update a student profile and synchronize its linked user record (name, email, role, password).
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    public function updateStudentWithUser(Student $student, array $validated, bool $syncLoginCredentials = true): Student
+    {
+        return DB::transaction(function () use ($student, $validated, $syncLoginCredentials): Student {
+            $nama = trim((string) ($validated['nama'] ?? $student->nama));
+            unset($validated['nama'], $validated['user_id']);
+
+            $user = $student->user;
+
+            if ($syncLoginCredentials) {
+                $nisn = trim((string) ($validated['nisn'] ?? $student->nisn ?? ''));
+                $loginEmail = self::buildLoginEmail($nisn);
+                $rawPassword = self::resolvePasswordFromBirthDate($validated['tanggal_lahir'] ?? null);
+
+                if ($user) {
+                    $user->update([
+                        'name' => $nama,
+                        'email' => $loginEmail,
+                        'role' => User::ROLE_SISWA,
+                        'password' => Hash::make($rawPassword),
+                    ]);
+                } else {
+                    $user = $this->upsertSiswaUser($loginEmail, $nama, $rawPassword);
+                    $validated['user_id'] = $user->id;
+                }
+            } elseif ($user && $nama !== '') {
+                $user->update(['name' => $nama]);
+            }
+
+            $student->update($validated);
+
+            if ($user) {
+                $student->setRelation('user', $user->fresh());
+            }
+
+            return $student;
+        });
+    }
+
+    private function upsertSiswaUser(string $loginEmail, string $nama, string $rawPassword): User
+    {
+        $existingUnlinkedUser = User::query()
+            ->where('email', $loginEmail)
+            ->where('role', User::ROLE_SISWA)
+            ->whereDoesntHave('student')
+            ->first();
+
+        if ($existingUnlinkedUser) {
+            $existingUnlinkedUser->update([
+                'name' => $nama,
+                'password' => Hash::make($rawPassword),
+                'email_verified_at' => $existingUnlinkedUser->email_verified_at ?? now(),
+            ]);
+
+            return $existingUnlinkedUser;
+        }
+
+        return User::create([
+            'name' => $nama,
+            'email' => $loginEmail,
+            'role' => User::ROLE_SISWA,
+            'password' => Hash::make($rawPassword),
+            'email_verified_at' => now(),
+        ]);
     }
 
     /**
@@ -328,6 +486,7 @@ class StudentDataService
     private function studentValidationMessages(): array
     {
         return [
+            'nisn.required' => 'NISN wajib diisi.',
             'nisn.digits' => 'NISN harus terdiri dari tepat 10 digit angka.',
             'nisn.unique' => 'NISN sudah terdaftar pada siswa lain.',
             'nik.digits' => 'NIK siswa harus terdiri dari tepat 16 digit angka.',
@@ -552,13 +711,13 @@ class StudentDataService
      */
     public function resolveForUser(User $user): Student
     {
-        return Student::firstOrCreate(
+        $student = Student::firstOrCreate(
             ['user_id' => $user->id],
-            [
-                'nama' => $user->name,
-                'kewarganegaraan' => 'Indonesia',
-            ]
+            ['kewarganegaraan' => 'Indonesia']
         );
+        $student->setRelation('user', $user);
+
+        return $student;
     }
 
     /**
@@ -823,7 +982,7 @@ class StudentDataService
             }
         }
 
-        [$existingByNisn, $existingByNik, $existingByNipd] = $this->lookupExistingStudentIdentifiers($slice);
+        [$existingByNisn, $existingByNik, $existingByNipd, $conflictingLoginEmails] = $this->lookupExistingStudentIdentifiers($slice);
 
         $baseTemplate = $this->buildImportBaseTemplate();
         $now = now()->format('Y-m-d H:i:s');
@@ -836,6 +995,7 @@ class StudentDataService
             $nisn = (string) $payload['nisn'];
             $nik = (string) $payload['nik'];
             $nipd = isset($payload['nipd']) && $payload['nipd'] !== '' ? (string) $payload['nipd'] : null;
+            $loginEmail = self::buildLoginEmail($nisn);
 
             $conflicts = $this->detectStudentConflicts($nisn, $nik, $existingByNisn, $existingByNik);
 
@@ -870,7 +1030,7 @@ class StudentDataService
                         'incoming_nama' => $payload['nama'],
                         'incoming_nisn' => $nisn,
                         'incoming_nik' => $nik,
-                        'incoming_tanggal_lahir' => $payload['tanggal_lahir'],
+                        'incoming_tanggal_lahir' => $payload['tanggal_lahir'] ?? null,
                         'conflicts' => $conflicts,
                         'message' => $this->formatDuplicatePopupMessage($conflicts),
                     ],
@@ -883,8 +1043,22 @@ class StudentDataService
                     'nisn' => $nisn,
                     'nik' => $nik,
                     'nama' => $payload['nama'],
-                    'tanggal_lahir' => $payload['tanggal_lahir'],
+                    'tanggal_lahir' => $payload['tanggal_lahir'] ?? null,
                     'reason' => 'NIPD '.$nipd.' sudah terdaftar atas nama '.$existingByNipd[$nipd]['nama'],
+                ];
+                $offset++;
+                $processedInCall++;
+                continue;
+            }
+
+            if (isset($conflictingLoginEmails[$loginEmail])) {
+                $manifest['error_rows'][] = [
+                    'row_number' => $item['row_number'],
+                    'nisn' => $nisn,
+                    'nik' => $nik,
+                    'nama' => $payload['nama'],
+                    'tanggal_lahir' => $payload['tanggal_lahir'] ?? null,
+                    'reason' => 'Email login '.$loginEmail.' sudah digunakan oleh pengguna lain ('.$conflictingLoginEmails[$loginEmail].')',
                 ];
                 $offset++;
                 $processedInCall++;
@@ -901,12 +1075,13 @@ class StudentDataService
                 'nisn' => $nisn,
                 'nik' => $nik,
                 'nama' => $payload['nama'],
-                'tanggal_lahir' => $payload['tanggal_lahir'],
+                'tanggal_lahir' => $payload['tanggal_lahir'] ?? null,
                 'kelas' => $item['kelas_nama'] ?? '',
             ];
 
             $existingByNisn[$nisn] = ['id' => 0, 'nama' => $payload['nama']];
             $existingByNik[$nik] = ['id' => 0, 'nama' => $payload['nama']];
+            $conflictingLoginEmails[$loginEmail] = $payload['nama'];
             if ($nipd !== null) {
                 $existingByNipd[$nipd] = ['id' => 0, 'nama' => $payload['nama']];
             }
@@ -986,7 +1161,6 @@ class StudentDataService
             'nisn' => 'NISN (nisn)',
             'nama' => 'Nama (nama)',
             'nik' => 'NIK (nik)',
-            'tanggal_lahir' => 'Tanggal Lahir (tanggal_lahir)',
         ];
 
         $bestCandidateMapping = [];
@@ -1112,14 +1286,12 @@ class StudentDataService
                 $rowErrors[] = 'Format NIK harus 16 digit angka';
             }
 
-            if ($rawFields['tanggal_lahir'] === '') {
-                $rowErrors[] = 'Tanggal Lahir wajib diisi';
-            } elseif (empty($payload['tanggal_lahir'])) {
-                $rowErrors[] = 'Format Tanggal Lahir tidak valid';
+            if ($rawFields['tanggal_lahir'] === '' || empty($payload['tanggal_lahir'])) {
+                $payload['tanggal_lahir'] = null;
             } else {
                 $dob = (string) $payload['tanggal_lahir'];
                 if ($dob < '1995-01-01' || $dob > now()->format('Y-m-d')) {
-                    $rowErrors[] = 'Tanggal Lahir harus antara 1995-01-01 hingga hari ini';
+                    $payload['tanggal_lahir'] = null;
                 }
             }
 
@@ -1178,13 +1350,14 @@ class StudentDataService
     }
 
     /**
-     * Query existing NISN, NIK, and NIPD values for a batch of staged rows in a single DB query.
+     * Query existing NISN, NIK, NIPD, and conflicting login emails for a batch of staged rows in minimal DB queries.
      *
      * @param  list<array<string, mixed>>  $slice
      * @return array{
      *     0: array<string, array{id: int, nama: string}>,
      *     1: array<string, array{id: int, nama: string}>,
-     *     2: array<string, array{id: int, nama: string}>
+     *     2: array<string, array{id: int, nama: string}>,
+     *     3: array<string, string>
      * }
      */
     private function lookupExistingStudentIdentifiers(array $slice): array
@@ -1200,7 +1373,8 @@ class StudentDataService
 
         if ($nisns !== [] || $niks !== [] || $nipds !== []) {
             $existingRows = Student::query()
-                ->select(['id', 'nisn', 'nik', 'nipd', 'nama'])
+                ->with('user:id,name')
+                ->select(['id', 'user_id', 'nisn', 'nik', 'nipd'])
                 ->where(function ($query) use ($nisns, $niks, $nipds) {
                     $hasClause = false;
                     if ($nisns !== []) {
@@ -1218,7 +1392,7 @@ class StudentDataService
                 ->get();
 
             foreach ($existingRows as $existingRow) {
-                $info = ['id' => (int) $existingRow->id, 'nama' => (string) $existingRow->nama];
+                $info = ['id' => (int) $existingRow->id, 'nama' => (string) ($existingRow->user?->name ?? '-')];
                 if ($existingRow->nisn) {
                     $existingByNisn[(string) $existingRow->nisn] = $info;
                 }
@@ -1231,7 +1405,23 @@ class StudentDataService
             }
         }
 
-        return [$existingByNisn, $existingByNik, $existingByNipd];
+        $conflictingLoginEmails = [];
+        if ($nisns !== []) {
+            $loginEmails = array_map(fn (string $nisn) => self::buildLoginEmail($nisn), $nisns);
+            $existingUsers = User::query()
+                ->with('student:id,user_id')
+                ->select(['id', 'name', 'email', 'role'])
+                ->whereIn('email', $loginEmails)
+                ->get();
+
+            foreach ($existingUsers as $existingUser) {
+                if ($existingUser->role !== User::ROLE_SISWA || $existingUser->student !== null) {
+                    $conflictingLoginEmails[(string) $existingUser->email] = (string) $existingUser->name;
+                }
+            }
+        }
+
+        return [$existingByNisn, $existingByNik, $existingByNipd, $conflictingLoginEmails];
     }
 
     /**
@@ -1340,6 +1530,68 @@ class StudentDataService
                     }
                 }
 
+                $now = now()->format('Y-m-d H:i:s');
+                $passwordHashCache = [];
+                $userSpecsByEmail = [];
+                $rowEmailMap = [];
+
+                foreach ($pendingInserts as $idx => $insertRow) {
+                    $nama = trim((string) ($insertRow['nama'] ?? ''));
+                    $nisn = (string) ($insertRow['nisn'] ?? '');
+                    $loginEmail = self::buildLoginEmail($nisn);
+                    $rawPassword = self::resolvePasswordFromBirthDate($insertRow['tanggal_lahir'] ?? null);
+
+                    if (! isset($passwordHashCache[$rawPassword])) {
+                        $passwordHashCache[$rawPassword] = Hash::make($rawPassword);
+                    }
+
+                    unset($pendingInserts[$idx]['nama']);
+                    $rowEmailMap[$idx] = $loginEmail;
+                    $userSpecsByEmail[$loginEmail] = [
+                        'name' => $nama,
+                        'email' => $loginEmail,
+                        'role' => User::ROLE_SISWA,
+                        'password' => $passwordHashCache[$rawPassword],
+                        'email_verified_at' => $now,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+
+                $emails = array_keys($userSpecsByEmail);
+                $existingUsersByEmail = User::query()
+                    ->whereIn('email', $emails)
+                    ->get()
+                    ->keyBy('email');
+
+                $newUserRows = [];
+                foreach ($userSpecsByEmail as $email => $userSpec) {
+                    if ($existingUsersByEmail->has($email)) {
+                        $existingUser = $existingUsersByEmail->get($email);
+                        $existingUser->update([
+                            'name' => $userSpec['name'],
+                            'password' => $userSpec['password'],
+                            'role' => User::ROLE_SISWA,
+                            'email_verified_at' => $existingUser->email_verified_at ?? $now,
+                        ]);
+                    } else {
+                        $newUserRows[] = $userSpec;
+                    }
+                }
+
+                if ($newUserRows !== []) {
+                    DB::table('users')->insert($newUserRows);
+                }
+
+                $userIdByEmail = DB::table('users')
+                    ->whereIn('email', $emails)
+                    ->pluck('id', 'email')
+                    ->all();
+
+                foreach ($rowEmailMap as $idx => $email) {
+                    $pendingInserts[$idx]['user_id'] = (int) $userIdByEmail[$email];
+                }
+
                 DB::table('students')->insert($pendingInserts);
 
                 foreach ($newlyCreatedCounts as $newKelasId => $studentCount) {
@@ -1428,8 +1680,9 @@ class StudentDataService
      */
     private function buildImportBaseTemplate(): array
     {
-        $importableColumns = array_values(array_diff(array_keys(StudentSpreadsheetHelper::COLUMNS), ['kelas']));
+        $importableColumns = array_values(array_diff(array_keys(StudentSpreadsheetHelper::COLUMNS), ['kelas', 'nama']));
         $importableColumns[] = 'kelas_id';
+        $importableColumns[] = 'user_id';
         $baseTemplate = array_fill_keys($importableColumns, null);
         $baseTemplate['kewarganegaraan'] = 'Indonesia';
         $baseTemplate['jumlah_saudara_kandung'] = 0;
@@ -1473,7 +1726,7 @@ class StudentDataService
      */
     private function flushNonInteractiveImportChunk(array $chunk, array $baseTemplate): array
     {
-        [$existingByNisn, $existingByNik, $existingByNipd] = $this->lookupExistingStudentIdentifiers($chunk);
+        [$existingByNisn, $existingByNik, $existingByNipd, $conflictingLoginEmails] = $this->lookupExistingStudentIdentifiers($chunk);
 
         $now = now()->format('Y-m-d H:i:s');
         $pendingInserts = [];
@@ -1486,6 +1739,7 @@ class StudentDataService
             $nisn = (string) $payload['nisn'];
             $nik = (string) $payload['nik'];
             $nipd = isset($payload['nipd']) && $payload['nipd'] !== '' ? (string) $payload['nipd'] : null;
+            $loginEmail = self::buildLoginEmail($nisn);
 
             $conflicts = $this->detectStudentConflicts($nisn, $nik, $existingByNisn, $existingByNik);
             if ($conflicts !== []) {
@@ -1495,7 +1749,7 @@ class StudentDataService
                     'nisn' => $nisn,
                     'nik' => $nik,
                     'nama' => $payload['nama'],
-                    'tanggal_lahir' => $payload['tanggal_lahir'],
+                    'tanggal_lahir' => $payload['tanggal_lahir'] ?? null,
                     'reason' => $this->formatDuplicatePopupMessage($conflicts),
                 ];
                 continue;
@@ -1508,8 +1762,21 @@ class StudentDataService
                     'nisn' => $nisn,
                     'nik' => $nik,
                     'nama' => $payload['nama'],
-                    'tanggal_lahir' => $payload['tanggal_lahir'],
+                    'tanggal_lahir' => $payload['tanggal_lahir'] ?? null,
                     'reason' => 'NIPD '.$nipd.' sudah terdaftar atas nama '.$existingByNipd[$nipd]['nama'],
+                ];
+                continue;
+            }
+
+            if (isset($conflictingLoginEmails[$loginEmail])) {
+                $skippedCount++;
+                $chunkErrors[] = [
+                    'row_number' => $item['row_number'],
+                    'nisn' => $nisn,
+                    'nik' => $nik,
+                    'nama' => $payload['nama'],
+                    'tanggal_lahir' => $payload['tanggal_lahir'] ?? null,
+                    'reason' => 'Email login '.$loginEmail.' sudah digunakan oleh pengguna lain ('.$conflictingLoginEmails[$loginEmail].')',
                 ];
                 continue;
             }
@@ -1522,6 +1789,7 @@ class StudentDataService
 
             $existingByNisn[$nisn] = ['id' => 0, 'nama' => $payload['nama']];
             $existingByNik[$nik] = ['id' => 0, 'nama' => $payload['nama']];
+            $conflictingLoginEmails[$loginEmail] = $payload['nama'];
             if ($nipd !== null) {
                 $existingByNipd[$nipd] = ['id' => 0, 'nama' => $payload['nama']];
             }

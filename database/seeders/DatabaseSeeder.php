@@ -151,7 +151,6 @@ class DatabaseSeeder extends Seeder
                     'alat_transportasi' => 'Jalan Kaki',
                     'penerima_kip' => false,
                     'layak_pip' => false,
-                    'nama' => $sampleStudent->name,
                     'nama_panggilan' => 'Fauzi',
                     'jenis_kelamin' => 'L',
                     'tempat_lahir' => 'Bandung Barat',

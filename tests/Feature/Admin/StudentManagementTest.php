@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Support\StudentSpreadsheetHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -34,16 +36,14 @@ class StudentManagementTest extends TestCase
         $kelasA = Kelas::factory()->create(['tingkat_id' => $tingkat->id, 'nama_kelas' => 'VII A']);
         $kelasB = Kelas::factory()->create(['tingkat_id' => $tingkat->id, 'nama_kelas' => 'VII B']);
 
-        Student::factory()->create([
-            'nama' => 'Alya Putri',
+        Student::factory()->withNama('Alya Putri')->create([
             'nama_panggilan' => 'Alya',
             'jenis_kelamin' => 'P',
             'kelas_id' => $kelasA->id,
         ]);
 
         for ($i = 1; $i <= 10; $i++) {
-            Student::factory()->create([
-                'nama' => 'Zaky Siswa '.str_pad((string) $i, 2, '0', STR_PAD_LEFT),
+            Student::factory()->withNama('Zaky Siswa '.str_pad((string) $i, 2, '0', STR_PAD_LEFT))->create([
                 'jenis_kelamin' => 'L',
                 'kelas_id' => $kelasB->id,
             ]);
@@ -136,9 +136,14 @@ class StudentManagementTest extends TestCase
             ])
             ->assertRedirect();
 
-        $student = Student::where('nama', 'Bima Pratama')->firstOrFail();
+        $student = Student::where('nisn', '0135482999')->firstOrFail();
+        $this->assertSame('Bima Pratama', $student->nama);
         $this->assertSame('0135482999', $student->nisn);
         $this->assertSame('3217011203130099', $student->nik);
+        $this->assertNotNull($student->user_id);
+        $this->assertSame('0135482999@smpn3cipatat.sch.id', $student->user->email);
+        $this->assertSame(User::ROLE_SISWA, $student->user->role);
+        $this->assertTrue(Hash::check('12032013', $student->user->password));
         $this->assertNotNull($student->avatar);
         Storage::disk('public')->assertExists($student->avatar);
 
@@ -314,13 +319,11 @@ class StudentManagementTest extends TestCase
         $prefix = now()->format('y').config('school.npsn', '01234');
 
         $firstStudent = Student::factory()->create(['nipd' => $prefix.'001']);
-        $yatimStudent = Student::factory()->create([
-            'nama' => 'Rafi Yatim',
+        $yatimStudent = Student::factory()->withNama('Rafi Yatim')->create([
             'status_anak' => 'Yatim',
             'ayah_status_hidup' => 'Meninggal Dunia',
         ]);
-        $yatimPiatuStudent = Student::factory()->create([
-            'nama' => 'Sari Yatim Piatu',
+        $yatimPiatuStudent = Student::factory()->withNama('Sari Yatim Piatu')->create([
             'status_anak' => 'Yatim Piatu',
             'ayah_status_hidup' => 'Meninggal Dunia',
             'ibu_status_hidup' => 'Meninggal Dunia',
@@ -407,10 +410,10 @@ class StudentManagementTest extends TestCase
         $kelas7B = Kelas::factory()->create(['tingkat_id' => $tingkat7->id, 'nama_kelas' => 'VII B']);
         $kelas8A = Kelas::factory()->create(['tingkat_id' => $tingkat8->id, 'nama_kelas' => 'VIII A']);
 
-        Student::factory()->create(['nama' => 'Siswa 7A L1', 'kelas_id' => $kelas7A->id, 'jenis_kelamin' => 'L']);
-        Student::factory()->create(['nama' => 'Siswa 7A P1', 'kelas_id' => $kelas7A->id, 'jenis_kelamin' => 'P']);
-        Student::factory()->create(['nama' => 'Siswa 7B P2', 'kelas_id' => $kelas7B->id, 'jenis_kelamin' => 'P']);
-        Student::factory()->create(['nama' => 'Siswa 8A L2', 'kelas_id' => $kelas8A->id, 'jenis_kelamin' => 'L']);
+        Student::factory()->withNama('Siswa 7A L1')->create(['kelas_id' => $kelas7A->id, 'jenis_kelamin' => 'L']);
+        Student::factory()->withNama('Siswa 7A P1')->create(['kelas_id' => $kelas7A->id, 'jenis_kelamin' => 'P']);
+        Student::factory()->withNama('Siswa 7B P2')->create(['kelas_id' => $kelas7B->id, 'jenis_kelamin' => 'P']);
+        Student::factory()->withNama('Siswa 8A L2')->create(['kelas_id' => $kelas8A->id, 'jenis_kelamin' => 'L']);
 
         // All students: Total Siswa = 4, L = 2, P = 2
         $this->actingAs($admin)
@@ -449,10 +452,9 @@ class StudentManagementTest extends TestCase
         $tingkat = Tingkat::factory()->create(['kode_tingkat' => 'VII', 'nama_tingkat' => 'Kelas VII']);
         $kelas = Kelas::factory()->create(['tingkat_id' => $tingkat->id, 'nama_kelas' => 'VII A']);
 
-        Student::factory()->create([
+        Student::factory()->withNama('Siswa Ekspor')->create([
             'nisn' => '0130000001',
             'nik' => '3217010101130001',
-            'nama' => 'Siswa Ekspor',
             'jenis_kelamin' => 'P',
             'kelas_id' => $kelas->id,
         ]);
@@ -547,13 +549,16 @@ class StudentManagementTest extends TestCase
             ->assertRedirect(route('admin.students.index'))
             ->assertSessionHas('toast_success');
 
-        $this->assertDatabaseHas('students', [
-            'nisn' => '0130000003',
-            'nik' => '3217010101130003',
-            'nama' => 'Siswa CSV Satu',
-            'jenis_kelamin' => 'P',
-            'kelas_id' => $kelas->id,
+        $this->assertDatabaseHas('users', [
+            'name' => 'Siswa CSV Satu',
+            'email' => '0130000003@smpn3cipatat.sch.id',
+            'role' => User::ROLE_SISWA,
         ]);
+        $csvStudent = Student::where('nisn', '0130000003')->firstOrFail();
+        $this->assertSame('3217010101130003', $csvStudent->nik);
+        $this->assertSame('P', $csvStudent->jenis_kelamin);
+        $this->assertSame($kelas->id, $csvStudent->kelas_id);
+        $this->assertTrue(Hash::check('10042013', $csvStudent->user->password));
     }
 
     public function test_bulk_import_handles_large_multi_chunk_xlsx_and_in_file_duplicates_efficiently(): void
@@ -595,7 +600,11 @@ class StudentManagementTest extends TestCase
         $this->assertSame(300, Student::where('kelas_id', $kelas->id)->count());
         $this->assertDatabaseHas('students', [
             'nisn' => '0140000001',
-            'nama' => 'Siswa Massal 1',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'name' => 'Siswa Massal 1',
+            'email' => '0140000001@smpn3cipatat.sch.id',
+            'role' => User::ROLE_SISWA,
         ]);
     }
 
@@ -705,7 +714,7 @@ class StudentManagementTest extends TestCase
             ->assertStatus(422)
             ->assertSee('NIK (nik)');
 
-        // Valid headers, mix of valid row and rows missing nisn / nama / nik / tanggal_lahir / bad date
+        // Valid headers, mix of valid row, empty/invalid tanggal_lahir rows (fallback Password123), and rows missing nisn / nama / nik
         $csvContent = implode("\n", [
             'nisn,nik,nama,tanggal_lahir,kelas',
             '0160000001,3217040000000001,Siswa Valid Satu,2013-07-01,VII A',
@@ -721,8 +730,8 @@ class StudentManagementTest extends TestCase
             ->postJson(route('admin.students.import.prepare'), ['file' => $mixedCsv])
             ->assertOk()
             ->assertJson([
-                'total_rows' => 1,
-                'errors_count' => 5,
+                'total_rows' => 3,
+                'errors_count' => 3,
             ]);
 
         $token = $prepareRes->json('token');
@@ -733,16 +742,22 @@ class StudentManagementTest extends TestCase
             ->assertJson([
                 'status' => 'done',
                 'done' => true,
-                'created_total' => 1,
-                'errors_count' => 5,
+                'created_total' => 3,
+                'errors_count' => 3,
             ]);
 
         $errorRows = $processRes->json('error_rows');
-        $this->assertCount(5, $errorRows);
+        $this->assertCount(3, $errorRows);
         $this->assertDatabaseHas('students', ['nisn' => '0160000001', 'nik' => '3217040000000001']);
+        $this->assertDatabaseHas('students', ['nisn' => '0160000005', 'tanggal_lahir' => null]);
+        $this->assertDatabaseHas('students', ['nisn' => '0160000006', 'tanggal_lahir' => null]);
         $this->assertDatabaseMissing('students', ['nik' => '3217040000000002']);
         $this->assertDatabaseMissing('students', ['nisn' => '0160000003']);
-        $this->assertDatabaseMissing('students', ['nisn' => '0160000005']);
+
+        $noDobUser = User::where('email', '0160000005@smpn3cipatat.sch.id')->firstOrFail();
+        $badDobUser = User::where('email', '0160000006@smpn3cipatat.sch.id')->firstOrFail();
+        $this->assertTrue(Hash::check('Password123', $noDobUser->password));
+        $this->assertTrue(Hash::check('Password123', $badDobUser->password));
 
         // Download Excel error report
         $reportRes = $this->actingAs($admin)
@@ -766,15 +781,13 @@ class StudentManagementTest extends TestCase
         $tingkat = Tingkat::factory()->create(['kode_tingkat' => 'VII', 'nama_tingkat' => 'Kelas VII']);
         Kelas::factory()->create(['tingkat_id' => $tingkat->id, 'nama_kelas' => 'VII A']);
 
-        $existingA = Student::factory()->create([
+        $existingA = Student::factory()->withNama('Siswa Terdaftar Satu')->create([
             'nisn' => '0170000001',
             'nik' => '3217050000000001',
-            'nama' => 'Siswa Terdaftar Satu',
         ]);
-        $existingB = Student::factory()->create([
+        $existingB = Student::factory()->withNama('Siswa Terdaftar Dua')->create([
             'nisn' => '0170000099',
             'nik' => '3217050000000002',
-            'nama' => 'Siswa Terdaftar Dua',
         ]);
 
         // Flow 1: Retry when still duplicate -> same popup, Retry after resolved -> continues & inserts
@@ -832,7 +845,11 @@ class StudentManagementTest extends TestCase
             ]);
 
         $this->assertDatabaseHas('students', ['nisn' => '0170000010']);
-        $this->assertDatabaseHas('students', ['nisn' => '0170000001', 'nama' => 'Siswa Konflik NISN']);
+        $this->assertDatabaseHas('students', ['nisn' => '0170000001']);
+        $this->assertDatabaseHas('users', [
+            'email' => '0170000001@smpn3cipatat.sch.id',
+            'name' => 'Siswa Konflik NISN',
+        ]);
         $this->assertDatabaseHas('students', ['nisn' => '0170000011']);
 
         // Flow 2: Skip + Lakukan ke semua (apply_to_all), and Cancel keeping inserted rows + downloadable success list
@@ -926,7 +943,11 @@ class StudentManagementTest extends TestCase
                 'skipped_total' => 2,
             ]);
 
-        $this->assertDatabaseHas('students', ['nisn' => '0170000030', 'nama' => 'Siswa Valid ApplyAll']);
+        $this->assertDatabaseHas('students', ['nisn' => '0170000030']);
+        $this->assertDatabaseHas('users', [
+            'email' => '0170000030@smpn3cipatat.sch.id',
+            'name' => 'Siswa Valid ApplyAll',
+        ]);
     }
 
     public function test_export_template_and_import_support_daftar_peserta_didik_layout_roundtrip(): void
@@ -940,8 +961,7 @@ class StudentManagementTest extends TestCase
         $tingkat = Tingkat::factory()->create(['kode_tingkat' => 'VII', 'nama_tingkat' => 'Kelas VII']);
         $kelas = Kelas::factory()->create(['tingkat_id' => $tingkat->id, 'nama_kelas' => 'VII A']);
 
-        $student = Student::factory()->create([
-            'nama' => 'Siswa Layout Baru',
+        $student = Student::factory()->withNama('Siswa Layout Baru')->create([
             'nipd' => '2601234001',
             'jenis_kelamin' => 'L',
             'nisn' => '0180000001',
@@ -1068,8 +1088,12 @@ class StudentManagementTest extends TestCase
                 'created_total' => 1,
             ]);
 
+        $this->assertDatabaseHas('users', [
+            'name' => 'Siswa Layout Baru',
+            'email' => '0180000001@smpn3cipatat.sch.id',
+            'role' => User::ROLE_SISWA,
+        ]);
         $this->assertDatabaseHas('students', [
-            'nama' => 'Siswa Layout Baru',
             'nisn' => '0180000001',
             'nik' => '3217061509130001',
             'no_kk' => '3217061001100001',
@@ -1218,7 +1242,7 @@ class StudentManagementTest extends TestCase
         $this->assertSame('3217010101830002', $student->ibu_nik);
         $this->assertSame(1983, $student->ibu_tahun_lahir);
 
-        // Import validation rejects malformed 5-digit NISN & 8-digit NIK into error_rows
+        // Import validation rejects malformed 5-digit NISN & 8-digit NIK into error_rows, while out-of-range birth date falls back to Password123
         $badFormatCsv = UploadedFile::fake()->createWithContent('bad-format.csv', implode("\n", [
             'nisn,nik,nama,tanggal_lahir',
             '12345,3217011405130001,NISN Pendek,2013-05-14',
@@ -1230,8 +1254,8 @@ class StudentManagementTest extends TestCase
             ->postJson(route('admin.students.import.prepare'), ['file' => $badFormatCsv])
             ->assertOk()
             ->assertJson([
-                'total_rows' => 0,
-                'errors_count' => 3,
+                'total_rows' => 1,
+                'errors_count' => 2,
             ]);
     }
 
@@ -1366,5 +1390,103 @@ class StudentManagementTest extends TestCase
             ->delete(route('admin.students.destroy-all'))
             ->assertRedirect(route('admin.students.index'))
             ->assertSessionHas('toast_error');
+    }
+
+    public function test_student_name_role_and_password_sync_to_users_on_create_edit_and_import_and_student_can_login(): void
+    {
+        Storage::fake('local');
+
+        $this->assertFalse(Schema::hasColumn('students', 'nama'));
+
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        // 1. Create via Admin WITHOUT tanggal_lahir -> password defaults to Password123
+        $this->actingAs($admin)
+            ->post(route('admin.students.store'), [
+                'nisn' => '0123456789',
+                'nik' => '3217010101130099',
+                'nama' => 'Siti Nurhaliza',
+                'tanggal_lahir' => '',
+            ])
+            ->assertRedirect();
+
+        $student = Student::where('nisn', '0123456789')->firstOrFail();
+        $this->assertSame('Siti Nurhaliza', $student->nama);
+        $this->assertSame('0123456789@smpn3cipatat.sch.id', $student->user->email);
+        $this->assertSame(User::ROLE_SISWA, $student->user->role);
+        $this->assertTrue(Hash::check('Password123', $student->user->password));
+
+        // 2. Edit via Admin with new nama, new NISN, and valid tanggal_lahir -> updates name, email, and DDMMYYYY password
+        $this->actingAs($admin)
+            ->put(route('admin.students.update', $student), [
+                'nisn' => '0123456790',
+                'nik' => '3217010101130099',
+                'nama' => 'Siti Nurhaliza Putri',
+                'tanggal_lahir' => '2013-05-14',
+            ])
+            ->assertRedirect();
+
+        $student->refresh();
+        $this->assertSame('Siti Nurhaliza Putri', $student->nama);
+        $this->assertSame('0123456790@smpn3cipatat.sch.id', $student->user->email);
+        $this->assertSame(User::ROLE_SISWA, $student->user->role);
+        $this->assertTrue(Hash::check('14052013', $student->user->password));
+
+        // 3. Edit via Admin clearing tanggal_lahir -> password resets to Password123
+        $this->actingAs($admin)
+            ->put(route('admin.students.update', $student), [
+                'nisn' => '0123456790',
+                'nik' => '3217010101130099',
+                'nama' => 'Siti Nurhaliza Putri',
+                'tanggal_lahir' => '',
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue(Hash::check('Password123', $student->user->fresh()->password));
+
+        // 4. Import CSV: one with valid tanggal_lahir, one missing tanggal_lahir, one invalid date format
+        $csvFile = UploadedFile::fake()->createWithContent('login-sync.csv', implode("\n", [
+            'nisn,nik,nama,tanggal_lahir',
+            '0199000001,3217090101130001,Siswa Tgl Valid,2012-11-05',
+            '0199000002,3217090101130002,Siswa Tgl Kosong,',
+            '0199000003,3217090101130003,Siswa Tgl Salah,2013-02-30',
+        ]));
+
+        $this->actingAs($admin)
+            ->post(route('admin.students.import.store'), ['file' => $csvFile])
+            ->assertRedirect(route('admin.students.index'))
+            ->assertSessionHas('toast_success');
+
+        $validStudent = Student::where('nisn', '0199000001')->firstOrFail();
+        $emptyDobStudent = Student::where('nisn', '0199000002')->firstOrFail();
+        $invalidDobStudent = Student::where('nisn', '0199000003')->firstOrFail();
+
+        $this->assertSame('Siswa Tgl Valid', $validStudent->nama);
+        $this->assertSame('0199000001@smpn3cipatat.sch.id', $validStudent->user->email);
+        $this->assertSame(User::ROLE_SISWA, $validStudent->user->role);
+        $this->assertTrue(Hash::check('05112012', $validStudent->user->password));
+
+        $this->assertNull($emptyDobStudent->tanggal_lahir);
+        $this->assertTrue(Hash::check('Password123', $emptyDobStudent->user->password));
+
+        $this->assertNull($invalidDobStudent->tanggal_lahir);
+        $this->assertTrue(Hash::check('Password123', $invalidDobStudent->user->password));
+
+        // 5. Verify imported students can authenticate via /login using {nisn}@smpn3cipatat.sch.id
+        $this->post('/logout');
+
+        $this->post('/login', [
+            'email' => '0199000001@smpn3cipatat.sch.id',
+            'password' => '05112012',
+        ])->assertRedirect(route('siswa.dashboard', absolute: false));
+        $this->assertAuthenticatedAs($validStudent->user);
+
+        $this->post('/logout');
+
+        $this->post('/login', [
+            'email' => '0199000003@smpn3cipatat.sch.id',
+            'password' => 'Password123',
+        ])->assertRedirect(route('siswa.dashboard', absolute: false));
+        $this->assertAuthenticatedAs($invalidDobStudent->user);
     }
 }

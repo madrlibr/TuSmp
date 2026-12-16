@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\AvatarImageHelper;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -93,7 +94,6 @@ class Student extends Model
         'no_registrasi_akta_lahir',
         'nipd',
         'avatar',
-        'nama',
         'nama_panggilan',
         'jenis_kelamin',
         'tempat_lahir',
@@ -216,6 +216,38 @@ class Student extends Model
             'penerima_kip' => 'boolean',
             'layak_pip' => 'boolean',
         ];
+    }
+
+    /**
+     * Clean up the linked siswa login account when a student profile is deleted.
+     */
+    protected static function booted(): void
+    {
+        static::deleted(function (Student $student): void {
+            if (! $student->user_id) {
+                return;
+            }
+
+            $user = User::query()
+                ->where('id', $student->user_id)
+                ->where('role', User::ROLE_SISWA)
+                ->first();
+
+            if ($user) {
+                AvatarImageHelper::deleteAvatarWithThumb($user->avatar);
+                $user->delete();
+            }
+        });
+    }
+
+    /**
+     * Resolve the student's full name from the linked users record via user_id.
+     */
+    protected function nama(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => (string) ($this->user?->name ?? ''),
+        );
     }
 
     /**

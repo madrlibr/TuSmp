@@ -39,7 +39,7 @@ class StudentPortalController extends Controller
     {
         $student = $this->studentService->resolveForUser($request->user());
         $validated = $this->studentService->validateDataSection($request, $student, false);
-        $student->update($validated);
+        $this->studentService->updateStudentWithUser($student, $validated, false);
 
         return redirect()
             ->route('siswa.data.edit')

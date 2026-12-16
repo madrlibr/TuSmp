@@ -84,6 +84,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::resource('users', UserController::class)->except(['show']);
         Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);
+        Route::patch('kelas/bulk-tingkat', [KelasController::class, 'bulkUpdateTingkat'])->name('kelas.bulk-tingkat');
+        Route::delete('kelas/bulk-destroy', [KelasController::class, 'bulkDestroy'])->name('kelas.bulk-destroy');
+        Route::delete('kelas/destroy-all', [KelasController::class, 'destroyAll'])->name('kelas.destroy-all');
         Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
         Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);
 

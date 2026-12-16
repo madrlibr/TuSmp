@@ -22,7 +22,7 @@
             <div class="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="text-base font-semibold text-slate-900">1. Unduh Template Import (Format Daftar Peserta Didik)</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Template &amp; export menggunakan format <strong>Daftar Peserta Didik</strong> 66 kolom (termasuk header bertingkat <code>Data Ayah</code>, <code>Data Ibu</code>, <code>Data Wali</code>, serta <code>Rombel Saat Ini</code>). Baris wajib mengisi <strong>NISN</strong>, <strong>Nama</strong>, <strong>NIK</strong>, dan <strong>Tanggal Lahir</strong>.</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Template &amp; export menggunakan format <strong>Daftar Peserta Didik</strong> 66 kolom (termasuk header bertingkat <code>Data Ayah</code>, <code>Data Ibu</code>, <code>Data Wali</code>, serta <code>Rombel Saat Ini</code>). Baris wajib mengisi <strong>NISN</strong>, <strong>Nama</strong>, dan <strong>NIK</strong>. Akun login siswa (<code>{nisn}@smpn3cipatat.sch.id</code>) dibuat otomatis dengan password tanggal lahir (<code>DDMMYYYY</code>) atau <code>Password123</code> jika tanggal lahir kosong/tidak valid.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <a
@@ -66,7 +66,7 @@
                         class="block w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-600 file:mr-3 file:cursor-pointer file:border-0 file:bg-blue-800 file:px-4 file:py-2.5 file:text-xs file:font-medium file:text-white hover:file:bg-blue-900"
                     />
                     <p class="mt-1.5 text-xs text-slate-500">
-                        Ukuran maksimal 5 MB. Kolom wajib: <strong>NISN</strong> (<code>nisn</code>), <strong>Nama Lengkap</strong> (<code>nama</code>), <strong>NIK</strong> (<code>nik</code>), dan <strong>Tanggal Lahir</strong> (<code>tanggal_lahir</code>). Pengecekan duplikat NISN/NIK berjalan otomatis.
+                        Ukuran maksimal 5 MB. Kolom wajib: <strong>NISN</strong> (<code>nisn</code>), <strong>Nama Lengkap</strong> (<code>nama</code>), dan <strong>NIK</strong> (<code>nik</code>). Jika <strong>Tanggal Lahir</strong> kosong atau formatnya tidak valid, password awal otomatis menjadi <code>Password123</code>. Pengecekan duplikat NISN/NIK berjalan otomatis.
                     </p>
                     <p id="import-client-error" class="mt-1.5 hidden text-xs font-medium text-red-600" role="alert"></p>
                     @error('file')
@@ -198,7 +198,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-red-100 bg-red-50/70 px-4 py-3">
                         <div>
                             <h3 id="import-error-panel-title" class="text-sm font-semibold text-red-950">List Data yang Eror</h3>
-                            <p class="mt-0.5 text-xs text-red-800">Baris berikut gagal validasi (NISN, Nama, NIK, atau Tanggal Lahir tidak lengkap/tidak valid) dan tidak dimasukkan ke sistem.</p>
+                            <p class="mt-0.5 text-xs text-red-800">Baris berikut gagal validasi (NISN, Nama, atau NIK tidak lengkap/tidak valid) dan tidak dimasukkan ke sistem.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <button
@@ -272,7 +272,7 @@
             >
                 <div>
                     <h2 class="text-sm font-semibold text-slate-900">Daftar Kolom yang Didukung ({{ count($columns) }} kolom)</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Klik untuk melihat seluruh nama label dan key teknis kolom. Kolom <strong>NISN</strong>, <strong>NIK</strong>, <strong>Nama Lengkap</strong>, dan <strong>Tanggal Lahir</strong> bersifat wajib.</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Klik untuk melihat seluruh nama label dan key teknis kolom. Kolom <strong>NISN</strong>, <strong>NIK</strong>, dan <strong>Nama Lengkap</strong> bersifat wajib.</p>
                 </div>
                 <span class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700">
                     <span x-text="openColumns ? 'Tutup' : 'Lihat Kolom'">Lihat Kolom</span>
@@ -307,7 +307,7 @@
                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($columns as $key => $label)
                         @php
-                            $isRequiredCol = in_array($key, ['nisn', 'nik', 'nama', 'tanggal_lahir'], true);
+                            $isRequiredCol = in_array($key, ['nisn', 'nik', 'nama'], true);
                         @endphp
                         <div class="flex items-center justify-between gap-2 rounded-lg border {{ $isRequiredCol ? 'border-blue-200 bg-blue-50/50' : 'border-slate-100 bg-slate-50' }} px-3 py-1.5 text-xs">
                             <span class="truncate font-medium text-slate-700">

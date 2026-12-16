@@ -705,6 +705,11 @@ class StudentSpreadsheetHelper
 
     private static function parseDateValue(string $value): ?string
     {
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+
         // Excel serial date number (1900 epoch)
         if (is_numeric($value) && (float) $value > 1000 && (float) $value < 100000) {
             $unixTimestamp = (int) round(((float) $value - 25569) * 86400);
@@ -714,13 +719,18 @@ class StudentSpreadsheetHelper
 
         foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d'] as $format) {
             try {
-                $parsed = Carbon::createFromFormat($format, $value);
-                if ($parsed !== false) {
+                $parsed = Carbon::createFromFormat('!'.$format, $value);
+                if ($parsed !== false && $parsed->format($format) === $value) {
                     return $parsed->format('Y-m-d');
                 }
             } catch (\Throwable) {
                 // Try next format.
             }
+        }
+
+        // Reject pure numbers or strictly numeric date-like strings that failed calendar validation (e.g. 2013-02-30).
+        if (is_numeric($value) || preg_match('/^\d{1,4}[-\/]\d{1,2}[-\/]\d{1,4}$/', $value) === 1) {
+            return null;
         }
 
         try {

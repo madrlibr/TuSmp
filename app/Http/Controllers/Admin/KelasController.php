@@ -46,9 +46,12 @@ class KelasController extends Controller
             ->orderBy('id')
             ->get();
 
+        $totalAllKelas = Kelas::query()->count();
+
         return view('admin.kelas.index', [
             'kelasList' => $kelasList,
             'tingkats' => $tingkats,
+            'totalAllKelas' => $totalAllKelas,
             'search' => $search,
             'selectedTingkatId' => $tingkatId,
         ]);
@@ -149,6 +152,91 @@ class KelasController extends Controller
         return redirect()
             ->route('admin.kelas.index', $this->redirectFilters($request))
             ->with('toast_success', 'Kelas berhasil dihapus.');
+    }
+
+    /**
+     * Bulk update tingkat for the selected kelas records.
+     */
+    public function bulkUpdateTingkat(Request $request): RedirectResponse
+    {
+        $rawTingkatId = $request->input('tingkat_id');
+        $isClearTingkat = $rawTingkatId === 'none';
+
+        $validated = $request->validate([
+            'kelas_ids' => ['required', 'array', 'min:1'],
+            'kelas_ids.*' => ['required', 'integer', 'distinct', 'exists:kelas,id'],
+            'tingkat_id' => $isClearTingkat
+                ? ['required', Rule::in(['none'])]
+                : ['required', 'integer', 'exists:tingkat,id'],
+        ], [
+            'kelas_ids.required' => 'Pilih minimal satu kelas terlebih dahulu.',
+            'kelas_ids.min' => 'Pilih minimal satu kelas terlebih dahulu.',
+            'tingkat_id.required' => 'Pilih tingkat yang akan diterapkan.',
+        ]);
+
+        $kelasIds = array_values(array_unique(array_map('intval', $validated['kelas_ids'])));
+        $targetTingkatId = $isClearTingkat ? null : (int) $validated['tingkat_id'];
+
+        $updatedCount = Kelas::query()
+            ->whereIn('id', $kelasIds)
+            ->update([
+                'tingkat_id' => $targetTingkatId,
+                'updated_at' => now(),
+            ]);
+
+        if ($targetTingkatId === null) {
+            return redirect()
+                ->route('admin.kelas.index', $this->redirectFilters($request))
+                ->with('toast_success', 'Tingkat untuk '.$updatedCount.' kelas berhasil dikosongkan.');
+        }
+
+        $tingkat = Tingkat::query()->find($targetTingkatId, ['id', 'kode_tingkat', 'nama_tingkat']);
+        $tingkatLabel = $tingkat ? $tingkat->kode_tingkat.' ('.$tingkat->nama_tingkat.')' : 'tingkat terpilih';
+
+        return redirect()
+            ->route('admin.kelas.index', $this->redirectFilters($request))
+            ->with('toast_success', 'Tingkat '.$updatedCount.' kelas berhasil diatur ke '.$tingkatLabel.'.');
+    }
+
+    /**
+     * Remove the selected kelas records from storage.
+     */
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'kelas_ids' => ['required', 'array', 'min:1'],
+            'kelas_ids.*' => ['required', 'integer', 'distinct', 'exists:kelas,id'],
+        ], [
+            'kelas_ids.required' => 'Pilih minimal satu kelas terlebih dahulu.',
+            'kelas_ids.min' => 'Pilih minimal satu kelas terlebih dahulu.',
+        ]);
+
+        $kelasIds = array_values(array_unique(array_map('intval', $validated['kelas_ids'])));
+        $deletedCount = Kelas::query()->whereIn('id', $kelasIds)->delete();
+
+        return redirect()
+            ->route('admin.kelas.index', $this->redirectFilters($request))
+            ->with('toast_success', $deletedCount.' kelas terpilih berhasil dihapus.');
+    }
+
+    /**
+     * Remove all kelas records from storage.
+     */
+    public function destroyAll(): RedirectResponse
+    {
+        $total = Kelas::query()->count();
+
+        if ($total === 0) {
+            return redirect()
+                ->route('admin.kelas.index')
+                ->with('toast_error', 'Tidak ada data kelas untuk dihapus.');
+        }
+
+        Kelas::query()->delete();
+
+        return redirect()
+            ->route('admin.kelas.index')
+            ->with('toast_success', 'Seluruh data kelas ('.$total.' kelas) berhasil dihapus.');
     }
 
     /**

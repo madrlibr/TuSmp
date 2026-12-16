@@ -10,6 +10,7 @@ use App\Models\StudentDocumentSubmission;
 use App\Models\Tingkat;
 use App\Models\User;
 use App\Services\StudentDataService;
+use App\Support\AvatarImageHelper;
 use App\Support\StudentSpreadsheetHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -47,7 +48,7 @@ class StudentController extends Controller
             ->first();
 
         $students = (clone $baseQuery)
-            ->with(['kelas:id,tingkat_id,nama_kelas', 'kelas.tingkat:id,kode_tingkat', 'user:id,email'])
+            ->with(['kelas:id,tingkat_id,nama_kelas', 'kelas.tingkat:id,kode_tingkat', 'user:id,name,email'])
             ->select([
                 'id',
                 'user_id',
@@ -56,7 +57,6 @@ class StudentController extends Controller
                 'nik',
                 'nipd',
                 'avatar',
-                'nama',
                 'nama_panggilan',
                 'jenis_kelamin',
                 'tempat_lahir',
@@ -66,7 +66,7 @@ class StudentController extends Controller
                 'created_at',
             ])
             ->withCount('submissions')
-            ->orderBy('nama')
+            ->orderBy(User::select('name')->whereColumn('users.id', 'students.user_id'))
             ->orderBy('id')
             ->paginate(10)
             ->withQueryString();
@@ -114,8 +114,8 @@ class StudentController extends Controller
         $format = strtolower((string) $request->query('format', 'xlsx'));
 
         $students = $this->filteredStudentsQuery($search, $tingkatId, $kelasId, $jenisKelamin)
-            ->with(['kelas:id,tingkat_id,nama_kelas', 'user:id,email'])
-            ->orderBy('nama')
+            ->with(['kelas:id,tingkat_id,nama_kelas', 'user:id,name,email'])
+            ->orderBy(User::select('name')->whereColumn('users.id', 'students.user_id'))
             ->orderBy('id')
             ->get();
 
@@ -337,7 +337,6 @@ class StudentController extends Controller
     {
         return view('admin.students.create', [
             'kelasList' => $this->kelasOptions(),
-            'availableUsers' => $this->availableStudentUsers(),
         ]);
     }
 
@@ -348,11 +347,11 @@ class StudentController extends Controller
     {
         $validated = $this->studentService->validateDataSection($request, null, true);
 
-        $student = Student::create($validated);
+        $student = $this->studentService->createStudentWithUser($validated);
 
         return redirect()
             ->route('admin.students.edit', $student)
-            ->with('toast_success', 'Data siswa berhasil ditambahkan. Silakan lengkapi bagian lainnya jika diperlukan.');
+            ->with('toast_success', 'Data siswa dan akun login berhasil ditambahkan. Silakan lengkapi bagian lainnya jika diperlukan.');
     }
 
     /**
@@ -360,10 +359,11 @@ class StudentController extends Controller
      */
     public function edit(Request $request, Student $student): View
     {
+        $student->loadMissing('user:id,name,email,role');
+
         return view('admin.students.edit', [
             'student' => $student,
             'kelasList' => $this->kelasOptions(),
-            'availableUsers' => $this->availableStudentUsers($student),
             'filters' => $this->extractQueryFilters($request),
             'activeTab' => 'data',
         ]);
@@ -375,11 +375,11 @@ class StudentController extends Controller
     public function update(Request $request, Student $student): RedirectResponse
     {
         $validated = $this->studentService->validateDataSection($request, $student, true);
-        $student->update($validated);
+        $this->studentService->updateStudentWithUser($student, $validated, true);
 
         return redirect()
             ->route('admin.students.edit', array_merge(['student' => $student], $this->hiddenFilters($request)))
-            ->with('toast_success', 'Data pribadi, tempat tinggal, dan kesehatan siswa berhasil diperbarui.');
+            ->with('toast_success', 'Data siswa dan akun login berhasil diperbarui.');
     }
 
     /**
@@ -575,8 +575,33 @@ class StudentController extends Controller
 
         $this->studentService->purgeAllStudentFiles();
 
-        DB::transaction(function () {
+        $studentUserIds = Student::query()
+            ->whereNotNull('user_id')
+            ->pluck('user_id')
+            ->all();
+
+        if ($studentUserIds !== []) {
+            User::query()
+                ->whereIn('id', $studentUserIds)
+                ->where('role', User::ROLE_SISWA)
+                ->whereNotNull('avatar')
+                ->select(['id', 'avatar'])
+                ->chunkById(200, function ($users) {
+                    foreach ($users as $user) {
+                        AvatarImageHelper::deleteAvatarWithThumb($user->avatar);
+                    }
+                });
+        }
+
+        DB::transaction(function () use ($studentUserIds) {
             Student::query()->delete();
+
+            if ($studentUserIds !== []) {
+                User::query()
+                    ->whereIn('id', $studentUserIds)
+                    ->where('role', User::ROLE_SISWA)
+                    ->delete();
+            }
         });
 
         return redirect()
@@ -603,30 +628,12 @@ class StudentController extends Controller
             ->get();
     }
 
-    private function availableStudentUsers(?Student $currentStudent = null)
-    {
-        return User::query()
-            ->select(['id', 'name', 'email'])
-            ->where('role', User::ROLE_SISWA)
-            ->where(function ($query) use ($currentStudent) {
-                $query->whereDoesntHave('student');
-                if ($currentStudent?->user_id) {
-                    $query->orWhere('id', $currentStudent->user_id);
-                }
-            })
-            ->orderBy('name')
-            ->get();
-    }
-
-    /**
-     * Build the shared filtered query used by both index and export.
-     */
     private function filteredStudentsQuery(string $search, string $tingkatId, string $kelasId, string $jenisKelamin): Builder
     {
         return Student::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($subQuery) use ($search) {
-                    $subQuery->where('nama', 'like', '%'.$search.'%')
+                    $subQuery->whereHas('user', fn ($q) => $q->where('name', 'like', '%'.$search.'%'))
                         ->orWhere('nama_panggilan', 'like', '%'.$search.'%')
                         ->orWhere('nisn', 'like', '%'.$search.'%')
                         ->orWhere('nik', 'like', '%'.$search.'%')

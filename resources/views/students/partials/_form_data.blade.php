@@ -32,7 +32,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
                 <label for="student-nisn" class="mb-1.5 flex items-center justify-between text-sm font-medium text-slate-800">
-                    <span>NISN</span>
+                    <span>NISN @if ($showAdminLinks)<span class="text-red-600">*</span>@endif</span>
                     <span class="text-[11px] font-normal text-slate-400">10 digit</span>
                 </label>
                 <input
@@ -43,6 +43,7 @@
                     maxlength="10"
                     data-digits-limit="10"
                     value="{{ old('nisn', $student->nisn ?? '') }}"
+                    @if ($showAdminLinks) required @endif
                     placeholder="Contoh: 0135482910"
                     class="{{ $inputClass }} tabular-nums"
                 />
@@ -369,20 +370,29 @@
                 </div>
 
                 <div class="sm:col-span-2">
-                    <label for="student-user" class="mb-1.5 block text-sm font-medium text-slate-800">
-                        Hubungkan Akun Login Siswa <span class="font-normal text-slate-500">(opsional)</span>
+                    @php
+                        $loginDomain = \App\Services\StudentDataService::loginEmailDomain();
+                        $resolvedLoginEmail = ! $isCreate
+                            ? ($student->user?->email ?? (filled($student->nisn) ? strtolower($student->nisn).'@'.$loginDomain : '-'))
+                            : '{NISN}@'.$loginDomain;
+                    @endphp
+                    <label class="mb-1.5 block text-sm font-medium text-slate-800">
+                        Akun Login Siswa <span class="font-normal text-slate-500">(otomatis terhubung ke tabel users)</span>
                     </label>
-                    <select id="student-user" name="user_id" class="{{ $inputClass }}">
-                        <option value="">Tanpa akun login terhubung</option>
-                        @foreach ($availableUsers ?? [] as $userOption)
-                            <option value="{{ $userOption->id }}" @selected((string) old('user_id', $student->user_id ?? '') === (string) $userOption->id)>
-                                {{ $userOption->name }} ({{ $userOption->email }})
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('user_id')
-                        <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                    @enderror
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200/80 bg-blue-50/70 px-3.5 py-2 text-xs text-slate-700">
+                        <div class="space-y-0.5">
+                            <div>
+                                <span class="font-medium text-slate-600">Email Login:</span>
+                                <code class="ml-1 rounded bg-white px-1.5 py-0.5 font-semibold text-blue-900 ring-1 ring-blue-200">{{ $resolvedLoginEmail }}</code>
+                            </div>
+                            <div class="text-[11px] text-slate-500">
+                                Password otomatis dari tanggal lahir format <code class="font-semibold text-slate-700">DDMMYYYY</code> (atau <code class="font-semibold text-slate-700">Password123</code> jika tanggal lahir kosong).
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center rounded-full bg-blue-800 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                            Role: {{ ! $isCreate ? ($student->user?->roleLabel() ?? 'Siswa') : 'Siswa' }}
+                        </span>
+                    </div>
                 </div>
             @endif
         </div>

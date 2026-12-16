@@ -3,7 +3,10 @@
 namespace Database\Factories;
 
 use App\Models\Student;
+use App\Models\User;
+use App\Services\StudentDataService;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Student>
@@ -20,17 +23,24 @@ class StudentFactory extends Factory
     public function definition(): array
     {
         $firstName = fake()->firstName();
+        $lastName = fake()->lastName();
+        $nisn = fake()->unique()->numerify('00########');
+        $tanggalLahir = fake()->dateTimeBetween('-15 years', '-12 years')->format('Y-m-d');
 
         return [
-            'nisn' => fake()->unique()->numerify('00########'),
+            'user_id' => fn (array $attributes) => User::factory()->withRole(User::ROLE_SISWA)->create([
+                'name' => $firstName.' '.$lastName,
+                'email' => StudentDataService::buildLoginEmail((string) ($attributes['nisn'] ?? $nisn)),
+                'password' => Hash::make(StudentDataService::resolvePasswordFromBirthDate($attributes['tanggal_lahir'] ?? $tanggalLahir)),
+            ])->id,
+            'nisn' => $nisn,
             'nik' => fake()->unique()->numerify('3217############'),
             'no_kk' => fake()->numerify('3217############'),
             'nipd' => null,
-            'nama' => $firstName.' '.fake()->lastName(),
             'nama_panggilan' => $firstName,
             'jenis_kelamin' => fake()->randomElement(['L', 'P']),
             'tempat_lahir' => fake()->city(),
-            'tanggal_lahir' => fake()->dateTimeBetween('-15 years', '-12 years')->format('Y-m-d'),
+            'tanggal_lahir' => $tanggalLahir,
             'agama' => 'Islam',
             'kewarganegaraan' => 'Indonesia',
             'anak_ke' => fake()->numberBetween(1, 3),
@@ -48,5 +58,19 @@ class StudentFactory extends Factory
             'berat_badan_kg' => fake()->numberBetween(35, 65),
             'lingkar_kepala_cm' => fake()->numberBetween(50, 58),
         ];
+    }
+
+    /**
+     * Set the linked user's full name for this student factory instance.
+     */
+    public function withNama(string $nama): static
+    {
+        return $this->state([
+            'user_id' => fn (array $attributes) => User::factory()->withRole(User::ROLE_SISWA)->create([
+                'name' => $nama,
+                'email' => StudentDataService::buildLoginEmail((string) ($attributes['nisn'] ?? fake()->unique()->numerify('00########'))),
+                'password' => Hash::make(StudentDataService::resolvePasswordFromBirthDate($attributes['tanggal_lahir'] ?? null)),
+            ])->id,
+        ]);
     }
 }

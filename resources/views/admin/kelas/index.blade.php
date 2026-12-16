@@ -7,15 +7,44 @@
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Kelola Kelas</h1>
                 <p class="mt-1 text-sm text-slate-600">Daftar rombongan belajar, kode tingkat, dan jumlah siswa pada sistem TU SMPN 3 Cipatat.</p>
             </div>
-            <a
-                href="{{ route('admin.kelas.create') }}"
-                class="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-800 px-3.5 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-            >
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-                <span>Tambah Kelas</span>
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                @if (($totalAllKelas ?? $kelasList->total()) > 0)
+                    <form
+                        id="delete-all-kelas-form"
+                        method="POST"
+                        action="{{ route('admin.kelas.destroy-all') }}"
+                        data-total-kelas="{{ $totalAllKelas ?? $kelasList->total() }}"
+                        class="inline"
+                    >
+                        @csrf
+                        @method('DELETE')
+                        <button
+                            type="submit"
+                            id="delete-all-kelas-btn"
+                            class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 text-sm font-medium text-red-700 shadow-xs transition-colors duration-150 hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                        >
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>
+                            <span>Hapus Semua</span>
+                        </button>
+                    </form>
+                @endif
+
+                <a
+                    href="{{ route('admin.kelas.create') }}"
+                    class="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-800 px-3.5 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                >
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
+                    <span>Tambah Kelas</span>
+                </a>
+            </div>
         </div>
     </x-slot>
+
+    @if ($errors->hasAny(['kelas_ids', 'kelas_ids.*', 'tingkat_id']))
+        <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {{ $errors->first('kelas_ids') ?: ($errors->first('kelas_ids.*') ?: $errors->first('tingkat_id')) }}
+        </div>
+    @endif
 
     <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
         <!-- Search & Filter Toolbar -->
@@ -73,12 +102,108 @@
             </p>
         </form>
 
+        <!-- Bulk Action Bar (shown when rows are checked) -->
+        <div
+            id="kelas-bulk-bar"
+            class="hidden flex-col gap-3 border-b border-blue-200 bg-blue-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+            <div class="flex items-center gap-2.5">
+                <span
+                    id="selected-kelas-count"
+                    class="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-800 px-2 text-xs font-semibold text-white tabular-nums"
+                >
+                    0
+                </span>
+                <span class="text-sm font-medium text-slate-800">kelas dipilih</span>
+                <button
+                    type="button"
+                    id="clear-kelas-selection-btn"
+                    class="ml-1 cursor-pointer text-xs font-medium text-blue-800 underline-offset-2 hover:underline"
+                >
+                    Batalkan pilihan
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <form
+                    id="bulk-tingkat-form"
+                    method="POST"
+                    action="{{ route('admin.kelas.bulk-tingkat') }}"
+                    class="flex flex-wrap items-center gap-2"
+                >
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="filter_search" value="{{ $search }}">
+                    <input type="hidden" name="filter_tingkat_id" value="{{ $selectedTingkatId }}">
+                    <input type="hidden" name="filter_page" value="{{ $kelasList->currentPage() }}">
+                    <div id="bulk-tingkat-inputs"></div>
+
+                    <select
+                        id="bulk-tingkat-select"
+                        name="tingkat_id"
+                        aria-label="Pilih tingkat untuk kelas terpilih"
+                        required
+                        class="block h-9 w-full rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-blue-800 sm:w-52"
+                    >
+                        <option value="">-- Pilih Tingkat --</option>
+                        @foreach ($tingkats as $tingkatOption)
+                            <option value="{{ $tingkatOption->id }}">
+                                {{ $tingkatOption->kode_tingkat }} — {{ $tingkatOption->nama_tingkat }}
+                            </option>
+                        @endforeach
+                        <option value="none">Kosongkan Tingkat (-)</option>
+                    </select>
+
+                    <button
+                        type="submit"
+                        id="bulk-tingkat-submit-btn"
+                        class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-blue-800 px-3.5 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                    >
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5Z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></svg>
+                        <span>Atur Tingkat</span>
+                    </button>
+                </form>
+
+                <form
+                    id="bulk-delete-kelas-form"
+                    method="POST"
+                    action="{{ route('admin.kelas.bulk-destroy') }}"
+                    class="inline"
+                >
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="filter_search" value="{{ $search }}">
+                    <input type="hidden" name="filter_tingkat_id" value="{{ $selectedTingkatId }}">
+                    <input type="hidden" name="filter_page" value="{{ $kelasList->currentPage() }}">
+                    <div id="bulk-delete-inputs"></div>
+
+                    <button
+                        type="submit"
+                        id="bulk-delete-kelas-btn"
+                        class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-sm font-medium text-red-600 shadow-xs transition-colors duration-150 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                    >
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /></svg>
+                        <span>Hapus Terpilih</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
         <!-- Table -->
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm whitespace-nowrap">
                 <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-600">
                     <tr>
-                        <th scope="col" class="py-3 pr-4 pl-4 sm:pl-5">#</th>
+                        <th scope="col" class="w-10 py-3 pr-2 pl-4 sm:pl-5">
+                            <input
+                                type="checkbox"
+                                id="select-all-kelas"
+                                aria-label="Pilih semua kelas di halaman ini"
+                                @disabled($kelasList->isEmpty())
+                                class="size-4 cursor-pointer rounded border-slate-300 text-blue-800 focus:ring-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            />
+                        </th>
+                        <th scope="col" class="py-3 pr-4 pl-2">#</th>
                         <th scope="col" class="px-4 py-3">Nama Kelas</th>
                         <th scope="col" class="px-4 py-3">Kode Tingkat</th>
                         <th scope="col" class="px-4 py-3">Jumlah Siswa</th>
@@ -95,8 +220,16 @@
                                 'page' => $kelasList->currentPage() > 1 ? $kelasList->currentPage() : null,
                             ], fn ($value) => filled($value));
                         @endphp
-                        <tr class="transition-colors duration-150 hover:bg-blue-50/40">
-                            <td class="py-3 pr-4 pl-4 text-slate-500 tabular-nums sm:pl-5">
+                        <tr class="kelas-row transition-colors duration-150 hover:bg-blue-50/40">
+                            <td class="py-3 pr-2 pl-4 sm:pl-5">
+                                <input
+                                    type="checkbox"
+                                    value="{{ $kelas->id }}"
+                                    aria-label="Pilih kelas {{ $kelas->nama_kelas }}"
+                                    class="kelas-row-checkbox size-4 cursor-pointer rounded border-slate-300 text-blue-800 focus:ring-blue-800"
+                                />
+                            </td>
+                            <td class="py-3 pr-4 pl-2 text-slate-500 tabular-nums">
                                 {{ ($kelasList->currentPage() - 1) * $kelasList->perPage() + $loop->iteration }}
                             </td>
                             <td class="px-4 py-3 font-medium text-slate-900">
@@ -146,7 +279,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-10 text-center text-sm text-slate-500">
+                            <td colspan="6" class="px-4 py-10 text-center text-sm text-slate-500">
                                 Tidak ada data kelas yang sesuai dengan pencarian atau filter.
                             </td>
                         </tr>
@@ -173,6 +306,146 @@
     </div>
 
     <script>
+        (function () {
+            const selectAllCheckbox = document.getElementById('select-all-kelas');
+            const rowCheckboxes = Array.from(document.querySelectorAll('.kelas-row-checkbox'));
+            const bulkBar = document.getElementById('kelas-bulk-bar');
+            const selectedCountEl = document.getElementById('selected-kelas-count');
+            const clearSelectionBtn = document.getElementById('clear-kelas-selection-btn');
+            const bulkTingkatInputs = document.getElementById('bulk-tingkat-inputs');
+            const bulkDeleteInputs = document.getElementById('bulk-delete-inputs');
+            const bulkTingkatForm = document.getElementById('bulk-tingkat-form');
+            const bulkTingkatSelect = document.getElementById('bulk-tingkat-select');
+            const bulkDeleteForm = document.getElementById('bulk-delete-kelas-form');
+
+            function renderHiddenInputs(container, ids) {
+                if (!container) {
+                    return;
+                }
+                container.innerHTML = '';
+                ids.forEach(function (id) {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'kelas_ids[]';
+                    input.value = id;
+                    container.appendChild(input);
+                });
+            }
+
+            function getSelectedIds() {
+                return rowCheckboxes
+                    .filter(function (cb) { return cb.checked; })
+                    .map(function (cb) { return cb.value; });
+            }
+
+            function syncSelectionState() {
+                const selectedIds = getSelectedIds();
+                const selectedCount = selectedIds.length;
+                const totalRows = rowCheckboxes.length;
+
+                if (selectedCountEl) {
+                    selectedCountEl.textContent = String(selectedCount);
+                }
+
+                if (bulkBar) {
+                    if (selectedCount > 0) {
+                        bulkBar.classList.remove('hidden');
+                        bulkBar.classList.add('flex');
+                    } else {
+                        bulkBar.classList.add('hidden');
+                        bulkBar.classList.remove('flex');
+                    }
+                }
+
+                if (selectAllCheckbox) {
+                    selectAllCheckbox.checked = totalRows > 0 && selectedCount === totalRows;
+                    selectAllCheckbox.indeterminate = selectedCount > 0 && selectedCount < totalRows;
+                }
+
+                rowCheckboxes.forEach(function (cb) {
+                    const row = cb.closest('.kelas-row');
+                    if (row) {
+                        row.classList.toggle('bg-blue-50/60', cb.checked);
+                    }
+                });
+
+                renderHiddenInputs(bulkTingkatInputs, selectedIds);
+                renderHiddenInputs(bulkDeleteInputs, selectedIds);
+            }
+
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function () {
+                    const checked = selectAllCheckbox.checked;
+                    rowCheckboxes.forEach(function (cb) {
+                        cb.checked = checked;
+                    });
+                    syncSelectionState();
+                });
+            }
+
+            rowCheckboxes.forEach(function (cb) {
+                cb.addEventListener('change', syncSelectionState);
+            });
+
+            clearSelectionBtn?.addEventListener('click', function () {
+                rowCheckboxes.forEach(function (cb) {
+                    cb.checked = false;
+                });
+                syncSelectionState();
+            });
+
+            bulkTingkatForm?.addEventListener('submit', function (event) {
+                const selectedIds = getSelectedIds();
+                if (selectedIds.length === 0) {
+                    event.preventDefault();
+                    return;
+                }
+
+                if (!bulkTingkatSelect || !bulkTingkatSelect.value) {
+                    event.preventDefault();
+                    bulkTingkatSelect?.focus();
+                    return;
+                }
+
+                renderHiddenInputs(bulkTingkatInputs, selectedIds);
+            });
+
+            bulkDeleteForm?.addEventListener('submit', function (event) {
+                event.preventDefault();
+                const selectedIds = getSelectedIds();
+                if (selectedIds.length === 0) {
+                    return;
+                }
+
+                renderHiddenInputs(bulkDeleteInputs, selectedIds);
+
+                if (typeof window.Swal !== 'function') {
+                    if (window.confirm('Hapus ' + selectedIds.length + ' kelas yang dipilih?')) {
+                        bulkDeleteForm.submit();
+                    }
+                    return;
+                }
+
+                window.Swal.fire({
+                    title: 'Hapus ' + selectedIds.length + ' kelas terpilih?',
+                    text: 'Data kelas yang dipilih akan dihapus permanen. Data siswa tidak ikut terhapus (kolom kelas siswa akan menjadi kosong).',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Ya, hapus terpilih',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        bulkDeleteForm.submit();
+                    }
+                });
+            });
+
+            syncSelectionState();
+        })();
+
         document.querySelectorAll('.delete-kelas-form').forEach(function (form) {
             form.addEventListener('submit', function (event) {
                 event.preventDefault();
@@ -196,6 +469,52 @@
                 } else {
                     form.submit();
                 }
+            });
+        });
+
+        document.getElementById('delete-all-kelas-form')?.addEventListener('submit', function (event) {
+            event.preventDefault();
+            const form = this;
+            const totalKelas = form.getAttribute('data-total-kelas') || '0';
+
+            if (typeof window.Swal !== 'function') {
+                if (window.confirm('Hapus seluruh ' + totalKelas + ' data kelas?') &&
+                    window.confirm('Konfirmasi terakhir: data tidak dapat dikembalikan. Tetap hapus semua?')) {
+                    form.submit();
+                }
+                return;
+            }
+
+            window.Swal.fire({
+                title: 'Hapus semua data kelas?',
+                text: 'Anda akan menghapus seluruh ' + totalKelas + ' data kelas. Data siswa tidak ikut terhapus, namun kolom kelas pada siswa terkait akan menjadi kosong.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Lanjutkan',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            }).then(function (firstResult) {
+                if (!firstResult.isConfirmed) {
+                    return;
+                }
+
+                window.Swal.fire({
+                    title: 'Konfirmasi Terakhir!',
+                    text: 'Seluruh data kelas yang sudah dihapus TIDAK DAPAT dikembalikan. Apakah Anda benar-benar yakin ingin menghapus semua data kelas?',
+                    icon: 'error',
+                    showCancelButton: true,
+                    confirmButtonColor: '#b91c1c',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Ya, Hapus Semua Permanen',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                }).then(function (secondResult) {
+                    if (secondResult.isConfirmed) {
+                        form.submit();
+                    }
+                });
             });
         });
     </script>
