@@ -61,6 +61,21 @@ In order to ensure that the Laravel community is welcoming to all, please review
 
 If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
 
+## Data demo untuk pratinjau UI
+
+Proyek menyediakan `AbsensiDemoSeeder` berisi siswa tambahan, absensi 10 hari kerja terakhir (semua status H/T/S/I/A), koreksi, koordinat manual, jadwal khusus, dan log impor/notifikasi.
+
+```bash
+php artisan migrate:fresh --seed
+php artisan db:seed --class=AbsensiDemoSeeder
+```
+
+Seeder ini **tidak** dimasukkan ke `DatabaseSeeder` agar test tetap deterministik. Data dibuat relatif terhadap tanggal hari ini, jadi selalu relevan saat dibuka. Jangan dipakai di produksi.
+
+Akun demo (password: `password`): `admin@tusmp.sch.id`, `guru@tusmp.sch.id`, `tendik@tusmp.sch.id`, `siswa@tusmp.sch.id`.
+
+Catatan: `.env` saat ini memakai `DB_CONNECTION=mysql`. Pastikan koneksi aktif sebelum menjalankan perintah di atas, atau set sementara ke `sqlite` dengan database file yang sudah dibuat.
+
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

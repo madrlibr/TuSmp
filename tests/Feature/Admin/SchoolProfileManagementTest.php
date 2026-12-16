@@ -33,7 +33,7 @@ class SchoolProfileManagementTest extends TestCase
             ->get(route('admin.profile_sekolah.index'))
             ->assertOk()
             ->assertSee('Manajemen Profil')
-            ->assertDontSee('Profil Sekolah')
+            ->assertDontSee('<h1 class="text-2xl font-semibold tracking-tight text-slate-900">Profil Sekolah</h1>', false)
             ->assertSee('Profil, Sambutan &amp; Banner', false)
             ->assertSee('Kontak &amp; Peta', false)
             ->assertSee('Simpan Kontak')

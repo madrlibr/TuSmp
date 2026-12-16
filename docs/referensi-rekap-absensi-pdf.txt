@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Rekapitulasi Absensi — {{ $periodeLabel ?? '' }}</title>
+<style>
+    @page { size: A4 landscape; margin: 7mm 8mm 8mm 8mm; }
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+
+    body {
+        font-size: 7.5pt;
+        color: #0f172a;
+        background-color: #ffffff;
+        margin: 0;
+        padding: 0;
+    }
+
+    .class-sheet { page-break-after: always; width: 100%; }
+    .class-sheet:last-child { page-break-after: auto; }
+
+    .header-title { text-align: center; margin-bottom: 6px; }
+    .header-title h1 { font-size: 10.5pt; font-weight: 800; text-transform: uppercase; margin: 0 0 1px 0; letter-spacing: 0.5pt; color: #000; }
+    .header-title h2 { font-size: 9pt; font-weight: 700; text-transform: uppercase; margin: 0; letter-spacing: 0.3pt; color: #000; }
+
+    .header-row { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+    .header-row td { border: none; vertical-align: middle; }
+    .header-logo { width: 58pt; text-align: left; }
+    .header-logo img { max-height: 52pt; max-width: 52pt; }
+    .header-logo-placeholder { height: 44pt; width: 44pt; border: 0.8pt dashed #94a3b8; color: #94a3b8; font-size: 7pt; font-weight: bold; text-align: center; line-height: 44pt; }
+
+    .sub-header-table { width: 100%; border-collapse: collapse; margin: 4px 0 4px; font-size: 7.5pt; font-weight: bold; }
+    .sub-header-table td { padding: 1px 0; border: none; color: #000; }
+    .sub-header-left { text-align: left; width: 50%; }
+    .sub-header-right { text-align: right; width: 50%; }
+
+    table.table-absensi { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 6.8pt; }
+    table.table-absensi th, table.table-absensi td { border: 0.8px solid #000; padding: 1.5px 0.5px; text-align: center; vertical-align: middle; word-wrap: break-word; overflow-wrap: anywhere; }
+    table.table-absensi thead th { background-color: #e5e7eb; color: #000; font-weight: bold; font-size: 7pt; }
+    .th-main { font-size: 7.2pt; }
+    .th-day { font-size: 6.5pt; padding: 2px 0; font-weight: bold; width: 12pt; }
+
+    .col-no { width: 20pt; }
+    .col-nisn { width: 70pt; font-family: 'Courier New', Courier, monospace; font-size: 6pt; line-height: 1.1; word-break: break-all; }
+    .nisn-top { font-weight: bold; color: #000; font-size: 6pt; }
+    .nipd-bottom { color: #4b5563; font-size: 5.4pt; }
+    .col-nama { width: 150pt; text-align: left !important; padding-left: 3px !important; padding-right: 2px !important; white-space: normal; overflow: visible; overflow-wrap: break-word; font-size: 6.6pt; font-weight: 600; text-transform: uppercase; }
+    .col-lp { width: 18pt; font-weight: 600; }
+    .col-day-cell { width: 12pt; font-size: 6.6pt; font-weight: bold; color: #000; }
+    .dash { color: #9ca3af; font-weight: normal; }
+
+    .th-tot-h { background-color: #dbeafe !important; }
+    .th-tot-t { background-color: #fed7aa !important; }
+    .th-tot-s { background-color: #fef08a !important; }
+    .th-tot-i { background-color: #dcfce7 !important; }
+    .th-tot-a { background-color: #fee2e2 !important; }
+    .col-tot-h { width: 18px; background-color: #eff6ff; font-weight: bold; font-size: 6.8pt; color: #1e3a8a; }
+    .col-tot-t { width: 18px; background-color: #fff7ed; font-weight: bold; font-size: 6.8pt; color: #9a3412; }
+    .col-tot-s { width: 18px; background-color: #fefce8; font-weight: bold; font-size: 6.8pt; color: #854d0e; }
+    .col-tot-i { width: 18px; background-color: #f0fdf4; font-weight: bold; font-size: 6.8pt; color: #166534; }
+    .col-tot-a { width: 18px; background-color: #fef2f2; font-weight: bold; font-size: 6.8pt; color: #991b1b; }
+
+    .signature-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 7.5pt; }
+    .signature-table td { border: none; padding: 0; vertical-align: top; }
+    .sig-left { width: 36%; text-align: left; }
+    .sig-center { width: 28%; text-align: center; }
+    .sig-right { width: 36%; text-align: right; }
+    .sig-box { display: inline-block; text-align: left; }
+    .sig-space { height: 34px; }
+    .sig-name { font-weight: bold; text-decoration: underline; }
+    .sig-nip { font-size: 7pt; color: #374151; }
+    .rekap-box { font-size: 6.8pt; color: #374151; line-height: 1.35; text-align: left; display: inline-block; }
+
+    /* --- RINGKASAN PERIODE --- */
+    table.summary { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 7pt; }
+    table.summary th, table.summary td { border: 0.8pt solid #1e293b; padding: 2pt 1pt; text-align: center; vertical-align: middle; word-wrap: break-word; overflow-wrap: anywhere; }
+    table.summary thead th { background: #e5e7eb; font-weight: bold; font-size: 6.8pt; }
+    table.summary td.nama-sum { text-align: left; padding-left: 3pt; text-transform: uppercase; font-size: 6.5pt; }
+    table.summary .th-h { background: #dbeafe !important; }
+    table.summary .th-t { background: #fed7aa !important; }
+    table.summary .th-s { background: #fef08a !important; }
+    table.summary .th-i { background: #dcfce7 !important; }
+    table.summary .th-a { background: #fee2e2 !important; }
+    table.summary .col-total { background: #eff6ff; font-weight: bold; color: #1e3a8a; }
+    table.summary .col-persen { background: #f5f3ff; font-weight: bold; color: #5b21b6; }
+
+    .legend-line { margin-top: 6px; font-size: 6.6pt; color: #475569; }
+
+    @media print {
+        .no-print { display: none !important; }
+        body { background: #fff !important; }
+    }
+</style>
+</head>
+<body>
+
+@php
+    $base = $reports[0] ?? ($summaryGroups[0] ?? []);
+    $profil = $base['profil'] ?? null;
+    $logoBase64 = null;
+    if ($profil && $profil->logo) {
+        $logoPath = storage_path('app/public/'.$profil->logo);
+        if (is_file($logoPath)) {
+            $mime = mime_content_type($logoPath) ?: 'image/png';
+            $logoBase64 = 'data:'.$mime.';base64,'.base64_encode(file_get_contents($logoPath));
+        }
+    }
+    $namaSekolah = $profil?->nama_sekolah ?? 'Nama Sekolah';
+    $tahunPembelajaran = $base['tahunAjaran']?->tahun_ajaran ?? ($base['tahunAjaran']?->nama ?? '-');
+    $tglCetak = \Carbon\Carbon::now()->translatedFormat('d F Y');
+    $namaKs = $profil?->nama_kepala_sekolah ?? '........................';
+    $nipKs = $profil?->nip_kepala_sekolah ?? '........................';
+    $isSiswa = ($reports[0]['jenis'] ?? null) === 'siswa' || (bool) ($summaryGroups[0]['kelas'] ?? null);
+@endphp
+
+{{-- TOOLBAR PRATINJAU (hilang saat cetak/PDF) --}}
+@if(($preview ?? false))
+    <div class="no-print" style="background:#0f172a; color:#e2e8f0; padding:10px 16px; font-size:11px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; position:sticky; top:0; z-index:10; border-bottom:2px solid #1e293b;">
+        <a href="{{ $isSiswa ? route('admin.absensi.siswa.rekap') : route('admin.absensi.guru.rekap') }}"
+           style="display:inline-flex; align-items:center; gap:6px; color:#e2e8f0; text-decoration:none; background:#1e293b; border:1px solid #334155; border-radius:6px; padding:6px 12px; font-weight:600;">
+            &larr; Kembali
+        </a>
+
+        <form method="GET" action="{{ $isSiswa ? route('admin.absensi.export.siswa.preview') : route('admin.absensi.export.guru.preview') }}" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            @if($isSiswa)
+                <select name="kelas_id" style="background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:6px 10px; font-size:11px;">
+                    <option value="all" @selected(($kelasId ?? null) === 'all')>Semua Kelas (Print Semua Per Kelas)</option>
+                    @foreach($kelasList as $k)
+                        <option value="{{ $k->id }}" @selected((string) ($kelasId ?? null) === (string) $k->id)>{{ $k->nama_kelas }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select id="preview-periode" name="periode" style="background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:6px 10px; font-size:11px;">
+                <option value="bulan" @selected(($periode ?? 'bulan') === 'bulan')>Per Bulan</option>
+                <option value="semester" @selected(($periode ?? 'bulan') === 'semester')>Per Semester</option>
+                <option value="tahun" @selected(($periode ?? 'bulan') === 'tahun')>Per Tahun Ajaran</option>
+            </select>
+            <input type="month" name="bulan" value="{{ $bulanStr }}" style="background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:6px 10px; font-size:11px;">
+            <label id="preview-rincian-wrap" style="display: {{ ($periode ?? 'bulan') === 'bulan' ? 'none' : 'inline-flex' }}; align-items:center; gap:6px; font-size:11px; color:#e2e8f0; cursor:pointer;">
+                <input id="preview-rincian" type="checkbox" name="rincian" value="1" @checked(!empty($rincian)) style="width:14px; height:14px;">
+                Sertakan rincian harian per bulan
+            </label>
+            <button type="submit" style="background:#1d4ed8; color:#fff; border:none; border-radius:6px; padding:6px 12px; font-size:11px; font-weight:700; cursor:pointer;">Pratinjau</button>
+        </form>
+
+        <div style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+            <button onclick="window.print()" style="background:#f1f5f9; color:#0f172a; border:none; border-radius:6px; padding:6px 14px; font-size:11px; font-weight:700; cursor:pointer;">Cetak</button>
+            <a id="preview-download" href="{{ $isSiswa ? route('admin.absensi.export.siswa', ['kelas_id' => $kelasId ?? 'all', 'bulan' => $bulanStr, 'periode' => $periode ?? 'bulan', 'format' => 'pdf']) : route('admin.absensi.export.guru', ['bulan' => $bulanStr, 'periode' => $periode ?? 'bulan', 'format' => 'pdf']) }}"
+               style="display:inline-flex; align-items:center; gap:6px; background:#059669; color:#fff; text-decoration:none; border-radius:6px; padding:6px 14px; font-size:11px; font-weight:700;">
+                Download PDF
+            </a>
+        </div>
+    </div>
+@endif
+
+{{-- HALAMAN RINGKASAN PERIODE (Semester / Tahun) --}}
+@foreach(($summaryGroups ?? []) as $group)
+    @php
+        $groupSiswa = (bool) ($group['kelas'] ?? null);
+    @endphp
+    <div class="class-sheet">
+        <table class="header-row">
+            <tr>
+                <td class="header-logo">
+                    @if($logoBase64)
+                        <img src="{{ $logoBase64 }}" alt="Logo Sekolah">
+                    @else
+                        <div class="header-logo-placeholder">LOGO</div>
+                    @endif
+                </td>
+                <td class="header-title">
+                    <h1>Rekapitulasi Absensi {{ $groupSiswa ? 'Siswa' : 'Guru' }} — {{ $periodeLabel }}</h1>
+                    <h2>{{ strtoupper($group['profil']?->nama_sekolah ?? $namaSekolah) }} &mdash; TAHUN PELAJARAN {{ $group['tahunAjaran']?->tahun_ajaran ?? ($group['tahunAjaran']?->nama ?? $tahunPembelajaran) }}</h2>
+                </td>
+                <td class="header-logo"></td>
+            </tr>
+        </table>
+
+        <table class="sub-header-table">
+            <tr>
+                <td class="sub-header-left">
+                    @if($groupSiswa)
+                        Nama Rombel: {{ optional($group['kelas'])->nama_kelas ?? '-' }}
+                    @else
+                        Seluruh Guru
+                    @endif
+                </td>
+                <td class="sub-header-right">Periode: <strong>{{ $periodeLabel }}</strong> &nbsp;|&nbsp; Semester: {{ $semesterLabel ?: ($group['semester'] ?? 'Ganjil') }}</td>
+            </tr>
+        </table>
+
+        <table class="summary">
+            <thead>
+                <tr>
+                    <th style="width:22pt;">No</th>
+                    <th style="width:62pt;">{{ $groupSiswa ? 'NISN / NIPD' : 'NUPTK' }}</th>
+                    <th style="width:130pt;">NAMA</th>
+                    @if($groupSiswa)<th style="width:18pt;">L/P</th>@endif
+                    <th class="th-h" style="width:20pt;">H</th>
+                    <th class="th-t" style="width:20pt;">T</th>
+                    <th class="th-s" style="width:20pt;">S</th>
+                    <th class="th-i" style="width:20pt;">I</th>
+                    <th class="th-a" style="width:20pt;">A</th>
+                    <th style="width:30pt;">TOTAL</th>
+                    <th style="width:34pt;">% HADIR</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($group['rows'] as $row)
+                    <tr>
+                        <td>{{ $row['no'] }}</td>
+                        <td>{{ $row['kode'] ?: '-' }}</td>
+                        <td class="nama-sum" title="{{ $row['nama'] }}">{{ $row['nama'] }}</td>
+                        @if($groupSiswa)<td>{{ $row['jk'] ?? '-' }}</td>@endif
+                        <td>{{ $row['counts']['H'] }}</td>
+                        <td>{{ $row['counts']['T'] }}</td>
+                        <td>{{ $row['counts']['S'] }}</td>
+                        <td>{{ $row['counts']['I'] }}</td>
+                        <td>{{ $row['counts']['A'] }}</td>
+                        <td class="col-total">{{ $row['total'] }}</td>
+                        <td class="col-persen">{{ $row['persen'] }}%</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="{{ $groupSiswa ? 11 : 10 }}" style="padding:10pt; text-align:center; color:#64748b;">Tidak ada data pada periode ini.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+
+        <div class="legend-line">Keterangan: H = Hadir &nbsp;|&nbsp; T = Terlambat &nbsp;|&nbsp; S = Sakit &nbsp;|&nbsp; I = Izin &nbsp;|&nbsp; A = Alpa &nbsp;|&nbsp; % Hadir = Hadir &divide; total hari tercatat &times; 100.</div>
+
+        <table class="signature-table">
+            <tr>
+                <td class="sig-left">
+                    <div class="sig-box">
+                        <div>Mengetahui,</div>
+                        <div>Kepala Sekolah {{ $group['profil']?->nama_sekolah ?? $namaSekolah }}</div>
+                        <div class="sig-space"></div>
+                        <div class="sig-name">{{ $namaKs }}</div>
+                        <div class="sig-nip">NIP. {{ $nipKs }}</div>
+                    </div>
+                </td>
+                <td class="sig-center"></td>
+                <td class="sig-right">
+                    <div class="sig-box">
+                        <div>Dicetak pada: {{ $tglCetak }}</div>
+                        @if($groupSiswa)
+                            <div>Wali Kelas {{ optional($group['kelas'])->nama_kelas ?? '' }}</div>
+                            <div class="sig-space"></div>
+                            <div class="sig-name">{{ $group['waliKelas']?->nama_lengkap ?? '........................' }}</div>
+                            <div class="sig-nip">NIP. {{ $group['waliKelas']?->nip ?? '........................' }}</div>
+                        @endif
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+@endforeach
+
+@foreach($reports as $report)
+    <div class="class-sheet">
+
+        {{-- JUDUL + LOGO SEKOLAH (rata kiri, layout surat formal) --}}
+        <table class="header-row">
+            <tr>
+                <td class="header-logo">
+                    @if($logoBase64)
+                        <img src="{{ $logoBase64 }}" alt="Logo Sekolah">
+                    @else
+                        <div class="header-logo-placeholder">LOGO</div>
+                    @endif
+                </td>
+                <td class="header-title">
+                    <h1>{{ $isSiswa ? 'Daftar Hadir &amp; Rekapitulasi Absensi Siswa' : 'Daftar Hadir &amp; Rekapitulasi Absensi Guru' }}</h1>
+                    <h2>{{ strtoupper($namaSekolah) }} &mdash; TAHUN PELAJARAN {{ $tahunPembelajaran }}</h2>
+                </td>
+                <td class="header-logo"></td>
+            </tr>
+        </table>
+
+        {{-- SUB-HEADER --}}
+        <table class="sub-header-table">
+            <tr>
+                <td class="sub-header-left">
+                    @if($isSiswa)
+                        Nama Rombel: {{ optional($report['kelas'])->nama_kelas ?? '-' }}
+                    @else
+                        Seluruh Guru &mdash; {{ $report['rows'] ? count($report['rows']) : 0 }} Orang
+                    @endif
+                </td>
+                <td class="sub-header-right">
+                    @if(!empty($periodeLabel))<strong>Periode: {{ $periodeLabel }}</strong> &nbsp;|&nbsp; @endif
+                    Bulan: {{ $report['bulanLabel'] }} &nbsp;|&nbsp; Semester: {{ $semesterLabel ?: $report['semester'] }}
+                </td>
+            </tr>
+        </table>
+
+        {{-- TABEL --}}
+        <table class="table-absensi">
+            <thead>
+                <tr>
+                    <th rowspan="2" class="col-no th-main">No</th>
+                    <th rowspan="2" class="col-nisn th-main">{{ $isSiswa ? 'NISN / NIPD' : 'NUPTK' }}</th>
+                    <th rowspan="2" class="col-nama th-main">Nama {{ $isSiswa ? 'Siswa' : 'Guru' }}</th>
+                    @if($isSiswa)
+                        <th rowspan="2" class="col-lp th-main">L/P</th>
+                    @endif
+                    <th colspan="{{ $report['daysInMonth'] }}" class="th-main">Bulan {{ $report['bulanLabel'] }}</th>
+                    <th colspan="5" class="th-main" style="width:90px;">Total</th>
+                </tr>
+                <tr>
+                    @foreach($report['dayColumns'] as $col)
+                        <th class="th-day">{{ $col['day'] }}</th>
+                    @endforeach
+                    <th class="th-day th-tot-h" style="width:18px;">H</th>
+                    <th class="th-day th-tot-t" style="width:18px;">T</th>
+                    <th class="th-day th-tot-s" style="width:18px;">S</th>
+                    <th class="th-day th-tot-i" style="width:18px;">I</th>
+                    <th class="th-day th-tot-a" style="width:18px;">A</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($report['rows'] as $row)
+                    <tr>
+                        <td class="col-no">{{ $row['no'] }}</td>
+                        <td class="col-nisn">
+                            <div class="nisn-top">{{ $row['kode'] ?: '-' }}</div>
+                            @if($isSiswa)
+                                <div class="nipd-bottom">{{ $row['kode2'] ?: '-' }}</div>
+                            @endif
+                        </td>
+                        <td class="col-nama" title="{{ $row['nama'] }}">{{ $row['nama'] }}</td>
+                        @if($isSiswa)
+                            <td class="col-lp">{{ $row['jk'] ?? '-' }}</td>
+                        @endif
+                        @foreach($report['dayColumns'] as $col)
+                            @php $cell = $row['statuses'][$col['day']] ?? ['code' => null]; @endphp
+                            <td class="col-day-cell">{{ $cell['code'] ?? '' }}</td>
+                        @endforeach
+                        <td class="col-tot-h">{{ $row['counts']['H'] > 0 ? $row['counts']['H'] : '-' }}</td>
+                        <td class="col-tot-t">{{ $row['counts']['T'] > 0 ? $row['counts']['T'] : '-' }}</td>
+                        <td class="col-tot-s">{{ $row['counts']['S'] > 0 ? $row['counts']['S'] : '-' }}</td>
+                        <td class="col-tot-i">{{ $row['counts']['I'] > 0 ? $row['counts']['I'] : '-' }}</td>
+                        <td class="col-tot-a">{{ $row['counts']['A'] > 0 ? $row['counts']['A'] : '-' }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="{{ ($isSiswa ? 4 : 3) + $report['daysInMonth'] + 5 }}" style="padding:12px; text-align:center; color:#64748b;">
+                            {{ $isSiswa ? 'Belum ada siswa terdaftar di rombel ini.' : 'Tidak ada guru aktif.' }}
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+
+        {{-- LEGENDA KODE --}}
+        <div class="legend-line">
+            Keterangan: H = Hadir &nbsp;|&nbsp; T = Terlambat &nbsp;|&nbsp; S = Sakit &nbsp;|&nbsp; I = Izin &nbsp;|&nbsp; A = Alpa &nbsp;·&nbsp; Kolom kosong = tidak ada catatan scan/riwayat.
+        </div>
+
+        {{-- TANDA TANGAN --}}
+        @php
+            $wali = $report['waliKelas'] ?? null;
+            $s = $report['summary'];
+        @endphp
+        <table class="signature-table">
+            <tr>
+                <td class="sig-left">
+                    <div class="sig-box">
+                        <div>Mengetahui,</div>
+                        <div>Kepala Sekolah {{ $namaSekolah }}</div>
+                        <div class="sig-space"></div>
+                        <div class="sig-name">{{ $namaKs }}</div>
+                        <div class="sig-nip">NIP. {{ $nipKs }}</div>
+                    </div>
+                </td>
+                <td class="sig-center">
+                    <div class="rekap-box">
+                        <strong>Rekapitulasi:</strong><br>
+                        @if($isSiswa)
+                            L: {{ $s['total_l'] }} &nbsp;|&nbsp; P: {{ $s['total_p'] }} &nbsp;|&nbsp; Jml: {{ $s['total_siswa'] }}<br>
+                        @endif
+                        Total Hadir: {{ $s['H'] }} | T: {{ $s['T'] }} | S: {{ $s['S'] }} | I: {{ $s['I'] }} | A: {{ $s['A'] }}
+                    </div>
+                </td>
+                <td class="sig-right">
+                    <div class="sig-box">
+                        <div>Dicetak pada: {{ $tglCetak }}</div>
+                        @if($isSiswa)
+                            <div>Wali Kelas {{ optional($report['kelas'])->nama_kelas ?? '' }}</div>
+                            <div class="sig-space"></div>
+                            <div class="sig-name">{{ $wali?->nama_lengkap ?? '........................' }}</div>
+                            <div class="sig-nip">NIP. {{ $wali?->nip ?? '........................' }}</div>
+                        @else
+                            <div>Wakil Kepala Sekolah</div>
+                            <div class="sig-space"></div>
+                            <div class="sig-name">........................</div>
+                            <div class="sig-nip">NIP. ........................</div>
+                        @endif
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+    </div>
+@endforeach
+
+@if(($preview ?? false))
+<script>
+(function () {
+    var periode = document.getElementById('preview-periode');
+    var wrap = document.getElementById('preview-rincian-wrap');
+    var rincian = document.getElementById('preview-rincian');
+    var download = document.getElementById('preview-download');
+    if (!periode || !download) return;
+
+    function update() {
+        if (wrap) wrap.style.display = periode.value === 'bulan' ? 'none' : 'inline-flex';
+
+        var base = download.getAttribute('data-base') || download.getAttribute('href');
+        download.setAttribute('data-base', base);
+        var url = new URL(base, window.location.origin);
+        url.searchParams.set('periode', periode.value);
+        url.searchParams.set('rincian', rincian && rincian.checked ? '1' : '0');
+        download.href = url.toString();
+    }
+
+    periode.addEventListener('change', update);
+    if (rincian) rincian.addEventListener('change', update);
+    update();
+})();
+</script>
+@endif
+
+</body>
+</html>

@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Http\Controllers\Absensi;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Absensi\KalenderLiburRequest;
+use App\Models\KalenderLibur;
+use App\Models\Kelas;
+use App\Models\TahunAjaran;
+use App\Models\Tingkat;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class KalenderLiburController extends Controller
+{
+    private const OVERRIDE_FIELDS = [
+        'jam_masuk',
+        'toleransi_terlambat',
+        'jam_auto_alpa',
+        'jam_mulai_pulang',
+        'durasi_pulang',
+        'is_libur',
+    ];
+
+    /**
+     * Display the holiday and school-event calendar.
+     */
+    public function index(Request $request): View
+    {
+        $tahunAjarans = TahunAjaran::query()
+            ->select(['id', 'nama'])
+            ->orderByDesc('tanggal_mulai')
+            ->get();
+
+        $tahunAjaranId = trim((string) $request->query('tahun_ajaran_id', ''));
+
+        $kalenderLiburs = KalenderLibur::query()
+            ->with([
+                'targetTingkat:id,nama_tingkat,kode_tingkat',
+                'targetKelas:id,nama_kelas',
+                'jadwalKhusus',
+            ])
+            ->when($tahunAjaranId !== '', fn ($query) => $query->where('tahun_ajaran_id', (int) $tahunAjaranId))
+            ->orderByDesc('tanggal_mulai')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        $bulan = preg_match('/^\d{4}-\d{2}$/', (string) $request->query('bulan', ''))
+            ? (string) $request->query('bulan')
+            : Carbon::now('Asia/Jakarta')->format('Y-m');
+
+        $awalBulan = Carbon::parse($bulan.'-01');
+        $akhirBulan = $awalBulan->copy()->endOfMonth();
+
+        $entriBulan = KalenderLibur::query()
+            ->select(['id', 'tahun_ajaran_id', 'jenis', 'tipe', 'tanggal_mulai', 'tanggal_selesai', 'keterangan', 'cakupan', 'target_tingkat_id', 'target_kelas_id'])
+            ->with('jadwalKhusus')
+            ->whereDate('tanggal_mulai', '<=', $akhirBulan->toDateString())
+            ->whereDate('tanggal_selesai', '>=', $awalBulan->toDateString())
+            ->orderBy('tanggal_mulai')
+            ->get();
+
+        return view('absensi.admin.kalender_libur.index', [
+            'kalenderLiburs' => $kalenderLiburs,
+            'tahunAjarans' => $tahunAjarans,
+            'tahunAjaranId' => $tahunAjaranId,
+            'tingkats' => Tingkat::query()->select(['id', 'nama_tingkat', 'kode_tingkat'])->orderBy('kode_tingkat')->get(),
+            'kelas' => Kelas::query()->select(['id', 'nama_kelas'])->orderBy('nama_kelas')->get(),
+            'bulan' => $bulan,
+            'labelBulan' => $awalBulan->translatedFormat('F Y'),
+            'jumlahHari' => $awalBulan->daysInMonth,
+            'offsetHari' => ((int) $awalBulan->format('N') + 6) % 7,
+            'entriBulan' => $entriBulan,
+            'bulanSebelumnya' => $awalBulan->copy()->subMonth()->format('Y-m'),
+            'bulanBerikutnya' => $awalBulan->copy()->addMonth()->format('Y-m'),
+        ]);
+    }
+
+    /**
+     * Store a new calendar entry and its optional special schedule.
+     */
+    public function store(KalenderLiburRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        $data['created_by'] = $request->user()->id;
+
+        $kalenderLibur = KalenderLibur::create($data);
+        $override = $this->overrideData($request);
+
+        if ($kalenderLibur->tipe === 'acara' && $this->punyaOverride($override)) {
+            $kalenderLibur->jadwalKhusus()->create($override);
+        }
+
+        return redirect()
+            ->route('admin.kalender-libur.index')
+            ->with('toast_success', 'Entri kalender berhasil ditambahkan.');
+    }
+
+    /**
+     * Update a calendar entry and sync its special schedule.
+     */
+    public function update(KalenderLiburRequest $request, KalenderLibur $kalenderLibur): RedirectResponse
+    {
+        $kalenderLibur->update($request->validated());
+
+        $override = $this->overrideData($request);
+
+        if ($kalenderLibur->tipe === 'acara' && $this->punyaOverride($override)) {
+            $kalenderLibur->jadwalKhusus()->updateOrCreate(
+                ['kalender_libur_id' => $kalenderLibur->id],
+                $override
+            );
+        } else {
+            $kalenderLibur->jadwalKhusus()->delete();
+        }
+
+        return redirect()
+            ->route('admin.kalender-libur.index')
+            ->with('toast_success', 'Entri kalender berhasil diperbarui.');
+    }
+
+    /**
+     * Remove a calendar entry together with its special schedule.
+     */
+    public function destroy(KalenderLibur $kalenderLibur): RedirectResponse
+    {
+        $kalenderLibur->delete();
+
+        return redirect()
+            ->route('admin.kalender-libur.index')
+            ->with('toast_success', 'Entri kalender berhasil dihapus.');
+    }
+
+    /**
+     * Build the full override map so cleared fields are stored as null.
+     *
+     * @return array<string, mixed>
+     */
+    private function overrideData(Request $request): array
+    {
+        $data = [];
+
+        foreach (self::OVERRIDE_FIELDS as $field) {
+            $value = $request->input($field);
+            $data[$field] = ($value === null || $value === '') ? null : $value;
+        }
+
+        if ($data['is_libur'] !== null) {
+            $data['is_libur'] = filter_var($data['is_libur'], FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $override
+     */
+    private function punyaOverride(array $override): bool
+    {
+        foreach ($override as $field => $value) {
+            if ($field === 'is_libur') {
+                continue;
+            }
+
+            if ($value !== null) {
+                return true;
+            }
+        }
+
+        return (bool) $override['is_libur'];
+    }
+}
