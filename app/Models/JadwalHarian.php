@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,6 +47,21 @@ class JadwalHarian extends Model
             'durasi_pulang' => 'integer',
             'is_libur' => 'boolean',
         ];
+    }
+
+    protected function jamMasuk(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => $value !== null ? substr($value, 0, 5) : null);
+    }
+
+    protected function jamAutoAlpa(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => $value !== null ? substr($value, 0, 5) : null);
+    }
+
+    protected function jamMulaiPulang(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => $value !== null ? substr($value, 0, 5) : null);
     }
 
     /**

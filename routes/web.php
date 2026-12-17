@@ -76,6 +76,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:'.User::ROLE_ADMIN)->prefix('admin')->name('admin.')->group(function () {
         Route::get('profile_sekolah', [SchoolProfileController::class, 'index'])->name('profile_sekolah.index');
         Route::put('profile_sekolah', [SchoolProfileController::class, 'update'])->name('profile_sekolah.update');
+        Route::put('profile_sekolah/kontak', [SchoolProfileController::class, 'updateContact'])->name('profile_sekolah.kontak.update');
         Route::post('profile_sekolah/banners', [SchoolProfileController::class, 'storeBanner'])->name('profile_sekolah.banners.store');
         Route::put('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'updateBanner'])->name('profile_sekolah.banners.update');
         Route::delete('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'destroyBanner'])->name('profile_sekolah.banners.destroy');

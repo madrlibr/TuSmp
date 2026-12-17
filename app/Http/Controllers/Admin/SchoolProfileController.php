@@ -76,8 +76,42 @@ class SchoolProfileController extends Controller
         $profile->update($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.index')
+            ->route('admin.profile_sekolah.index', ['tab' => 'sambutan'])
             ->with('toast_success', 'Profil sekolah berhasil diperbarui.');
+    }
+
+    /**
+     * Update the contact & map module (separate from principal/welcome).
+     */
+    public function updateContact(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'address' => ['nullable', 'string', 'max:500'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'whatsapp' => ['nullable', 'string', 'max:30'],
+            'operational_hours' => ['nullable', 'string', 'max:255'],
+            'map_embed_url' => ['nullable', 'string', 'max:2000'],
+            'map_url' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $profile = SchoolProfile::query()->firstOrCreate([], [
+            'principal_title' => 'Kepala Sekolah',
+        ]);
+
+        $payload = [];
+
+        foreach (array_keys($validated) as $field) {
+            $payload[$field] = filled($validated[$field] ?? null)
+                ? trim((string) $validated[$field])
+                : null;
+        }
+
+        $profile->update($payload);
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'kontak'])
+            ->with('toast_success', 'Kontak & peta berhasil diperbarui.');
     }
 
     /**
