@@ -466,10 +466,13 @@ final class RekapService
             $akhir = $mulai->copy()->endOfMonth();
         }
 
+        $bulanan = ($filters['periode'] ?? 'bulan') === 'bulan';
         $hari = [];
 
-        for ($tanggal = $mulai->copy(); $tanggal->lessThanOrEqualTo($akhir); $tanggal->addDay()) {
-            $hari[] = $tanggal->copy();
+        if ($bulanan) {
+            for ($tanggal = $mulai->copy(); $tanggal->lessThanOrEqualTo($akhir); $tanggal->addDay()) {
+                $hari[] = $tanggal->copy();
+            }
         }
 
         $gurus = User::query()
@@ -477,12 +480,6 @@ final class RekapService
             ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_GURU])
             ->orderBy('name')
             ->get();
-
-        $index = [];
-
-        foreach ($this->barisGuru($filters) as $absensi) {
-            $index[$absensi->user_id][$absensi->tanggal->toDateString()] = $absensi->status;
-        }
 
         $kode = [
             Absensi::STATUS_HADIR => 'H',
@@ -492,6 +489,18 @@ final class RekapService
             Absensi::STATUS_ALPA => 'A',
         ];
 
+        $indexHari = [];
+        $indexStatus = [];
+
+        foreach ($this->barisGuru($filters) as $absensi) {
+            $indexHari[$absensi->user_id][$absensi->tanggal->toDateString()] = $absensi->status;
+            $kodeStatus = $kode[$absensi->status] ?? null;
+
+            if ($kodeStatus !== null) {
+                $indexStatus[$absensi->user_id][$kodeStatus] = ($indexStatus[$absensi->user_id][$kodeStatus] ?? 0) + 1;
+            }
+        }
+
         $rows = [];
         $rekapitulasi = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
 
@@ -499,14 +508,21 @@ final class RekapService
             $statuses = [];
             $counts = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
 
-            foreach ($hari as $tanggal) {
-                $kodeStatus = $kode[$index[$guru->id][$tanggal->toDateString()] ?? ''] ?? '';
-                $statuses[$tanggal->toDateString()] = ['code' => $kodeStatus, 'label' => $tanggal->format('d')];
+            if ($bulanan) {
+                foreach ($hari as $tanggal) {
+                    $kodeStatus = $kode[$indexHari[$guru->id][$tanggal->toDateString()] ?? ''] ?? '';
+                    $statuses[$tanggal->toDateString()] = ['code' => $kodeStatus, 'label' => $tanggal->format('d')];
 
-                if (isset($counts[$kodeStatus])) {
-                    $counts[$kodeStatus]++;
-                    $rekapitulasi[$kodeStatus]++;
+                    if (isset($counts[$kodeStatus])) {
+                        $counts[$kodeStatus]++;
+                    }
                 }
+            } else {
+                $counts = array_merge($counts, $indexStatus[$guru->id] ?? []);
+            }
+
+            foreach ($counts as $kodeStatus => $nilai) {
+                $rekapitulasi[$kodeStatus] += $nilai;
             }
 
             $total = array_sum($counts);

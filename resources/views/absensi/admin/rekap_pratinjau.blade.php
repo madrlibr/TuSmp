@@ -16,6 +16,7 @@
             .no-print { display: none !important; }
             main { padding: 0 !important; }
             #tu-sidebar, header { display: none !important; }
+            main > div.mb-4 { display: none !important; }
         }
     </style>
 

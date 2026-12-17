@@ -7,20 +7,22 @@
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Rekap Absensi</h1>
                 <p class="mt-1 text-sm text-slate-600">Ringkasan kehadiran harian dan bulanan per kelas dan per sekolah.</p>
             </div>
-            <a
-                href="{{ route('admin.rekap.preview', array_filter($filters)) }}"
-                class="inline-flex h-11 items-center gap-2 rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-            >
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3"/><path d="M12 18v3"/></svg>
-                <span>Lihat Pratinjau Ekspor</span>
-            </a>
-            <a
-                href="{{ route('admin.rekap.guru.preview') }}"
-                class="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-            >
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-                <span>Rekap Guru</span>
-            </a>
+            <div>
+                <a
+                    href="{{ route('admin.rekap.preview', array_filter($filters)) }}"
+                    class="inline-flex h-11 items-center gap-2 rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                >
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3"/><path d="M12 18v3"/></svg>
+                    <span>Lihat Pratinjau Ekspor</span>
+                </a>
+                <a
+                    href="{{ route('admin.rekap.guru.index') }}"
+                    class="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                >
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                    <span>Rekap Guru</span>
+                </a>
+            </div>
         </div>
     </x-slot>
 
@@ -68,10 +70,6 @@
             <div>
                 <label for="rekap-selesai" class="mb-1.5 block text-sm font-medium text-slate-800">Tanggal Selesai</label>
                 <input id="rekap-selesai" name="tanggal_selesai" type="date" value="{{ $filters['tanggal_selesai'] ?? '' }}" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800" />
-            </div>
-            <div>
-                <label for="rekap-bulan" class="mb-1.5 block text-sm font-medium text-slate-800">Bulan (ekspor)</label>
-                <input id="rekap-bulan" name="bulan" type="month" value="{{ $filters['bulan'] ?? '' }}" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
             </div>
             <div>
                 <label for="rekap-status" class="mb-1.5 block text-sm font-medium text-slate-800">Status</label>

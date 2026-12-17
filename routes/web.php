@@ -62,6 +62,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('absensi/koreksi-massal', [KoreksiMassalController::class, 'apply'])->name('admin.koreksi-massal.apply');
         Route::get('absensi/rekap', [RekapController::class, 'index'])->name('admin.rekap.index');
         Route::get('absensi/rekap/pratinjau', [RekapController::class, 'preview'])->name('admin.rekap.preview');
+        Route::get('absensi/rekap/guru', [RekapController::class, 'indexGuru'])->name('admin.rekap.guru.index');
         Route::get('absensi/rekap/guru/pratinjau', [RekapController::class, 'previewGuru'])->name('admin.rekap.guru.preview');
         Route::get('absensi/rekap/guru/export-pdf', [RekapController::class, 'exportPdfGuru'])->name('admin.rekap.guru.export-pdf');
         Route::get('absensi/rekap/guru/export-excel', [RekapController::class, 'exportExcelGuru'])->name('admin.rekap.guru.export-excel');

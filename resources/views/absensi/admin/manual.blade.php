@@ -137,13 +137,39 @@
             </div>
 
             <div id="manual-guru" hidden>
-                <label for="manual-user" class="mb-1.5 block text-sm font-medium text-slate-800">Guru</label>
-                <select id="manual-user" name="user_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                    <option value="">Pilih guru</option>
-                    @foreach ($gurus as $guru)
-                        <option value="{{ $guru->id }}" @selected((string) old('user_id') === (string) $guru->id)>{{ $guru->name }}</option>
-                    @endforeach
-                </select>
+                <div class="mb-2 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-800">Pilih Guru</h2>
+                        <p class="mt-0.5 text-xs text-slate-500">Centang satu atau beberapa guru.</p>
+                    </div>
+                    <div>
+                        <label for="manual-cari-guru" class="mb-1 block text-xs font-medium text-slate-700">Cari guru</label>
+                        <input id="manual-cari-guru" type="text" placeholder="Nama guru" class="block h-11 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    </div>
+                </div>
+                <div class="max-h-72 overflow-auto rounded-lg border border-slate-200">
+                    <table class="w-full text-left text-sm">
+                        <thead class="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                            <tr>
+                                <th scope="col" class="px-3.5 py-2.5"><span class="sr-only">Pilih</span></th>
+                                <th scope="col" class="px-3 py-2.5">Nama</th>
+                                <th scope="col" class="px-3 py-2.5">Role</th>
+                            </tr>
+                        </thead>
+                        <tbody id="manual-daftar-guru" class="divide-y divide-slate-200">
+                            @foreach ($gurus as $guru)
+                                <tr class="baris-guru transition-colors duration-150 hover:bg-blue-50/40" data-teks="{{ strtolower($guru->name) }}">
+                                    <td class="px-3.5 py-2.5">
+                                        <input type="checkbox" name="user_ids[]" value="{{ $guru->id }}" class="pilih-guru size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800" aria-label="Pilih {{ $guru->name }}">
+                                    </td>
+                                    <td class="px-3 py-2.5 font-medium text-slate-900">{{ $guru->name }}</td>
+                                    <td class="px-3 py-2.5 text-slate-600">{{ ucfirst($guru->role) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p id="manual-jumlah-guru" class="mt-1.5 text-xs text-slate-500">0 guru dipilih.</p>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -254,12 +280,17 @@
                 panelSiswa.hidden = untukGuru;
                 panelGuru.hidden = ! untukGuru;
                 panelSiswa.querySelectorAll('input').forEach(function (input) { input.disabled = untukGuru; });
-                panelGuru.querySelectorAll('select').forEach(function (select) { select.disabled = ! untukGuru; });
+                panelGuru.querySelectorAll('input').forEach(function (input) { input.disabled = ! untukGuru; });
                 terlambat.disabled = untukGuru;
             }
 
+            const pilihGuru = [...document.querySelectorAll('.pilih-guru')];
+            const jumlahGuru = document.getElementById('manual-jumlah-guru');
+            const cariGuru = document.getElementById('manual-cari-guru');
+
             function perbaruiJumlah() {
                 jumlahPilih.textContent = pilihSiswa.filter(function (input) { return input.checked; }).length + ' siswa dipilih.';
+                jumlahGuru.textContent = pilihGuru.filter(function (input) { return input.checked; }).length + ' guru dipilih.';
             }
 
             function terapkanFilter() {
@@ -321,6 +352,15 @@
             jenisSiswa.addEventListener('change', sesuaikanJenis);
             jenisGuru.addEventListener('change', sesuaikanJenis);
             pilihSiswa.forEach(function (input) { input.addEventListener('change', perbaruiJumlah); });
+            pilihGuru.forEach(function (input) { input.addEventListener('change', perbaruiJumlah); });
+
+            cariGuru.addEventListener('input', function () {
+                const cari = cariGuru.value.trim().toLowerCase();
+
+                document.querySelectorAll('.baris-guru').forEach(function (baris) {
+                    baris.hidden = !! cari && ! baris.dataset.teks.includes(cari);
+                });
+            });
             [filterTingkat, filterKelas, filterCari].forEach(function (input) { input.addEventListener('input', terapkanFilter); });
 
             filterTingkat.addEventListener('change', function () {
@@ -339,7 +379,7 @@
             });
 
             document.getElementById('manual-hapus-pilihan').addEventListener('click', function () {
-                pilihSiswa.forEach(function (input) { input.checked = false; });
+                [...pilihSiswa, ...pilihGuru].forEach(function (input) { input.checked = false; });
                 perbaruiJumlah();
             });
 

@@ -77,13 +77,18 @@ class ManualAbsensiController extends Controller
         $actor = $request->user();
 
         if ($validated['jenis'] === 'guru') {
-            $guru = User::findOrFail($validated['user_id']);
+            $ids = $validated['user_ids'] ?? [$validated['user_id']];
+            $targets = [];
 
-            if (! $guru->hasRole([User::ROLE_ADMIN, User::ROLE_GURU])) {
-                return back()->with('toast_error', 'Target yang dipilih bukan akun guru.');
+            foreach ($ids as $id) {
+                $guru = User::findOrFail($id);
+
+                if (! $guru->hasRole([User::ROLE_ADMIN, User::ROLE_GURU])) {
+                    return back()->with('toast_error', 'Target yang dipilih bukan akun guru.');
+                }
+
+                $targets[] = ['student_id' => null, 'user_id' => $guru->id];
             }
-
-            $targets = [['student_id' => null, 'user_id' => $guru->id]];
         } else {
             $studentIds = $validated['student_ids'] ?? [$validated['student_id']];
 

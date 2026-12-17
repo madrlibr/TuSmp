@@ -103,7 +103,10 @@
 
             <div id="km-tabel-pratinjau" class="hidden overflow-hidden rounded-lg border border-slate-200">
                 <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3.5 py-2.5">
-                    <p class="text-sm font-medium text-slate-900">Data absensi yang akan dikoreksi</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-sm font-medium text-slate-900">Data absensi yang akan dikoreksi</p>
+                        <input id="km-cari-baris" type="text" placeholder="Cari nama, NISN, atau rombel" class="block h-11 rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    </div>
                     <div class="flex gap-2">
                         <button type="button" id="km-pilih-semua" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Pilih semua</button>
                         <button type="button" id="km-hapus-pilihan" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Hapus pilihan</button>
@@ -184,7 +187,8 @@
 
                 baris.forEach(function (item) {
                     const tr = document.createElement('tr');
-                    tr.className = 'transition-colors duration-150 hover:bg-blue-50/40';
+                    tr.className = 'baris-pratinjau transition-colors duration-150 hover:bg-blue-50/40';
+                    tr.dataset.teks = [item.nama, item.nisn, item.kelas, item.status, item.tanggal].join(' ').toLowerCase();
                     tr.innerHTML =
                         '<td class="px-3.5 py-2.5"><input type="checkbox" class="km-pilih size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800" value="' + teks(item.id) + '" checked aria-label="Pilih absensi ' + teks(item.nisn) + '"></td>' +
                         '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600">' + teks(item.tanggal) + '</td>' +
@@ -225,8 +229,18 @@
                 }
             });
 
+            document.getElementById('km-cari-baris').addEventListener('input', function (event) {
+                const cari = event.target.value.trim().toLowerCase();
+
+                badan.querySelectorAll('.baris-pratinjau').forEach(function (baris) {
+                    baris.hidden = !! cari && ! baris.dataset.teks.includes(cari);
+                });
+            });
+
             document.getElementById('km-pilih-semua').addEventListener('click', function () {
-                badan.querySelectorAll('.km-pilih').forEach(function (checkbox) { checkbox.checked = true; });
+                badan.querySelectorAll('.km-pilih').forEach(function (checkbox) {
+                    if (! checkbox.closest('tr').hidden) checkbox.checked = true;
+                });
             });
 
             document.getElementById('km-hapus-pilihan').addEventListener('click', function () {

@@ -67,7 +67,8 @@ class KoreksiMassalTest extends TestCase
             ->assertSee('Hari ini')
             ->assertSee('7 hari terakhir')
             ->assertSee('id="km-cepat-hari-ini"', false)
-            ->assertSee('id="km-cepat-7-hari"', false);
+            ->assertSee('id="km-cepat-7-hari"', false)
+            ->assertSee('id="km-cari-baris"', false);
     }
 
     public function test_filter_mode_membatasi_koreksi_masuk_atau_pulang(): void

@@ -118,3 +118,15 @@
 ### Checkpoint H
 
 - [x] `php artisan test` hijau (221 test), `npm run build` hijau, pint hijau
+
+## Perbaikan 17 Des 2026
+
+- [x] **R10** Manual: pilih guru pakai tabel + multi-select (`user_ids[]`) & pencarian
+- [x] **R11** Cetak pratinjau rekap siswa/guru: judul halaman tidak ikut tercetak
+- [x] **R12** Koreksi Massal: pencarian pada pratinjau data
+- [x] **R13** Halaman Rekap Guru untuk melihat data tanpa cetak
+- [x] **R14** Rekap guru semester/tahun memakai ringkasan total (bukan kolom harian)
+
+### Checkpoint I
+
+- [x] `php artisan test` hijau (223 test), `npm run build` hijau, pint hijau

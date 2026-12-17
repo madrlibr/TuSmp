@@ -12,6 +12,41 @@ class RekapGuruTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_halaman_rekap_guru_menampilkan_data_tanpa_cetak(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $guru = User::factory()->withRole(User::ROLE_GURU)->create(['name' => 'Guru Tampil']);
+
+        Absensi::create([
+            'tanggal' => '2026-12-07',
+            'user_id' => $guru->id,
+            'mode' => Absensi::MODE_MASUK,
+            'waktu' => '2026-12-07 07:00:00',
+            'status' => Absensi::STATUS_HADIR,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekap.guru.index'))
+            ->assertOk()
+            ->assertSee('Rekap Absensi Guru')
+            ->assertSee('Guru Tampil')
+            ->assertSee('Lihat Pratinjau Ekspor');
+    }
+
+    public function test_pratinjau_semester_guru_memakai_ringkasan_bukan_kolom_harian(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $tahun = TahunAjaran::where('nama', '2026/2027 - Ganjil')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekap.guru.preview', ['periode' => 'semester', 'semester' => 'ganjil', 'tahun_ajaran_id' => $tahun->id]))
+            ->assertOk()
+            ->assertSee('Rekapitulasi Absensi Guru')
+            ->assertDontSee('data-harian', false);
+    }
+
     public function test_pratinjau_rekap_guru_memiliki_filter_dan_pilihan_ekspor(): void
     {
         $this->seed();

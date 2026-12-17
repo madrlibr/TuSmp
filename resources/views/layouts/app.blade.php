@@ -302,7 +302,7 @@
                                         </li>
                                         <li>
                                             <a
-                                                href="{{ route('admin.rekap.guru.preview') }}"
+                                                href="{{ route('admin.rekap.guru.index') }}"
                                                 @if (request()->routeIs('admin.rekap.guru.*')) aria-current="page" @endif
                                                 class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
                                             >

@@ -41,13 +41,14 @@
             </tr>
             <tr>
                 @foreach($hari as $tanggal)
-                    <th class="th-day">{{ $tanggal->format('d') }}</th>
+                    <th class="th-day" data-harian="{{ $tanggal->toDateString() }}">{{ $tanggal->format('d') }}</th>
                 @endforeach
                 <th class="th-day th-tot-h">H</th>
                 <th class="th-day th-tot-t">T</th>
                 <th class="th-day th-tot-s">S</th>
                 <th class="th-day th-tot-i">I</th>
                 <th class="th-day th-tot-a">A</th>
+                <th class="th-day">Jml</th>
             </tr>
         </thead>
         <tbody>
@@ -64,6 +65,7 @@
                     <td class="col-tot-s">{{ $row['counts']['S'] ?: '-' }}</td>
                     <td class="col-tot-i">{{ $row['counts']['I'] ?: '-' }}</td>
                     <td class="col-tot-a">{{ $row['counts']['A'] ?: '-' }}</td>
+                    <td>{{ $row['total'] }}</td>
                     <td>{{ $row['persen'] }}%</td>
                 </tr>
             @empty

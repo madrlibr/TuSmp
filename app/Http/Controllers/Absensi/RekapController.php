@@ -95,6 +95,20 @@ class RekapController extends Controller
     }
 
     /**
+     * Show teacher attendance data without printing.
+     */
+    public function indexGuru(Request $request): View
+    {
+        $filters = $this->filters($request);
+
+        return view('absensi.admin.rekap_guru', [
+            'laporan' => $this->rekapService->laporanGuru($filters),
+            'filters' => $filters,
+            'tahunAjarans' => TahunAjaran::query()->select(['id', 'nama'])->orderByDesc('tanggal_mulai')->get(),
+        ]);
+    }
+
+    /**
      * Preview the teacher attendance report.
      */
     public function previewGuru(Request $request): View
