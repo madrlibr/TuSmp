@@ -1,0 +1,96 @@
+# Task List — Sistem Absensi & Portal Siswa SMP (MVP)
+
+> Rencana lengkap: `tasks/plan.md` · Spec: `docs/rancangan-absensi-smp.md` v0.2 (disetujui 13 Des 2026)
+> Belum ada kode yang ditulis. Implementasi dimulai setelah rencana ini disetujui.
+
+## Phase 1 — Fondasi & Master
+
+- [x] **T1** Konfigurasi waktu (`Asia/Jakarta`, locale `id`), `config/absensi.php`, Gate `absensi.koreksi` & `absensi.manual_koordinat`
+- [x] **T2** Skema & model `tahun_ajaran` + `jadwal_harian`
+- [x] **T3** Skema & model `kalender_libur` + `jadwal_khusus`
+- [x] **T4** `pengaturan_absensi` + seeder master
+- [x] **T5** `JadwalResolver` + aturan konflik R4 + validasi pasca-resolusi
+
+## Checkpoint A — setelah T1–T5
+
+- [x] Seluruh test hijau (79 test); `migrate:fresh --seed` sukses pada DB sementara; nama kolom == kamus field §5
+- [ ] **Review manusia**
+
+- [x] **T6** CRUD `tahun_ajaran` (UI admin)
+- [x] **T7** CRUD `jadwal_harian` (UI admin, validasi T-07)
+- [x] **T8** CRUD `kalender_libur` + `jadwal_khusus` (UI admin, tanpa jurusan)
+- [x] **T9** `QrCodeParser` + `GeoLocationService`
+- [x] **T10** `AbsensiToleransiService` (T-01…T-08, 100% cabang)
+
+## Checkpoint B — setelah T6–T10
+
+- [x] Resolver + toleransi hijau (117 test); alur master bisa dipakai dan terverifikasi di browser
+- [ ] **Review manusia**
+
+## Phase 2 — Scan
+
+- [x] **T11** Skema & model `absensi` + `absensi_koreksi_logs`
+- [x] **T12** Endpoint scan siswa & guru (POST+CSRF, QR, GPS, T-01…T-05, P-01…P-04, L-01…L-06)
+- [x] **T12c** Kamera scanner QR (BarcodeDetector + ZXing, mirror preview, ganti kamera, auto-submit)
+- [x] **T13** Koordinat manual + `absensi_koordinat_manual_logs` (G-03…G-05)
+
+## Checkpoint C — setelah T11–T13 dan T12c
+
+- [x] Scan end-to-end di browser; pesan T-03 persis; override admin & GPS terverifikasi; kamera & koordinat manual terverifikasi
+- [ ] **Review manusia**
+
+## Phase 3 — Manual, Koreksi, Auto-alpa
+
+- [x] **T14** Absensi manual siswa & guru (M-01…M-06, alasan wajib, siswa 403)
+- [x] **T15** Koreksi tunggal + audit (Q-06/Q-07)
+- [x] **T16** Scheduler `absensi:auto-alpa` + schedule tiap menit (T-06…T-08)
+
+## Checkpoint D — setelah T14–T16
+
+- [x] Scan ditolak → manual → koreksi → audit; auto-alpa idempoten (162 test hijau)
+- [x] Test regresi: tidak ada izin keluar/auto-kabur/jurusan/migrasi ke `users`
+- [ ] **Review manusia**
+
+## Phase 4 — Portal, Rekap, Dashboard
+
+- [x] **T17** Portal siswa: absensi hari ini, jadwal (termasuk khusus), rekap, riwayat koreksi
+- [x] **T18** Rekap harian/bulanan + filter + statistik H/T/S/I/A
+- [x] **T19** Ekspor Excel (pakai `StudentSpreadsheetHelper`, kop + tanda tangan)
+- [x] **T20** Dashboard admin & guru pakai angka nyata
+- [x] **T21** Dashboard siswa pakai angka nyata
+
+## Checkpoint E — MVP selesai
+
+- [x] `php artisan test` hijau (174 test), `npm run build` hijau (T12c), pint pada semua file yang disentuh hijau. Catatan: `pint --test` seluruh repo masih gagal pada file lama yang tidak disentuh.
+- [x] Semua success criteria §8 MVP terpenuhi
+- [x] **Review akhir sebelum Fase 2** (disetujui)
+
+## Backlog Fase 2
+
+- [x] B1 Koreksi massal (179 test hijau)
+- [x] B2 Rekap semester/tahun ajaran (sudah ada di T18, dikunci dengan test)
+- [x] B3 Ekspor PDF (kop + tanda tangan)
+- [x] B4 Statistik grafik per rombel & sekolah
+- [x] B5 Notifikasi email orang tua (187 test hijau)
+- [x] B6 Impor absensi + `absensi_import_logs` (191 test hijau)
+- [ ] B7 Kecualikan siswa dari 2FA — **ditunda**: belum ada 2FA di proyek (koordinasi rekan tim)
+
+## Perbaikan Prioritas — UTAMA
+
+- [ ] **U1** Pengaturan Lokasi Sekolah: controller + request + halaman peta Leaflet CDN + rute + menu (admin only)
+- [ ] **U2** Scan: input koordinat tunggal dipakai GPS & manual, auto-detect mode manual, alasan wajib
+- [ ] **U3** Jadwal harian: 7 baris tetap, hapus rute tambah/hapus, UI edit-only, seeder 7 baris
+- [ ] **U4** Satukan Kalender Libur + Jadwal Harian + Pengaturan Lokasi dalam tab bersama
+
+## Perbaikan Prioritas — UI SEKUNDER
+
+- [ ] **S1** Scan: kartu pilihan jenis & mode
+- [ ] **S2** Manual: waktu otomatis, tabel real-time, multi-select, filter rombel/tingkat, statistik
+- [ ] **S3** Koreksi: filter tambahan
+- [ ] **S4** Koreksi massal: multi-select + pratinjau data absensi
+- [ ] **S5** Rekap: per siswa + pagination + ekspor per bulan
+- [ ] **S6** Template PDF formal sesuai referensi
+
+### Checkpoint F — setelah UTAMA
+
+- [ ] `php artisan test` hijau, `npm run build` hijau, pint pada file yang disentuh hijau

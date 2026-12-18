@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 
@@ -18,11 +20,15 @@ $app = Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
+    })
+    ->withSchedule(function (Schedule $schedule): void {
+        $schedule->command('absensi:auto-alpa')->everyMinute();
+        $schedule->command('absensi:notifikasi-orang-tua')->dailyAt('16:00');
     })->create();
 
 // Prevent PHP 8.6 deprecation noise during Laravel's HandleExceptions bootstrap before display_errors is turned off.
 $app->beforeBootstrapping(
-    \Illuminate\Foundation\Bootstrap\HandleExceptions::class,
+    HandleExceptions::class,
     function (Application $app) {
         if (! $app->environment('testing')) {
             ini_set('display_errors', 'Off');

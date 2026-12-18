@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Requests\Absensi;
+
+use App\Models\Absensi;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+class ManualAbsensiRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'jenis' => ['required', Rule::in(['siswa', 'guru'])],
+            'student_id' => [
+                'nullable',
+                'exists:students,id',
+                'prohibited_if:jenis,guru',
+                Rule::requiredIf(fn () => $this->input('jenis') === 'siswa' && ! $this->filled('student_ids')),
+            ],
+            'student_ids' => ['nullable', 'array', 'min:1', 'prohibited_if:jenis,guru'],
+            'student_ids.*' => ['integer', 'exists:students,id'],
+            'user_id' => ['nullable', 'required_if:jenis,guru', 'exists:users,id', 'prohibited_if:jenis,siswa'],
+            'mode' => ['required', Rule::in([Absensi::MODE_MASUK, Absensi::MODE_PULANG])],
+            'tanggal' => ['required', 'date'],
+            'waktu' => ['required', 'date'],
+            'status' => ['required', Rule::in([
+                Absensi::STATUS_HADIR,
+                Absensi::STATUS_TERLAMBAT,
+                Absensi::STATUS_SAKIT,
+                Absensi::STATUS_IZIN,
+                Absensi::STATUS_ALPA,
+            ])],
+            'alasan' => ['required', 'string', 'max:500'],
+            'keterangan' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /**
+     * Teachers do not have a late status.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($this->input('jenis') === 'guru'
+                    && $this->input('status') === Absensi::STATUS_TERLAMBAT) {
+                    $validator->errors()->add('status', 'Guru tidak mengenal status terlambat.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * Get custom validation messages in Indonesian.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'jenis.required' => 'Jenis absensi wajib dipilih.',
+            'student_id.required_if' => 'Siswa wajib dipilih.',
+            'student_id.exists' => 'Siswa tidak ditemukan.',
+            'user_id.required_if' => 'Guru wajib dipilih.',
+            'user_id.exists' => 'Guru tidak ditemukan.',
+            'mode.required' => 'Mode wajib dipilih.',
+            'tanggal.required' => 'Tanggal wajib diisi.',
+            'waktu.required' => 'Waktu wajib diisi.',
+            'alasan.required' => 'Alasan absensi manual wajib diisi.',
+        ];
+    }
+}

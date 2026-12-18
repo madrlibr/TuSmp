@@ -32,9 +32,14 @@ class SchoolProfileManagementTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.profile_sekolah.index'))
             ->assertOk()
-            ->assertSee('Profil Sekolah')
-            ->assertSee('Kepala Sekolah &amp; Sambutan', false)
-            ->assertSee('Unggah Foto Banner');
+            ->assertSee('Manajemen Profil')
+            ->assertDontSee('<h1 class="text-2xl font-semibold tracking-tight text-slate-900">Profil Sekolah</h1>', false)
+            ->assertSee('Profil, Sambutan &amp; Banner', false)
+            ->assertSee('Kontak &amp; Peta', false)
+            ->assertSee('Simpan Kontak')
+            ->assertSee('Profil, Sambutan &amp; Banner', false)
+            ->assertSee('Unggah Foto Banner')
+            ->assertSee('Daftar Banner');
 
         $this->actingAs($admin)
             ->put(route('admin.profile_sekolah.update'), [
@@ -43,7 +48,19 @@ class SchoolProfileManagementTest extends TestCase
                 'welcome_message' => "Assalamu'alaikum.\n\nSelamat datang di sekolah kami.",
                 'principal_photo' => UploadedFile::fake()->image('principal.jpg', 480, 600),
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index'));
+            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'sambutan']));
+
+        $this->actingAs($admin)
+            ->put(route('admin.profile_sekolah.kontak.update'), [
+                'address' => 'Jl. Raya Cipatat No. 10, Kec. Cipatat, Kab. Bandung Barat',
+                'phone' => '(022) 1234567',
+                'email' => 'info@smpn3cipatat.sch.id',
+                'whatsapp' => '0812-3456-7890',
+                'operational_hours' => 'Senin–Jumat, 07.00–15.00 WIB',
+                'map_embed_url' => '<iframe src="https://www.google.com/maps?q=SMPN+3+Cipatat&amp;output=embed"></iframe>',
+                'map_url' => 'https://www.google.com/maps/search/?api=1&query=SMPN+3+Cipatat',
+            ])
+            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'kontak']));
 
         $profile = SchoolProfile::current();
 
@@ -51,6 +68,13 @@ class SchoolProfileManagementTest extends TestCase
         $this->assertSame('Dra. Siti Aminah, M.Pd.', $profile->principal_name);
         $this->assertSame('Kepala Sekolah', $profile->principal_title);
         $this->assertStringContainsString('Selamat datang', $profile->welcome_message);
+        $this->assertSame('Jl. Raya Cipatat No. 10, Kec. Cipatat, Kab. Bandung Barat', $profile->address);
+        $this->assertSame('(022) 1234567', $profile->phone);
+        $this->assertSame('info@smpn3cipatat.sch.id', $profile->email);
+        $this->assertSame('0812-3456-7890', $profile->whatsapp);
+        $this->assertSame('Senin–Jumat, 07.00–15.00 WIB', $profile->operational_hours);
+        $this->assertSame('https://wa.me/6281234567890', $profile->whatsappUrl());
+        $this->assertStringContainsString('output=embed', $profile->mapsEmbedUrl());
         $this->assertNotNull($profile->principal_photo);
         Storage::disk('public')->assertExists($profile->principal_photo);
 
@@ -86,7 +110,13 @@ class SchoolProfileManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Dra. Siti Aminah, M.Pd.')
             ->assertSee('Kegiatan upacara bendera')
-            ->assertSee('Sambutan Kepala Sekolah');
+            ->assertSee('Sambutan Kepala Sekolah')
+            ->assertSee('Hubungi &amp; kunjungi kami', false)
+            ->assertSee('Jl. Raya Cipatat No. 10, Kec. Cipatat, Kab. Bandung Barat')
+            ->assertSee('info@smpn3cipatat.sch.id')
+            ->assertSee('Senin–Jumat, 07.00–15.00 WIB')
+            ->assertSee('https://wa.me/6281234567890', false)
+            ->assertSee('Peta lokasi SMPN 3 Cipatat');
 
         $this->actingAs($admin)
             ->delete(route('admin.profile_sekolah.banners.destroy', $banner))

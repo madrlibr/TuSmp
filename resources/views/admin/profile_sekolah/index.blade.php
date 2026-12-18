@@ -1,11 +1,11 @@
 <x-app-layout>
-    <x-slot name="breadcrumb">Profil Sekolah</x-slot>
+    <x-slot name="breadcrumb">Manajemen Profil</x-slot>
 
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Profil Sekolah</h1>
-                <p class="mt-1 text-sm text-slate-600">Kelola foto banner, foto kepala sekolah, dan sambutan yang tampil di halaman utama.</p>
+                <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Manajemen Profil</h1>
+                <p class="mt-1 text-sm text-slate-600">Kelola foto banner, foto kepala sekolah, sambutan, kontak, dan peta yang tampil di halaman utama.</p>
             </div>
             <a
                 href="{{ url('/') }}"
@@ -19,23 +19,37 @@
         </div>
     </x-slot>
 
-    <div class="grid gap-4 xl:grid-cols-12">
-        <div class="xl:col-span-7">
-            <form
-                method="POST"
-                action="{{ route('admin.profile_sekolah.update') }}"
-                enctype="multipart/form-data"
-                class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80"
+    <div class="space-y-4">
+            <div
+                id="modul-sambutan"
+                x-data="{ open: {{ (! request()->query('tab') || request()->query('tab') === 'sambutan' || request()->query('tab') === 'banner' || $errors->hasAny(['principal_name', 'principal_title', 'welcome_message', 'principal_photo', 'remove_principal_photo', 'images', 'images.*', 'alt_text', 'sort_order', 'is_active'])) ? 'true' : 'false' }} }"
+                class="scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80"
             >
-                @csrf
-                @method('PUT')
 
-                <div class="border-b border-slate-200 p-5">
-                    <h2 class="text-base font-semibold text-slate-900">Kepala Sekolah &amp; Sambutan</h2>
-                    <p class="mt-0.5 text-sm text-slate-600">Informasi ini tampil pada bagian sambutan di bawah banner.</p>
-                </div>
+                <button
+                    type="button"
+                    @click="open = !open"
+                    :aria-expanded="open.toString()"
+                    aria-controls="panel-sambutan"
+                    class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-slate-200 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                >
+                    <span class="min-w-0">
+                        <span class="block text-base font-semibold text-slate-900">Profil, Sambutan &amp; Banner</span>
+                        <span class="mt-0.5 block text-sm text-slate-600">Foto kepala sekolah, sambutan, dan banner yang tampil di halaman utama.</span>
+                    </span>
+                    <svg class="size-5 shrink-0 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
 
-                <div class="space-y-5 p-5">
+                <div id="panel-sambutan" x-show="open" x-cloak x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-1" class="space-y-5 p-5">
+                    <form
+                        method="POST"
+                        action="{{ route('admin.profile_sekolah.update') }}"
+                        enctype="multipart/form-data"
+                        class="space-y-5"
+                    >
+                        @csrf
+                        @method('PUT')
+
                     <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
                         <div class="shrink-0">
                             @if ($profile->principalPhotoUrl())
@@ -134,18 +148,16 @@
                             Simpan Profil
                         </button>
                     </div>
-                </div>
-            </form>
-        </div>
+                    </form>
 
-        <div class="space-y-4 xl:col-span-5">
-            <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
-                <div class="border-b border-slate-200 p-5">
-                    <h2 class="text-base font-semibold text-slate-900">Unggah Foto Banner</h2>
-                    <p class="mt-0.5 text-sm text-slate-600">Foto akan tampil bergantian di bagian atas halaman utama.</p>
-                </div>
+                    <div class="border-t border-slate-200 pt-5">
+                        <h3 class="text-sm font-semibold text-slate-900">Unggah Foto Banner</h3>
+                        <p class="mt-0.5 text-sm text-slate-600">Foto akan tampil bergantian di bagian atas halaman utama, satu modul dengan profil &amp; sambutan.</p>
+                    </div>
 
-                <form method="POST" action="{{ route('admin.profile_sekolah.banners.store') }}" enctype="multipart/form-data" class="space-y-4 p-5" x-data="{ files: [] }">
+                    <div class="grid gap-4 lg:grid-cols-2">
+                        <div>
+<form method="POST" action="{{ route('admin.profile_sekolah.banners.store') }}" enctype="multipart/form-data" class="space-y-4" x-data="{ files: [] }">
                     @csrf
 
                     <div>
@@ -178,31 +190,30 @@
                         <span>Unggah Banner</span>
                     </button>
                 </form>
-            </div>
-
-            <div class="rounded-xl bg-blue-50 p-5 ring-1 ring-blue-100">
+                        </div>
+                        <div class="rounded-xl bg-blue-50 p-5 ring-1 ring-blue-100">
                 <h2 class="text-sm font-semibold text-blue-900">Tips foto banner</h2>
                 <ul class="mt-2 space-y-1.5 text-sm leading-relaxed text-blue-800">
                     <li>Gunakan foto lanskap yang terang dan tidak blur.</li>
                     <li>Hindari teks kecil pada foto karena akan tertutup lapisan gelap.</li>
                     <li>Urutan banner bisa diubah kapan saja melalui daftar di bawah.</li>
                 </ul>
-            </div>
-        </div>
-    </div>
+                    </div>
+                    </div>
 
-    <div class="mt-4 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-5">
-            <div>
-                <h2 class="text-base font-semibold text-slate-900">Daftar Banner</h2>
-                <p class="mt-0.5 text-sm text-slate-600">Atur alt text, urutan tampil, dan status aktif setiap banner.</p>
-            </div>
-            <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                {{ $banners->count() }} banner
-            </span>
-        </div>
+                    <div class="border-t border-slate-200 pt-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-semibold text-slate-900">Daftar Banner</h3>
+                                <p class="mt-0.5 text-sm text-slate-600">Atur alt text, urutan tampil, dan status aktif setiap banner.</p>
+                            </div>
+                            <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                                {{ $banners->count() }} banner
+                            </span>
+                        </div>
+                    </div>
 
-        <div class="space-y-3 p-4 sm:p-5">
+                    <div class="space-y-3">
             @forelse ($banners as $banner)
                 <div class="grid gap-4 rounded-xl border border-slate-200 p-3 sm:grid-cols-[12rem_1fr]">
                     <div class="relative overflow-hidden rounded-lg bg-slate-100">
@@ -286,9 +297,156 @@
                     <h3 class="mt-3 text-sm font-semibold text-slate-900">Belum ada banner</h3>
                     <p class="mt-1 text-sm text-slate-500">Unggah foto banner pertama melalui formulir di atas.</p>
                 </div>
-            @endforelse
+            @endforelse                    </div>
+                </div>
+            </div>
+
+            <form
+                id="modul-kontak"
+                method="POST"
+                action="{{ route('admin.profile_sekolah.kontak.update') }}"
+                x-data="{ open: {{ (request()->query('tab') === 'kontak' || $errors->hasAny(['address', 'phone', 'email', 'whatsapp', 'operational_hours', 'map_embed_url', 'map_url'])) ? 'true' : 'false' }} }"
+                class="scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80"
+            >
+                @csrf
+                @method('PUT')
+
+                <button
+                    type="button"
+                    @click="open = !open"
+                    :aria-expanded="open.toString()"
+                    aria-controls="panel-kontak"
+                    class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-slate-200 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                >
+                    <span class="min-w-0">
+                        <span class="block text-base font-semibold text-slate-900">Kontak &amp; Peta</span>
+                        <span class="mt-0.5 block text-sm text-slate-600">Alamat, telepon, email, WhatsApp, jam layanan, dan peta Google Maps.</span>
+                    </span>
+                    <svg class="size-5 shrink-0 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+
+                <div id="panel-kontak" x-show="open" x-cloak x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-1" class="space-y-5 p-5">
+                    <div>
+                        <label for="school-address" class="mb-1.5 block text-sm font-medium text-slate-800">Alamat Sekolah</label>
+                        <textarea
+                            id="school-address"
+                            name="address"
+                            rows="3"
+                            placeholder="Contoh: Jl. Raya Cipatat, Kec. Cipatat, Kab. Bandung Barat"
+                            class="block w-full rounded-lg border-0 bg-slate-50 px-3 py-2.5 text-sm leading-relaxed text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
+                        >{{ old('address', $profile->address) }}</textarea>
+                        <p class="mt-1.5 text-xs text-slate-500">Dipakai juga untuk membuat peta otomatis bila kode embed kosong.</p>
+                        @error('address')
+                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="school-phone" class="mb-1.5 block text-sm font-medium text-slate-800">Nomor Telepon</label>
+                            <input
+                                id="school-phone"
+                                name="phone"
+                                type="tel"
+                                value="{{ old('phone', $profile->phone) }}"
+                                placeholder="Contoh: (022) 1234567"
+                                class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
+                            />
+                            @error('phone')
+                                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="school-whatsapp" class="mb-1.5 block text-sm font-medium text-slate-800">WhatsApp</label>
+                            <input
+                                id="school-whatsapp"
+                                name="whatsapp"
+                                type="tel"
+                                value="{{ old('whatsapp', $profile->whatsapp) }}"
+                                placeholder="Contoh: 0812-3456-7890"
+                                class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
+                            />
+                            <p class="mt-1.5 text-xs text-slate-500">Ditampilkan sebagai tombol WhatsApp (wa.me).</p>
+                            @error('whatsapp')
+                                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="school-email" class="mb-1.5 block text-sm font-medium text-slate-800">Email Sekolah</label>
+                            <input
+                                id="school-email"
+                                name="email"
+                                type="email"
+                                value="{{ old('email', $profile->email) }}"
+                                placeholder="Contoh: info@smpn3cipatat.sch.id"
+                                class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
+                            />
+                            @error('email')
+                                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="school-operational-hours" class="mb-1.5 block text-sm font-medium text-slate-800">Jam Layanan</label>
+                            <input
+                                id="school-operational-hours"
+                                name="operational_hours"
+                                type="text"
+                                value="{{ old('operational_hours', $profile->operational_hours) }}"
+                                placeholder="Contoh: Senin–Jumat, 07.00–15.00 WIB"
+                                class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
+                            />
+                            @error('operational_hours')
+                                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="school-map-embed" class="mb-1.5 block text-sm font-medium text-slate-800">Kode Embed Peta (Google Maps)</label>
+                        <textarea
+                            id="school-map-embed"
+                            name="map_embed_url"
+                            rows="3"
+                            placeholder="Tempel URL embed atau kode &lt;iframe ...&gt; dari Google Maps"
+                            class="block w-full rounded-lg border-0 bg-slate-50 px-3 py-2.5 font-mono text-xs leading-relaxed text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
+                        >{{ old('map_embed_url', $profile->map_embed_url) }}</textarea>
+                        <p class="mt-1.5 text-xs text-slate-500">Buka Google Maps → Bagikan → Sematkan peta → salin kode iframe atau URL-nya. Kosongkan untuk membuat peta otomatis dari alamat di atas.</p>
+                        @error('map_embed_url')
+                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="school-map-url" class="mb-1.5 block text-sm font-medium text-slate-800">Tautan Buka di Google Maps</label>
+                        <input
+                            id="school-map-url"
+                            name="map_url"
+                            type="text"
+                            value="{{ old('map_url', $profile->map_url) }}"
+                            placeholder="Kosongkan untuk dibuat otomatis dari alamat"
+                            class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
+                        />
+                        <p class="mt-1.5 text-xs text-slate-500">Dipakai untuk tombol “Buka di Google Maps” / “Lihat rute”.</p>
+                        @error('map_url')
+                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+
+                    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+                        <button
+                            type="submit"
+                            class="inline-flex h-9 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                        >
+                            Simpan Kontak
+                        </button>
+                    </div>
+                </div>
+            </form>
         </div>
-    </div>
 
     <script>
         document.querySelectorAll('.delete-banner-form').forEach(function (form) {
