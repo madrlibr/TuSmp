@@ -301,6 +301,57 @@
                 </div>
             </div>
 
+            {{-- Hero / Tagline --}}
+            <form id="modul-hero" method="POST" action="{{ route('admin.profile_sekolah.hero.update') }}" x-data="{ open: {{ (request()->query('tab') === 'hero' || $errors->has('tagline')) ? 'true' : 'false' }} }" class="scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                @csrf
+                @method('PUT')
+                <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="panel-hero" class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-slate-200 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <span class="min-w-0"><span class="block text-base font-semibold text-slate-900">Hero &amp; Tagline</span><span class="mt-0.5 block text-sm text-slate-600">Tagline yang tampil di bawah nama sekolah pada banner halaman utama.</span></span>
+                    <svg class="size-5 shrink-0 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <div id="panel-hero" x-show="open" x-cloak class="space-y-4 p-5">
+                    <div>
+                        <label for="school-tagline" class="mb-1.5 block text-sm font-medium text-slate-800">Tagline Hero <span class="font-normal text-slate-500">(opsional)</span></label>
+                        <input id="school-tagline" name="tagline" type="text" value="{{ old('tagline', $profile->tagline) }}" placeholder="Contoh: Belajar, Berkarakter, Berprestasi" class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+                        <p class="mt-1.5 text-xs text-slate-500">Kosongkan untuk memakai tagline bawaan: “Sekolah menengah pertama di Kecamatan Cipatat, Kabupaten Bandung Barat.”</p>
+                        @error('tagline')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+                        <button type="submit" class="inline-flex h-9 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Simpan Tagline</button>
+                    </div>
+                </div>
+            </form>
+
+            {{-- Statistik / Data Sekolah --}}
+            <form id="modul-statistik" method="POST" action="{{ route('admin.profile_sekolah.statistik.update') }}" x-data="{ open: {{ (request()->query('tab') === 'statistik' || $errors->has('achievement_count')) ? 'true' : 'false' }} }" class="scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                @csrf
+                @method('PUT')
+                <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="panel-statistik" class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-slate-200 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <span class="min-w-0"><span class="block text-base font-semibold text-slate-900">Statistik / Data Sekolah</span><span class="mt-0.5 block text-sm text-slate-600">Angka yang tampil pada strip statistik halaman utama.</span></span>
+                    <svg class="size-5 shrink-0 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <div id="panel-statistik" x-show="open" x-cloak class="space-y-4 p-5">
+                    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        @foreach ([['Siswa', $stats['siswa']], ['Rombel / Kelas', $stats['rombel']], ['Tingkat', $stats['tingkat']], ['Prestasi Tampil', $stats['prestasi_tampil']]] as [$label, $value])
+                            <div class="rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
+                                <p class="text-xl font-semibold tabular-nums text-slate-900">{{ number_format((int) $value) }}</p>
+                                <p class="mt-0.5 text-xs font-medium text-slate-500">{{ $label }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="text-xs text-slate-500">Jumlah siswa, rombel, dan tingkat dihitung otomatis dari data sekolah. Saat ini tercatat {{ number_format((int) $stats['prestasi_tercatat']) }} siswa berprestasi.</p>
+                    <div>
+                        <label for="school-achievement-count" class="mb-1.5 block text-sm font-medium text-slate-800">Jumlah Prestasi yang Ditampilkan <span class="font-normal text-slate-500">(opsional)</span></label>
+                        <input id="school-achievement-count" name="achievement_count" type="number" min="0" value="{{ old('achievement_count', $profile->achievement_count) }}" placeholder="Otomatis dari data siswa bila kosong" class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+                        <p class="mt-1.5 text-xs text-slate-500">Isi manual bila ingin menampilkan total prestasi sekolah. Kosongkan untuk memakai hitungan otomatis.</p>
+                        @error('achievement_count')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+                        <button type="submit" class="inline-flex h-9 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Simpan Statistik</button>
+                    </div>
+                </div>
+            </form>
+
             <form
                 id="modul-kontak"
                 method="POST"
@@ -443,6 +494,161 @@
                         >
                             Simpan Kontak
                         </button>
+                    </div>
+                </div>
+            </form>
+
+            {{-- Berita & Pengumuman --}}
+            <div id="modul-berita" x-data="{ open: {{ (request()->query('tab') === 'berita' || $errors->hasAny(['judul', 'kategori', 'ringkasan', 'isi', 'tanggal_terbit', 'image'])) ? 'true' : 'false' }} }" class="scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="panel-berita" class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-slate-200 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <span class="min-w-0"><span class="block text-base font-semibold text-slate-900">Berita &amp; Pengumuman</span><span class="mt-0.5 block text-sm text-slate-600">Artikel terbaru yang tampil di halaman utama (maks. 4 item terakhir).</span></span>
+                    <svg class="size-5 shrink-0 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <div id="panel-berita" x-show="open" x-cloak class="space-y-5 p-5">
+                    @php $input = 'block w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800'; @endphp
+                    <form method="POST" action="{{ route('admin.profile_sekolah.berita.store') }}" enctype="multipart/form-data" class="space-y-4 rounded-xl border border-slate-200 p-4">
+                        @csrf
+                        <h3 class="text-sm font-semibold text-slate-900">Tambah Berita / Pengumuman</h3>
+                        <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="berita-judul-baru">Judul</label><input id="berita-judul-baru" name="judul" required value="{{ old('judul') }}" class="{{ $input }} h-10" placeholder="Judul berita atau pengumuman"></div>
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="berita-kategori-baru">Kategori</label><select id="berita-kategori-baru" name="kategori" class="{{ $input }} h-10">@foreach (\App\Models\Berita::KATEGORI_OPTIONS as $v => $l)<option value="{{ $v }}" @selected(old('kategori', 'berita') === $v)>{{ $l }}</option>@endforeach</select></div>
+                            <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="berita-tanggal-baru">Tanggal Terbit</label><input id="berita-tanggal-baru" name="tanggal_terbit" type="date" required value="{{ old('tanggal_terbit', now()->toDateString()) }}" class="{{ $input }} h-10"></div>
+                            <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="berita-gambar-baru">Foto (opsional)</label><input id="berita-gambar-baru" name="image" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 file:mr-3 file:border-0 file:bg-blue-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white"></div>
+                        </div>
+                        <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="berita-ringkasan-baru">Ringkasan</label><textarea id="berita-ringkasan-baru" name="ringkasan" rows="3" class="{{ $input }} py-2.5" placeholder="Ditampilkan sebagai kutipan di halaman utama">{{ old('ringkasan') }}</textarea></div>
+                        <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="berita-isi-baru">Isi Lengkap (opsional)</label><textarea id="berita-isi-baru" name="isi" rows="4" class="{{ $input }} py-2.5">{{ old('isi') }}</textarea></div>
+                        <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="is_active" value="1" checked class="rounded border-slate-300 text-blue-800 focus:ring-blue-800"><span>Tampilkan di halaman utama</span></label>
+                        <div class="flex justify-end"><button type="submit" class="inline-flex h-9 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white hover:bg-blue-900">Tambah Berita</button></div>
+                        @error('judul')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    </form>
+
+                    @forelse ($beritas as $berita)
+                        <form method="POST" action="{{ route('admin.profile_sekolah.berita.update', $berita) }}" enctype="multipart/form-data" class="space-y-3 rounded-xl border border-slate-200 p-4">
+                            @csrf @method('PUT')
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <h3 class="text-sm font-semibold text-slate-900">{{ $berita->judul }}</h3>
+                                <span class="text-xs text-slate-500">{{ $berita->tanggal_terbit->translatedFormat('d F Y') }} · {{ $berita->kategoriLabel() }}</span>
+                            </div>
+                            <input name="judul" required value="{{ $berita->judul }}" class="{{ $input }} h-10" aria-label="Judul">
+                            <div class="grid gap-3 sm:grid-cols-3">
+                                <select name="kategori" class="{{ $input }} h-10" aria-label="Kategori">@foreach (\App\Models\Berita::KATEGORI_OPTIONS as $v => $l)<option value="{{ $v }}" @selected($berita->kategori === $v)>{{ $l }}</option>@endforeach</select>
+                                <input name="tanggal_terbit" type="date" required value="{{ $berita->tanggal_terbit->toDateString() }}" class="{{ $input }} h-10" aria-label="Tanggal terbit">
+                                <input name="image" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 file:mr-3 file:border-0 file:bg-blue-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white" aria-label="Ganti foto">
+                            </div>
+                            <textarea name="ringkasan" rows="2" class="{{ $input }} py-2.5" aria-label="Ringkasan">{{ $berita->ringkasan }}</textarea>
+                            @if ($berita->image_path)<label class="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600"><input type="checkbox" name="remove_image" value="1" class="rounded border-slate-300 text-blue-800 focus:ring-blue-800">Hapus foto saat ini</label>@endif
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="is_active" value="1" @checked($berita->is_active) class="rounded border-slate-300 text-blue-800 focus:ring-blue-800"><span>Tampilkan</span></label>
+                                <button type="submit" class="inline-flex h-8 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800">Simpan</button>
+                            </div>
+                        </form>
+                        <form method="POST" action="{{ route('admin.profile_sekolah.berita.destroy', $berita) }}" onsubmit="return confirm('Hapus berita ini?');">@csrf @method('DELETE')<button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-red-600 hover:text-red-700">Hapus berita</button></form>
+                    @empty
+                        <p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">Belum ada berita. Tambahkan melalui formulir di atas.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            {{-- Agenda / Kalender Akademik (dikelola di Jadwal & Agenda) --}}
+            <div id="modul-agenda" x-data="{ open: {{ request()->query('tab') === 'agenda' ? 'true' : 'false' }} }" class="scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="panel-agenda" class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-slate-200 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <span class="min-w-0"><span class="block text-base font-semibold text-slate-900">Agenda / Kalender Akademik</span><span class="mt-0.5 block text-sm text-slate-600">Agenda mendatang untuk seluruh sekolah yang tampil di halaman utama.</span></span>
+                    <svg class="size-5 shrink-0 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <div id="panel-agenda" x-show="open" x-cloak class="space-y-4 p-5">
+                    <p class="text-xs text-slate-500">Agenda dikelola melalui menu <span class="font-medium text-slate-700">Jadwal &amp; Agenda → Kalender Libur</span>. Entri bertipe acara/libur dengan cakupan “seluruh sekolah” akan tampil di sini dan di halaman utama.</p>
+                    @forelse ($agendas as $agenda)
+                        <div class="flex items-center gap-4 rounded-xl border border-slate-200 px-4 py-3">
+                            <div class="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg bg-blue-800 text-white" aria-hidden="true">
+                                <span class="text-base font-semibold leading-none tabular-nums">{{ $agenda->tanggal_mulai->format('d') }}</span>
+                                <span class="mt-0.5 text-[9px] font-semibold uppercase tracking-widest text-blue-200">{{ $agenda->tanggal_mulai->translatedFormat('M Y') }}</span>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-medium text-slate-900">{{ $agenda->keterangan ?: ($agenda->tipe === 'acara' ? 'Acara Sekolah' : 'Hari Libur') }}</p>
+                                <p class="text-xs text-slate-500">{{ $agenda->tanggal_mulai->translatedFormat('l, d F Y') }}@if ($agenda->tanggal_selesai->ne($agenda->tanggal_mulai)) — {{ $agenda->tanggal_selesai->translatedFormat('d F Y') }}@endif</p>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">Belum ada agenda mendatang untuk seluruh sekolah.</p>
+                    @endforelse
+                    <div class="flex justify-end border-t border-slate-200 pt-4">
+                        <a href="{{ route('admin.kalender-libur.index') }}" class="inline-flex h-9 items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Kelola Kalender Libur</a>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Galeri --}}
+            <div id="modul-galeri" x-data="{ open: {{ (request()->query('tab') === 'galeri' || $errors->hasAny(['judul_galeri', 'jenis', 'video_url'])) ? 'true' : 'false' }} }" class="scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="panel-galeri" class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-slate-200 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <span class="min-w-0"><span class="block text-base font-semibold text-slate-900">Galeri Foto &amp; Video</span><span class="mt-0.5 block text-sm text-slate-600">Foto kegiatan (unggah) atau video YouTube yang tampil di halaman utama.</span></span>
+                    <svg class="size-5 shrink-0 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <div id="panel-galeri" x-show="open" x-cloak class="space-y-5 p-5">
+                    <form method="POST" action="{{ route('admin.profile_sekolah.galeri.store') }}" enctype="multipart/form-data" class="space-y-4 rounded-xl border border-slate-200 p-4">
+                        @csrf
+                        <h3 class="text-sm font-semibold text-slate-900">Tambah Galeri</h3>
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="galeri-judul-baru">Judul</label><input id="galeri-judul-baru" name="judul" value="{{ old('judul') }}" class="{{ $input }} h-10" placeholder="Contoh: Upacara Bendera"></div>
+                            <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="galeri-jenis-baru">Jenis</label><select id="galeri-jenis-baru" name="jenis" class="{{ $input }} h-10"><option value="foto">Foto</option><option value="video">Video (YouTube)</option></select></div>
+                            <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="galeri-gambar-baru">Foto / Thumbnail</label><input id="galeri-gambar-baru" name="image" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 file:mr-3 file:border-0 file:bg-blue-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white"></div>
+                        </div>
+                        <div><label class="mb-1.5 block text-sm font-medium text-slate-800" for="galeri-video-baru">Tautan YouTube (untuk video)</label><input id="galeri-video-baru" name="video_url" type="url" value="{{ old('video_url') }}" class="{{ $input }} h-10" placeholder="https://www.youtube.com/watch?v=..."></div>
+                        <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="is_active" value="1" checked class="rounded border-slate-300 text-blue-800 focus:ring-blue-800"><span>Tampilkan di halaman utama</span></label>
+                        <div class="flex justify-end"><button type="submit" class="inline-flex h-9 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white hover:bg-blue-900">Tambah Galeri</button></div>
+                        @error('video_url')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    </form>
+
+                    @forelse ($galeris as $galeri)
+                        <form method="POST" action="{{ route('admin.profile_sekolah.galeri.update', $galeri) }}" enctype="multipart/form-data" class="space-y-3 rounded-xl border border-slate-200 p-4">
+                            @csrf @method('PUT')
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <h3 class="text-sm font-semibold text-slate-900">{{ $galeri->judul ?: ($galeri->isVideo() ? 'Video' : 'Foto') }} <span class="font-normal text-slate-500">· {{ ucfirst($galeri->jenis) }}</span></h3>
+                                @if ($galeri->imageUrl())<img src="{{ $galeri->imageUrl() }}" alt="" class="h-14 w-20 rounded-lg object-cover ring-1 ring-slate-200">@endif
+                            </div>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <input name="judul" value="{{ $galeri->judul }}" class="{{ $input }} h-10" aria-label="Judul" placeholder="Judul">
+                                <select name="jenis" class="{{ $input }} h-10" aria-label="Jenis"><option value="foto" @selected($galeri->jenis === 'foto')>Foto</option><option value="video" @selected($galeri->jenis === 'video')>Video (YouTube)</option></select>
+                            </div>
+                            <input name="video_url" type="url" value="{{ $galeri->video_url }}" class="{{ $input }} h-10" aria-label="Tautan YouTube" placeholder="Tautan YouTube">
+                            <input name="image" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 file:mr-3 file:border-0 file:bg-blue-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white" aria-label="Ganti foto">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="is_active" value="1" @checked($galeri->is_active) class="rounded border-slate-300 text-blue-800 focus:ring-blue-800"><span>Tampilkan</span></label>
+                                <button type="submit" class="inline-flex h-8 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800">Simpan</button>
+                            </div>
+                        </form>
+                        <form method="POST" action="{{ route('admin.profile_sekolah.galeri.destroy', $galeri) }}" onsubmit="return confirm('Hapus item galeri ini?');">@csrf @method('DELETE')<button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-red-600 hover:text-red-700">Hapus galeri</button></form>
+                    @empty
+                        <p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">Belum ada galeri. Tambahkan melalui formulir di atas.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            {{-- CTA & Media Sosial --}}
+            <form id="modul-cta" method="POST" action="{{ route('admin.profile_sekolah.cta.update') }}" x-data="{ open: {{ (request()->query('tab') === 'cta' || $errors->hasAny(['ppdb_url', 'elearning_url', 'instagram_url', 'facebook_url', 'youtube_url'])) ? 'true' : 'false' }} }" class="scroll-mt-24 overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                @csrf
+                @method('PUT')
+                <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="panel-cta" class="flex w-full cursor-pointer items-center justify-between gap-3 border-b border-slate-200 p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <span class="min-w-0"><span class="block text-base font-semibold text-slate-900">CTA &amp; Media Sosial</span><span class="mt-0.5 block text-sm text-slate-600">Tombol PPDB / e-learning dan ikon media sosial di halaman utama &amp; footer.</span></span>
+                    <svg class="size-5 shrink-0 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <div id="panel-cta" x-show="open" x-cloak class="space-y-4 p-5">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        @foreach ([
+                            ['ppdb_url', 'Tautan PPDB', 'https://ppdb... (kosongkan = tombol ke kontak)', $profile->ppdb_url],
+                            ['elearning_url', 'Tautan E-Learning / Portal Siswa', 'https://elearning... (kosongkan = halaman masuk)', $profile->elearning_url],
+                            ['instagram_url', 'Instagram', 'https://instagram.com/namasekolah', $profile->instagram_url],
+                            ['facebook_url', 'Facebook', 'https://facebook.com/namasekolah', $profile->facebook_url],
+                            ['youtube_url', 'YouTube', 'https://youtube.com/@namasekolah', $profile->youtube_url],
+                        ] as [$name, $label, $placeholder, $value])
+                            <div>
+                                <label for="cta-{{ $name }}" class="mb-1.5 block text-sm font-medium text-slate-800">{{ $label }} <span class="font-normal text-slate-500">(opsional)</span></label>
+                                <input id="cta-{{ $name }}" name="{{ $name }}" type="url" value="{{ old($name, $value) }}" placeholder="{{ $placeholder }}" class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+                                @error($name)<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+                        <button type="submit" class="inline-flex h-9 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Simpan CTA &amp; Media Sosial</button>
                     </div>
                 </div>
             </form>

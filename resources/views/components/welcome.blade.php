@@ -1,6 +1,10 @@
 @props([
     'banners' => collect(),
     'profile' => null,
+    'beritas' => collect(),
+    'agendas' => collect(),
+    'galeris' => collect(),
+    'stats' => [],
 ])
 
 @php
@@ -16,6 +20,18 @@
     $operationalHours = $profile?->operational_hours;
     $mapEmbedUrl = $profile?->mapsEmbedUrl() ?: 'https://www.google.com/maps?q='.urlencode($contactAddress).'&output=embed';
     $mapsUrl = $profile?->mapsUrl() ?: 'https://www.google.com/maps/search/?api=1&query='.urlencode($contactAddress);
+    $tagline = $profile?->tagline ?: 'Sekolah menengah pertama di Kecamatan Cipatat, Kabupaten Bandung Barat.';
+    $instagramUrl = $profile?->instagram_url;
+    $facebookUrl = $profile?->facebook_url;
+    $youtubeUrl = $profile?->youtube_url;
+    $ppdbUrl = $profile?->ppdb_url ?: '#kontak';
+    $elearningUrl = $profile?->elearning_url ?: route('login');
+    $statsList = [
+        ['value' => $stats['siswa'] ?? 0, 'label' => 'Siswa'],
+        ['value' => $stats['rombel'] ?? 0, 'label' => 'Rombel / Kelas'],
+        ['value' => $stats['tingkat'] ?? 0, 'label' => 'Tingkat'],
+        ['value' => $stats['prestasi'] ?? 0, 'label' => 'Prestasi Tercatat'],
+    ];
 @endphp
 
 <!DOCTYPE html>
@@ -92,23 +108,23 @@
                                         </span>
                                     </a>
 
-                                    <a href="#nilai" @click="open = null" class="group flex gap-3 rounded-lg p-3 transition-colors duration-150 hover:bg-sea-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">
+                                    <a href="#statistik" @click="open = null" class="group flex gap-3 rounded-lg p-3 transition-colors duration-150 hover:bg-sea-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">
                                         <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sea-50 text-sea-800">
                                             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" /></svg>
                                         </span>
                                         <span class="min-w-0">
-                                            <span class="block text-sm font-medium text-sea-950">Arah belajar</span>
-                                            <span class="mt-0.5 block text-[13px] leading-snug text-sea-600">Akademik, karakter, dan kebersamaan.</span>
+                                            <span class="block text-sm font-medium text-sea-950">Data sekolah</span>
+                                            <span class="mt-0.5 block text-[13px] leading-snug text-sea-600">Jumlah siswa, rombel, dan prestasi.</span>
                                         </span>
                                     </a>
 
-                                    <a href="#jenjang" @click="open = null" class="group flex gap-3 rounded-lg p-3 transition-colors duration-150 hover:bg-sea-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">
+                                    <a href="#agenda" @click="open = null" class="group flex gap-3 rounded-lg p-3 transition-colors duration-150 hover:bg-sea-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">
                                         <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sea-50 text-sea-800">
                                             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m6 10.5 6 2.75 6-2.75" /><path d="M6 15.5l6 2.75 6-2.75" /></svg>
                                         </span>
                                         <span class="min-w-0">
-                                            <span class="block text-sm font-medium text-sea-950">Jenjang</span>
-                                            <span class="mt-0.5 block text-[13px] leading-snug text-sea-600">Kelas VII sampai kelas IX.</span>
+                                            <span class="block text-sm font-medium text-sea-950">Agenda akademik</span>
+                                            <span class="mt-0.5 block text-[13px] leading-snug text-sea-600">Jadwal kegiatan dan tanggal penting.</span>
                                         </span>
                                     </a>
 
@@ -131,8 +147,9 @@
                         </div>
                     </div>
 
-                    <a href="#nilai" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Akademik</a>
-                    <a href="#jenjang" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kesiswaan</a>
+                    <a href="#berita" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Berita</a>
+                    <a href="#agenda" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Agenda</a>
+                    <a href="#galeri" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Galeri</a>
                     <a href="#kontak" class="rounded-md px-3 py-2 text-sm font-medium text-sea-700 transition-colors duration-150 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kontak</a>
                 </div>
 
@@ -159,9 +176,10 @@
 
             <div id="menu-mobile" x-show="mobile" x-cloak class="border-t border-sea-100 bg-white lg:hidden">
                 <div class="mx-auto max-w-[90rem] space-y-1 px-4 py-4 sm:px-6">
-                    <a href="#profil" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Profil</a>
-                    <a href="#nilai" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Akademik</a>
-                    <a href="#jenjang" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kesiswaan</a>
+                    <a href="#sambutan" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Profil</a>
+                    <a href="#berita" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Berita</a>
+                    <a href="#agenda" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Agenda</a>
+                    <a href="#galeri" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Galeri</a>
                     <a href="#kontak" @click="mobile = false" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-sea-700 hover:bg-sea-50 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kontak</a>
 
                     <div class="mt-3 border-t border-sea-100 pt-3">
@@ -278,7 +296,7 @@
                                 SMPN 3 Cipatat
                             </h1>
                             <p class="mt-5 max-w-xl text-pretty text-base leading-relaxed text-sea-100 sm:text-lg">
-                                Sekolah menengah pertama di Kecamatan Cipatat, Kabupaten Bandung Barat.
+                                {{ $tagline }}
                             </p>
                             <div class="mt-8 flex flex-wrap items-center gap-3">
                                 <a
@@ -286,6 +304,13 @@
                                     class="inline-flex h-12 items-center justify-center rounded-lg bg-sun-400 px-5 text-sm font-semibold text-sea-950 shadow-lg shadow-sea-950/20 transition-colors duration-150 hover:bg-sun-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                 >
                                     Kenali sekolah
+                                </a>
+                                <a
+                                    href="{{ $ppdbUrl }}"
+                                    @if (str_starts_with((string) $ppdbUrl, 'http')) target="_blank" rel="noopener" @endif
+                                    class="inline-flex h-12 items-center justify-center rounded-lg bg-white/10 px-5 text-sm font-semibold text-white ring-1 ring-inset ring-white/30 backdrop-blur-sm transition-colors duration-150 hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                >
+                                    Info PPDB
                                 </a>
                             </div>
                         </div>
@@ -348,6 +373,18 @@
                 </div>
             </section>
 
+            <section id="statistik" class="scroll-mt-24 bg-sea-950 text-white" aria-labelledby="statistik-heading">
+                <h2 id="statistik-heading" class="sr-only">Data sekolah singkat</h2>
+                <div class="mx-auto grid max-w-[90rem] grid-cols-2 divide-white/10 px-4 sm:px-6 lg:grid-cols-4 lg:divide-x lg:px-8">
+                    @foreach ($statsList as $stat)
+                        <div class="px-2 py-8 text-center sm:py-10">
+                            <p class="text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">{{ number_format((int) $stat['value']) }}</p>
+                            <p class="mt-1 text-xs font-medium uppercase tracking-[0.18em] text-sea-200">{{ $stat['label'] }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+
             <section id="sambutan" class="scroll-mt-24 border-b border-sea-100 bg-white">
                 <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
                     <div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-16">
@@ -399,6 +436,131 @@
                                 <span class="font-semibold text-sea-950">{{ $principalName }}</span>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="berita" class="scroll-mt-24 border-b border-sea-100 bg-white" aria-labelledby="berita-heading">
+                <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+                    <div class="max-w-2xl">
+                        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-sea-600">Berita &amp; Pengumuman</p>
+                        <h2 id="berita-heading" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-sea-950 sm:text-4xl">Info terbaru sekolah</h2>
+                    </div>
+
+                    @forelse ($beritas as $berita)
+                        <article class="mt-10 grid gap-6 rounded-2xl border border-sea-100 bg-white p-5 ring-1 ring-sea-100/60 sm:grid-cols-[16rem_1fr] sm:p-6">
+                            <div class="aspect-[16/10] overflow-hidden rounded-xl bg-sea-100 sm:aspect-auto sm:h-full sm:min-h-40">
+                                @if ($berita->imageUrl())
+                                    <img src="{{ $berita->imageUrl() }}" alt="{{ $berita->judul }}" class="size-full object-cover" loading="lazy" decoding="async">
+                                @else
+                                    <div class="flex size-full items-center justify-center bg-gradient-to-br from-sea-100 to-sea-200 px-4 text-center text-xs font-semibold uppercase tracking-[0.18em] text-sea-700">{{ $berita->kategoriLabel() }}</div>
+                                @endif
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 text-xs">
+                                    <span class="inline-flex rounded-full bg-sun-400/20 px-2.5 py-1 font-semibold text-sea-900 ring-1 ring-inset ring-sun-400/40">{{ $berita->kategoriLabel() }}</span>
+                                    <time datetime="{{ $berita->tanggal_terbit->toDateString() }}" class="font-medium text-sea-600">{{ $berita->tanggal_terbit->translatedFormat('d F Y') }}</time>
+                                </div>
+                                <h3 class="mt-3 text-balance text-xl font-semibold tracking-tight text-sea-950">{{ $berita->judul }}</h3>
+                                <p class="mt-2 text-pretty text-sm leading-relaxed text-sea-700">{{ $berita->ringkasan ?: \Illuminate\Support\Str::limit(strip_tags((string) $berita->isi), 180) }}</p>
+                            </div>
+                        </article>
+                    @empty
+                        <p class="mt-10 rounded-2xl border border-dashed border-sea-200 bg-sea-50/60 px-6 py-10 text-center text-sm text-sea-700">Belum ada berita atau pengumuman terbaru. Silakan kembali lagi nanti.</p>
+                    @endforelse
+                </div>
+            </section>
+
+            <section id="agenda" class="scroll-mt-24 border-b border-sea-100 bg-sea-50/60" aria-labelledby="agenda-heading">
+                <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+                    <div class="max-w-2xl">
+                        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-sea-600">Agenda / Kalender Akademik</p>
+                        <h2 id="agenda-heading" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-sea-950 sm:text-4xl">Kegiatan &amp; tanggal penting</h2>
+                        <p class="mt-4 text-pretty text-base leading-relaxed text-sea-700">Jadwal kegiatan sekolah untuk seluruh warga sekolah.</p>
+                    </div>
+
+                    <ul class="mt-10 divide-y divide-sea-100 rounded-2xl border border-sea-100 bg-white ring-1 ring-sea-100/60">
+                        @forelse ($agendas as $agenda)
+                            <li class="flex items-center gap-5 px-5 py-5 sm:px-6">
+                                <div class="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-sea-950 text-white" aria-hidden="true">
+                                    <span class="text-xl font-semibold leading-none tabular-nums">{{ $agenda->tanggal_mulai->format('d') }}</span>
+                                    <span class="mt-1 text-[10px] font-semibold uppercase tracking-widest text-sun-300">{{ $agenda->tanggal_mulai->translatedFormat('M Y') }}</span>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="font-medium text-sea-950">{{ $agenda->keterangan ?: ($agenda->tipe === 'acara' ? 'Acara Sekolah' : 'Hari Libur') }}</p>
+                                    <p class="mt-1 text-sm text-sea-600">
+                                        <time datetime="{{ $agenda->tanggal_mulai->toDateString() }}">{{ $agenda->tanggal_mulai->translatedFormat('l, d F Y') }}</time>
+                                        @if ($agenda->tanggal_selesai->ne($agenda->tanggal_mulai))
+                                            — <time datetime="{{ $agenda->tanggal_selesai->toDateString() }}">{{ $agenda->tanggal_selesai->translatedFormat('d F Y') }}</time>
+                                        @endif
+                                        <span class="mx-1" aria-hidden="true">·</span>{{ $agenda->tipe === 'acara' ? 'Acara' : 'Libur' }}
+                                    </p>
+                                </div>
+                            </li>
+                        @empty
+                            <li class="px-6 py-10 text-center text-sm text-sea-700">Belum ada agenda mendatang.</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </section>
+
+            <section id="galeri" class="scroll-mt-24 border-b border-sea-100 bg-white" aria-labelledby="galeri-heading">
+                <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+                    <div class="max-w-2xl">
+                        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-sea-600">Galeri</p>
+                        <h2 id="galeri-heading" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-sea-950 sm:text-4xl">Momen kegiatan sekolah</h2>
+                    </div>
+
+                    @if ($galeris->isNotEmpty())
+                        <div x-data="{ selected: null }" class="mt-10">
+                            <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                @foreach ($galeris as $galeri)
+                                    <li>
+                                        @if ($galeri->isVideo() && $galeri->youtubeEmbedUrl())
+                                            <button type="button" @click="selected = $event.currentTarget.dataset.src" data-src="{{ $galeri->youtubeEmbedUrl() }}" class="group relative block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-sea-950 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400" aria-label="Putar video {{ $galeri->judul ?: 'kegiatan sekolah' }}">
+                                                @if ($galeri->imageUrl())
+                                                    <img src="{{ $galeri->imageUrl() }}" alt="{{ $galeri->alt_text ?: $galeri->judul }}" class="size-full object-cover opacity-80 transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" decoding="async">
+                                                @endif
+                                                <span class="absolute inset-0 flex items-center justify-center"><span class="flex size-14 items-center justify-center rounded-full bg-sun-400 text-sea-950 shadow-lg"><svg class="ml-0.5 size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m7 4 13 8-13 8z" /></svg></span></span>
+                                                @if ($galeri->judul)<span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-sea-950/85 to-transparent px-4 pb-3 pt-10 text-sm font-medium text-white">{{ $galeri->judul }}</span>@endif
+                                            </button>
+                                        @elseif ($galeri->imageUrl())
+                                            <button type="button" @click="selected = $event.currentTarget.dataset.src" data-src="{{ $galeri->imageUrl() }}" class="group relative block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-sea-100 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400" aria-label="Perbesar foto {{ $galeri->judul ?: $galeri->alt_text ?: 'kegiatan sekolah' }}">
+                                                <img src="{{ $galeri->imageUrl() }}" alt="{{ $galeri->alt_text ?: $galeri->judul ?: 'Foto kegiatan SMPN 3 Cipatat' }}" class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" decoding="async">
+                                                @if ($galeri->judul)<span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-sea-950/85 to-transparent px-4 pb-3 pt-10 text-sm font-medium text-white">{{ $galeri->judul }}</span>@endif
+                                            </button>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+
+                            <div x-show="selected" x-cloak @keydown.escape.window="selected = null" class="fixed inset-0 z-50 flex items-center justify-center bg-sea-950/90 p-4" role="dialog" aria-modal="true">
+                                <button type="button" @click="selected = null" class="absolute right-4 top-4 inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" aria-label="Tutup galeri"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+                                <template x-if="selected && selected.includes('youtube.com/embed')">
+                                    <iframe :src="selected" class="aspect-video w-full max-w-4xl rounded-xl bg-black" title="Video kegiatan sekolah" frameborder="0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+                                </template>
+                                <template x-if="selected && ! selected.includes('youtube.com/embed')">
+                                    <img :src="selected" alt="" class="max-h-[85vh] w-auto max-w-full rounded-xl object-contain">
+                                </template>
+                            </div>
+                        </div>
+                    @else
+                        <p class="mt-10 rounded-2xl border border-dashed border-sea-200 bg-sea-50/60 px-6 py-10 text-center text-sm text-sea-700">Galeri kegiatan akan segera ditampilkan di sini.</p>
+                    @endif
+                </div>
+            </section>
+
+            <section id="cta" class="scroll-mt-24 bg-sea-950 text-white" aria-labelledby="cta-heading">
+                <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+                    <div class="max-w-2xl">
+                        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-sun-300">Mulai dari sini</p>
+                        <h2 id="cta-heading" class="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Bergabung &amp; terhubung dengan sekolah</h2>
+                        <p class="mt-4 text-pretty text-base leading-relaxed text-sea-100">Daftarkan putra-putri Anda, akses layanan siswa, atau hubungi kami untuk informasi lebih lanjut.</p>
+                    </div>
+                    <div class="mt-10 flex flex-wrap gap-3">
+                        <a href="{{ $ppdbUrl }}" @if (str_starts_with((string) $ppdbUrl, 'http')) target="_blank" rel="noopener" @endif class="inline-flex h-12 items-center justify-center rounded-lg bg-sun-400 px-6 text-sm font-semibold text-sea-950 transition-colors duration-150 hover:bg-sun-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Daftar PPDB</a>
+                        <a href="{{ $elearningUrl }}" @if (str_starts_with((string) $elearningUrl, 'http')) target="_blank" rel="noopener" @endif class="inline-flex h-12 items-center justify-center rounded-lg bg-white/10 px-6 text-sm font-semibold text-white ring-1 ring-inset ring-white/30 transition-colors duration-150 hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">E-Learning / Portal Siswa</a>
+                        <a href="#kontak" class="inline-flex h-12 items-center justify-center rounded-lg bg-white/10 px-6 text-sm font-semibold text-white ring-1 ring-inset ring-white/30 transition-colors duration-150 hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Hubungi Kami</a>
                     </div>
                 </div>
             </section>
@@ -519,16 +681,24 @@
                             </span>
                             <span class="text-[15px] font-semibold tracking-tight text-white">SMPN 3 Cipatat</span>
                         </a>
-                        <p class="mt-4 max-w-sm text-sm leading-relaxed text-sea-200">Sekolah menengah pertama di Kecamatan Cipatat, Kabupaten Bandung Barat.</p>
+                        <p class="mt-4 max-w-sm text-sm leading-relaxed text-sea-200">{{ $tagline }}</p>
+                        @if ($instagramUrl || $facebookUrl || $youtubeUrl)
+                            <div class="mt-5 flex gap-2">
+                                @if ($instagramUrl)<a href="{{ $instagramUrl }}" target="_blank" rel="noopener" aria-label="Instagram SMPN 3 Cipatat" class="inline-flex size-9 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/15 transition-colors duration-150 hover:bg-sun-400 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg></a>@endif
+                                @if ($facebookUrl)<a href="{{ $facebookUrl }}" target="_blank" rel="noopener" aria-label="Facebook SMPN 3 Cipatat" class="inline-flex size-9 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/15 transition-colors duration-150 hover:bg-sun-400 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg></a>@endif
+                                @if ($youtubeUrl)<a href="{{ $youtubeUrl }}" target="_blank" rel="noopener" aria-label="YouTube SMPN 3 Cipatat" class="inline-flex size-9 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/15 transition-colors duration-150 hover:bg-sun-400 hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" /><path d="m10 15 5-3-5-3z" /></svg></a>@endif
+                            </div>
+                        @endif
                     </div>
 
                     <div class="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
                         <div>
                             <h2 class="text-sm font-medium text-sun-300">Sekolah</h2>
                             <ul class="mt-3 space-y-2 text-sm text-sea-200">
-                                <li><a href="#profil" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Profil</a></li>
-                                <li><a href="#nilai" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Nilai</a></li>
-                                <li><a href="#jenjang" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Jenjang</a></li>
+                                <li><a href="#sambutan" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Profil &amp; Sambutan</a></li>
+                                <li><a href="#berita" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Berita &amp; Pengumuman</a></li>
+                                <li><a href="#agenda" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Agenda</a></li>
+                                <li><a href="#galeri" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Galeri</a></li>
                                 <li><a href="#kontak" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Kontak &amp; Peta</a></li>
                             </ul>
                         </div>
@@ -536,7 +706,9 @@
                         <div>
                             <h2 class="text-sm font-medium text-sun-300">Layanan</h2>
                             <ul class="mt-3 space-y-2 text-sm text-sea-200">
-                                <li><a href="#portal" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Portal TU</a></li>
+                                <li><a href="{{ $ppdbUrl }}" @if (str_starts_with((string) $ppdbUrl, 'http')) target="_blank" rel="noopener" @endif class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">PPDB</a></li>
+                                <li><a href="{{ $elearningUrl }}" @if (str_starts_with((string) $elearningUrl, 'http')) target="_blank" rel="noopener" @endif class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">E-Learning</a></li>
+                                <li><a href="{{ auth()->check() ? route(auth()->user()->dashboardRouteName()) : route('login') }}" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Portal TU</a></li>
                                 @auth
                                     <li><a href="{{ route(auth()->user()->dashboardRouteName()) }}" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Dashboard</a></li>
                                 @else
@@ -548,6 +720,8 @@
                         <div>
                             <h2 class="text-sm font-medium text-sun-300">Lokasi</h2>
                             <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-sea-200">{{ $contactAddress }}</p>
+                            @if ($schoolPhone)<p class="mt-2 text-sm text-sea-200"><a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $schoolPhone) }}" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">{{ $schoolPhone }}</a></p>@endif
+                            @if ($schoolEmail)<p class="mt-1 break-all text-sm text-sea-200"><a href="mailto:{{ $schoolEmail }}" class="rounded-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">{{ $schoolEmail }}</a></p>@endif
                             <a href="#kontak" class="mt-2 inline-block rounded-sm text-sm transition-colors duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400">Lihat peta</a>
                         </div>
                     </div>

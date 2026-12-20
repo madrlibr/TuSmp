@@ -3,8 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Berita;
+use App\Models\GaleriSekolah;
+use App\Models\KalenderLibur;
+use App\Models\Kelas;
 use App\Models\SchoolBanner;
 use App\Models\SchoolProfile;
+use App\Models\Student;
+use App\Models\Tingkat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -29,9 +35,45 @@ class SchoolProfileController extends Controller
             ->ordered()
             ->get();
 
+        $beritas = Berita::query()
+            ->orderByDesc('tanggal_terbit')
+            ->orderByDesc('id')
+            ->get();
+
+        $galeris = GaleriSekolah::query()
+            ->ordered()
+            ->get();
+
+        $prestasiTercatat = Student::query()
+            ->where(function ($query) {
+                $query->where(function ($q) { $q->whereNotNull('prestasi_1')->where('prestasi_1', '!=', ''); })
+                    ->orWhere(function ($q) { $q->whereNotNull('prestasi_2')->where('prestasi_2', '!=', ''); })
+                    ->orWhere(function ($q) { $q->whereNotNull('prestasi_3')->where('prestasi_3', '!=', ''); });
+            })
+            ->count();
+
+        $stats = [
+            'siswa' => Student::query()->count(),
+            'rombel' => Kelas::query()->count(),
+            'tingkat' => Tingkat::query()->count(),
+            'prestasi_tercatat' => $prestasiTercatat,
+            'prestasi_tampil' => $profile->achievement_count ?? $prestasiTercatat,
+        ];
+
+        $agendas = KalenderLibur::query()
+            ->where('cakupan', 'seluruh')
+            ->whereDate('tanggal_selesai', '>=', now()->toDateString())
+            ->orderBy('tanggal_mulai')
+            ->limit(5)
+            ->get();
+
         return view('admin.profile_sekolah.index', [
             'profile' => $profile,
             'banners' => $banners,
+            'beritas' => $beritas,
+            'galeris' => $galeris,
+            'stats' => $stats,
+            'agendas' => $agendas,
         ]);
     }
 
@@ -46,6 +88,8 @@ class SchoolProfileController extends Controller
             'welcome_message' => ['nullable', 'string', 'max:5000'],
             'principal_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'remove_principal_photo' => ['nullable', 'boolean'],
+            'tagline' => ['nullable', 'string', 'max:255'],
+            'achievement_count' => ['nullable', 'integer', 'min:0', 'max:999999'],
         ]);
 
         $profile = SchoolProfile::query()->firstOrCreate([], [
@@ -63,6 +107,20 @@ class SchoolProfileController extends Controller
                 ? trim((string) $validated['welcome_message'])
                 : null,
         ];
+
+        // Tagline & prestasi kini dikelola modul Hero/Statistik tersendiri;
+        // hanya diubah bila ikut dikirim formulir ini.
+        if ($request->exists('tagline')) {
+            $payload['tagline'] = filled($validated['tagline'] ?? null)
+                ? trim((string) $validated['tagline'])
+                : null;
+        }
+
+        if ($request->exists('achievement_count')) {
+            $payload['achievement_count'] = ($validated['achievement_count'] ?? null) !== null
+                ? (int) $validated['achievement_count']
+                : null;
+        }
 
         if ($request->hasFile('principal_photo')) {
             $this->deleteStoredFile($profile->principal_photo);
@@ -93,6 +151,104 @@ class SchoolProfileController extends Controller
             'operational_hours' => ['nullable', 'string', 'max:255'],
             'map_embed_url' => ['nullable', 'string', 'max:2000'],
             'map_url' => ['nullable', 'string', 'max:1000'],
+            'instagram_url' => ['nullable', 'string', 'max:255'],
+            'facebook_url' => ['nullable', 'string', 'max:255'],
+            'youtube_url' => ['nullable', 'string', 'max:255'],
+            'ppdb_url' => ['nullable', 'string', 'max:255'],
+            'elearning_url' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $profile = SchoolProfile::query()->firstOrCreate([], [
+            'principal_title' => 'Kepala Sekolah',
+        ]);
+
+        $payload = [];
+
+        $contactFields = ['address', 'phone', 'email', 'whatsapp', 'operational_hours', 'map_embed_url', 'map_url'];
+
+        foreach ($contactFields as $field) {
+            $payload[$field] = filled($validated[$field] ?? null)
+                ? trim((string) $validated[$field])
+                : null;
+        }
+
+        // CTA & media sosial kini dikelola modul tersendiri;
+        // hanya diubah bila ikut dikirim formulir ini.
+        foreach (['instagram_url', 'facebook_url', 'youtube_url', 'ppdb_url', 'elearning_url'] as $field) {
+            if ($request->exists($field)) {
+                $payload[$field] = filled($validated[$field] ?? null)
+                    ? trim((string) $validated[$field])
+                    : null;
+            }
+        }
+
+        $profile->update($payload);
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'kontak'])
+            ->with('toast_success', 'Kontak & peta berhasil diperbarui.');
+    }
+
+    /**
+     * Update the hero tagline shown on the homepage banner.
+     */
+    public function updateHero(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tagline' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $profile = SchoolProfile::query()->firstOrCreate([], [
+            'principal_title' => 'Kepala Sekolah',
+        ]);
+
+        $profile->update([
+            'tagline' => filled($validated['tagline'] ?? null)
+                ? trim((string) $validated['tagline'])
+                : null,
+        ]);
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'hero'])
+            ->with('toast_success', 'Tagline hero berhasil diperbarui.');
+    }
+
+    /**
+     * Update the manually-managed achievement count for the homepage stats.
+     * Student/rombel/tingkat counts are computed automatically.
+     */
+    public function updateStatistik(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'achievement_count' => ['nullable', 'integer', 'min:0', 'max:999999'],
+        ]);
+
+        $profile = SchoolProfile::query()->firstOrCreate([], [
+            'principal_title' => 'Kepala Sekolah',
+        ]);
+
+        $profile->update([
+            'achievement_count' => ($validated['achievement_count'] ?? null) !== null
+                ? (int) $validated['achievement_count']
+                : null,
+        ]);
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'statistik'])
+            ->with('toast_success', 'Statistik sekolah berhasil diperbarui.');
+    }
+
+    /**
+     * Update CTA links (PPDB, e-learning) and social media URLs.
+     */
+    public function updateCallToAction(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ppdb_url' => ['nullable', 'string', 'max:255'],
+            'elearning_url' => ['nullable', 'string', 'max:255'],
+            'instagram_url' => ['nullable', 'string', 'max:255'],
+            'facebook_url' => ['nullable', 'string', 'max:255'],
+            'youtube_url' => ['nullable', 'string', 'max:255'],
         ]);
 
         $profile = SchoolProfile::query()->firstOrCreate([], [
@@ -110,8 +266,8 @@ class SchoolProfileController extends Controller
         $profile->update($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'kontak'])
-            ->with('toast_success', 'Kontak & peta berhasil diperbarui.');
+            ->route('admin.profile_sekolah.index', ['tab' => 'cta'])
+            ->with('toast_success', 'CTA & media sosial berhasil diperbarui.');
     }
 
     /**
@@ -177,6 +333,165 @@ class SchoolProfileController extends Controller
         $banner->delete();
 
         return back()->with('toast_success', 'Banner berhasil dihapus.');
+    }
+
+    /**
+     * Create a news/announcement item for the homepage.
+     */
+    public function storeBerita(Request $request): RedirectResponse
+    {
+        $validated = $this->validateBerita($request);
+
+        $payload = $this->beritaPayload($request, $validated);
+
+        if ($request->hasFile('image')) {
+            $payload['image_path'] = $request->file('image')->store('school/berita', 'public');
+        }
+
+        Berita::create($payload);
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'berita'])
+            ->with('toast_success', 'Berita berhasil ditambahkan.');
+    }
+
+    public function updateBerita(Request $request, Berita $berita): RedirectResponse
+    {
+        $validated = $this->validateBerita($request, isUpdate: true);
+
+        $payload = $this->beritaPayload($request, $validated, existing: $berita);
+
+        if ($request->hasFile('image')) {
+            $this->deleteStoredFile($berita->image_path);
+            $payload['image_path'] = $request->file('image')->store('school/berita', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $this->deleteStoredFile($berita->image_path);
+            $payload['image_path'] = null;
+        }
+
+        $berita->update($payload);
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'berita'])
+            ->with('toast_success', 'Berita berhasil diperbarui.');
+    }
+
+    public function destroyBerita(Berita $berita): RedirectResponse
+    {
+        $this->deleteStoredFile($berita->image_path);
+        $berita->delete();
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'berita'])
+            ->with('toast_success', 'Berita berhasil dihapus.');
+    }
+
+    public function storeGaleri(Request $request): RedirectResponse
+    {
+        $validated = $this->validateGaleri($request);
+
+        $payload = $this->galeriPayload($request, $validated);
+
+        if ($request->hasFile('image')) {
+            $payload['image_path'] = $request->file('image')->store('school/galeri', 'public');
+        }
+
+        GaleriSekolah::create($payload);
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'galeri'])
+            ->with('toast_success', 'Galeri berhasil ditambahkan.');
+    }
+
+    public function updateGaleri(Request $request, GaleriSekolah $galeri): RedirectResponse
+    {
+        $validated = $this->validateGaleri($request, isUpdate: true);
+
+        $payload = $this->galeriPayload($request, $validated, existing: $galeri);
+
+        if ($request->hasFile('image')) {
+            $this->deleteStoredFile($galeri->image_path);
+            $payload['image_path'] = $request->file('image')->store('school/galeri', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $this->deleteStoredFile($galeri->image_path);
+            $payload['image_path'] = null;
+        }
+
+        $galeri->update($payload);
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'galeri'])
+            ->with('toast_success', 'Galeri berhasil diperbarui.');
+    }
+
+    public function destroyGaleri(GaleriSekolah $galeri): RedirectResponse
+    {
+        $this->deleteStoredFile($galeri->image_path);
+        $galeri->delete();
+
+        return redirect()
+            ->route('admin.profile_sekolah.index', ['tab' => 'galeri'])
+            ->with('toast_success', 'Galeri berhasil dihapus.');
+    }
+
+    private function validateBerita(Request $request, bool $isUpdate = false): array
+    {
+        return $request->validate([
+            'judul' => ['required', 'string', 'max:255'],
+            'kategori' => ['required', 'string', 'in:'.implode(',', array_keys(Berita::KATEGORI_OPTIONS))],
+            'ringkasan' => ['nullable', 'string', 'max:2000'],
+            'isi' => ['nullable', 'string', 'max:10000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'tanggal_terbit' => ['required', 'date'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'is_active' => ['nullable', 'boolean'],
+            'remove_image' => ['nullable', 'boolean'],
+        ]);
+    }
+
+    private function beritaPayload(Request $request, array $validated, ?Berita $existing = null): array
+    {
+        return [
+            'judul' => trim((string) $validated['judul']),
+            'kategori' => (string) $validated['kategori'],
+            'ringkasan' => filled($validated['ringkasan'] ?? null) ? trim((string) $validated['ringkasan']) : null,
+            'isi' => filled($validated['isi'] ?? null) ? trim((string) $validated['isi']) : null,
+            'tanggal_terbit' => $validated['tanggal_terbit'],
+            'sort_order' => (int) ($validated['sort_order'] ?? $existing?->sort_order ?? 0),
+            'is_active' => $request->boolean('is_active'),
+            'image_path' => $existing?->image_path,
+        ];
+    }
+
+    private function validateGaleri(Request $request, bool $isUpdate = false): array
+    {
+        return $request->validate([
+            'judul' => ['nullable', 'string', 'max:255'],
+            'jenis' => ['required', 'string', 'in:foto,video'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'video_url' => ['nullable', 'string', 'max:255', 'required_if:jenis,video'],
+            'alt_text' => ['nullable', 'string', 'max:255'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'is_active' => ['nullable', 'boolean'],
+            'remove_image' => ['nullable', 'boolean'],
+        ], [
+            'video_url.required_if' => 'Tautan video wajib diisi untuk jenis video.',
+        ]);
+    }
+
+    private function galeriPayload(Request $request, array $validated, ?GaleriSekolah $existing = null): array
+    {
+        $isVideo = ($validated['jenis'] ?? null) === 'video';
+
+        return [
+            'judul' => filled($validated['judul'] ?? null) ? trim((string) $validated['judul']) : null,
+            'jenis' => (string) $validated['jenis'],
+            'video_url' => $isVideo && filled($validated['video_url'] ?? null) ? trim((string) $validated['video_url']) : null,
+            'alt_text' => filled($validated['alt_text'] ?? null) ? trim((string) $validated['alt_text']) : null,
+            'sort_order' => (int) ($validated['sort_order'] ?? $existing?->sort_order ?? 0),
+            'is_active' => $request->boolean('is_active'),
+            'image_path' => $existing?->image_path,
+        ];
     }
 
     /**

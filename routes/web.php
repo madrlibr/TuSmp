@@ -20,19 +20,58 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Siswa\PortalAbsensiController;
 use App\Http\Controllers\Siswa\StudentPortalController;
+use App\Models\Berita;
+use App\Models\GaleriSekolah;
+use App\Models\KalenderLibur;
+use App\Models\Kelas;
 use App\Models\SchoolBanner;
 use App\Models\SchoolProfile;
+use App\Models\Student;
+use App\Models\Tingkat;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    $profile = SchoolProfile::current();
+
+    $prestasiTercatat = Student::query()
+        ->where(function ($query) {
+            $query->where(function ($q) { $q->whereNotNull('prestasi_1')->where('prestasi_1', '!=', ''); })
+                ->orWhere(function ($q) { $q->whereNotNull('prestasi_2')->where('prestasi_2', '!=', ''); })
+                ->orWhere(function ($q) { $q->whereNotNull('prestasi_3')->where('prestasi_3', '!=', ''); });
+        })
+        ->count();
+
     return view('welcome', [
         'banners' => SchoolBanner::query()
             ->active()
             ->ordered()
             ->get(),
-        'profile' => SchoolProfile::current(),
+        'profile' => $profile,
+        'beritas' => Berita::query()
+            ->active()
+            ->published()
+            ->latestFirst()
+            ->limit(4)
+            ->get(),
+        'agendas' => KalenderLibur::query()
+            ->where('cakupan', 'seluruh')
+            ->whereDate('tanggal_selesai', '>=', now()->toDateString())
+            ->orderBy('tanggal_mulai')
+            ->limit(5)
+            ->get(),
+        'galeris' => GaleriSekolah::query()
+            ->active()
+            ->ordered()
+            ->limit(6)
+            ->get(),
+        'stats' => [
+            'siswa' => Student::query()->count(),
+            'rombel' => Kelas::query()->count(),
+            'tingkat' => Tingkat::query()->count(),
+            'prestasi' => $profile?->achievement_count ?? $prestasiTercatat,
+        ],
     ]);
 });
 
@@ -77,9 +116,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('profile_sekolah', [SchoolProfileController::class, 'index'])->name('profile_sekolah.index');
         Route::put('profile_sekolah', [SchoolProfileController::class, 'update'])->name('profile_sekolah.update');
         Route::put('profile_sekolah/kontak', [SchoolProfileController::class, 'updateContact'])->name('profile_sekolah.kontak.update');
+        Route::put('profile_sekolah/hero', [SchoolProfileController::class, 'updateHero'])->name('profile_sekolah.hero.update');
+        Route::put('profile_sekolah/statistik', [SchoolProfileController::class, 'updateStatistik'])->name('profile_sekolah.statistik.update');
+        Route::put('profile_sekolah/cta', [SchoolProfileController::class, 'updateCallToAction'])->name('profile_sekolah.cta.update');
         Route::post('profile_sekolah/banners', [SchoolProfileController::class, 'storeBanner'])->name('profile_sekolah.banners.store');
         Route::put('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'updateBanner'])->name('profile_sekolah.banners.update');
         Route::delete('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'destroyBanner'])->name('profile_sekolah.banners.destroy');
+        Route::post('profile_sekolah/berita', [SchoolProfileController::class, 'storeBerita'])->name('profile_sekolah.berita.store');
+        Route::put('profile_sekolah/berita/{berita}', [SchoolProfileController::class, 'updateBerita'])->name('profile_sekolah.berita.update');
+        Route::delete('profile_sekolah/berita/{berita}', [SchoolProfileController::class, 'destroyBerita'])->name('profile_sekolah.berita.destroy');
+        Route::post('profile_sekolah/galeri', [SchoolProfileController::class, 'storeGaleri'])->name('profile_sekolah.galeri.store');
+        Route::put('profile_sekolah/galeri/{galeri}', [SchoolProfileController::class, 'updateGaleri'])->name('profile_sekolah.galeri.update');
+        Route::delete('profile_sekolah/galeri/{galeri}', [SchoolProfileController::class, 'destroyGaleri'])->name('profile_sekolah.galeri.destroy');
 
         Route::resource('users', UserController::class)->except(['show']);
         Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);

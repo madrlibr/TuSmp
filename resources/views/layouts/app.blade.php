@@ -423,6 +423,25 @@
                                                 <span class="truncate">Kontak &amp; Peta</span>
                                             </a>
                                         </li>
+                                        @foreach ([
+                                            ['hero', 'Hero & Tagline', 'M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z'],
+                                            ['statistik', 'Statistik Sekolah', 'M3 3v16a2 2 0 0 0 2 2h16M7 15v-3M12 15V7M17 15v-6'],
+                                            ['berita', 'Berita & Pengumuman', 'M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9'],
+                                            ['agenda', 'Agenda', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
+                                            ['galeri', 'Galeri', 'M21 15l-5-5L5 21M14 10a2 2 0 1 1 4 0 2 2 0 0 1-4 0z'],
+                                            ['cta', 'CTA & Media Sosial', 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
+                                        ] as [$tab, $label, $path])
+                                            <li>
+                                                <a
+                                                    href="{{ route('admin.profile_sekolah.index', ['tab' => $tab]) }}#modul-{{ $tab }}"
+                                                    @if (request()->query('tab') === $tab) aria-current="page" @endif
+                                                    class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
+                                                >
+                                                    <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}" /></svg>
+                                                    <span class="truncate">{{ $label }}</span>
+                                                </a>
+                                            </li>
+                                        @endforeach
                                     </ul>
                                 </li>
                             </ul>
