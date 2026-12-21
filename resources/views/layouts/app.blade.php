@@ -24,6 +24,24 @@
             }
             .tu-masuk { animation: tu-masuk 450ms ease-out both; }
             .tu-putar { animation: tu-putar 800ms linear infinite; }
+
+            /* Sidebar siswa: latar putih, profil biru solid */
+            .sidebar-siswa a,
+            .sidebar-siswa button,
+            .sidebar-siswa span,
+            .sidebar-siswa div { color: #334155; }
+            .sidebar-siswa [aria-current="page"] { background: #eff6ff !important; color: #1d4ed8 !important; }
+            .sidebar-siswa a:hover,
+            .sidebar-siswa button:hover { background: #f1f5f9 !important; color: #1d4ed8 !important; }
+            .sidebar-siswa .bg-white\/15 { background: #eff6ff !important; }
+            .sidebar-siswa .bg-white\/10 { background: #f1f5f9 !important; }
+            .sidebar-siswa .border-white\/20 { border-color: #e2e8f0 !important; }
+            .sidebar-siswa .text-blue-200 { color: #64748b !important; }
+            .sidebar-siswa .bg-blue-800,
+            .sidebar-siswa .bg-blue-800 * { color: #ffffff !important; }
+            .sidebar-siswa .bg-blue-800 { background: #1e40af !important; }
+            .sidebar-siswa .bg-blue-800 button:hover { background: rgba(255, 255, 255, 0.15) !important; color: #ffffff !important; }
+
             @media (prefers-reduced-motion: reduce) {
                 .tu-masuk, .tu-putar { animation: none; }
             }
@@ -53,12 +71,15 @@
             <!-- Sidebar -->
             <aside
                 id="tu-sidebar"
-                :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-                class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-blue-800 text-white shadow-2xl transition-transform duration-300 ease-out will-change-transform lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:shadow-none"
+                :class="[
+                    sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+                    '{{ Auth::user()->hasRole('siswa') ? 'sidebar-siswa !bg-white !text-slate-800 border-r border-slate-200' : 'bg-blue-800 text-white' }}'
+                ]"
+                class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col shadow-2xl transition-transform duration-300 ease-out will-change-transform lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:shadow-none"
             >
                 @if (Auth::user()->hasRole('siswa'))
                     @php $siswaSidebar = Auth::user()->student; @endphp
-                    <div class="relative shrink-0 rounded-b-[2rem] bg-gradient-to-b from-violet-700 to-purple-600 px-4 pt-5 pb-7 text-center text-white shadow-lg">
+                    <div class="relative shrink-0 rounded-b-[2rem] bg-blue-800 px-4 pt-5 pb-7 text-center text-white shadow-lg">
                         <button
                             type="button"
                             @click="sidebarOpen = false"

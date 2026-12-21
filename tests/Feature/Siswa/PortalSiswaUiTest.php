@@ -27,7 +27,10 @@ class PortalSiswaUiTest extends TestCase
             ->assertSee('1599999991')
             ->assertSee('Portal Siswa')
             ->assertSee('Riwayat Absensi')
-            ->assertSee('Memuat halaman');
+            ->assertSee('Memuat halaman')
+            ->assertSee('sidebar-siswa', false)
+            ->assertSee('bg-blue-800 px-4 pt-5 pb-7', false)
+            ->assertDontSee('bg-gradient-to-b from-violet-700', false);
 
         $this->assertSame(1, substr_count($response->getContent(), '>Berkas Siswa</span>'));
         $this->assertSame(1, substr_count($response->getContent(), '>Data Siswa</span>'));
