@@ -130,3 +130,14 @@
 ### Checkpoint I
 
 - [x] `php artisan test` hijau (223 test), `npm run build` hijau, pint hijau
+
+## Cetak Kartu Siswa (21 Des 2026)
+
+- [x] **K1** Paket `bacon/bacon-qr-code` dipasang (QR lokal `S:<NISN>`, tanpa API eksternal)
+- [x] **K2** `KartuSiswaService`: payload/SVG QR + data kartu (foto, nama, NISN, kelas, TTL, alamat, username, password awal)
+- [x] **K3** Halaman seleksi siswa: filter tingkat/rombel/pencarian + multi-select + pratinjau + PDF depan/belakang
+- [x] **K4** Depan portrait 50×80 mm (foto, nama, NISN, QR); belakang landscape 80×50 mm (nama, TTL, NISN, alamat, username & password)
+
+### Checkpoint J
+
+- [x] `php artisan test` hijau (231 test), `npm run build` hijau, pint hijau, pratinjau terverifikasi di browser

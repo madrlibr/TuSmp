@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentDocumentController;
 use App\Http\Controllers\Admin\TingkatController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Absensi\CetakKartuController;
 use App\Http\Controllers\Absensi\JadwalHarianController;
 use App\Http\Controllers\Absensi\KalenderLiburController;
 use App\Http\Controllers\Absensi\KoreksiController;
@@ -145,6 +146,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('kalender-libur', KalenderLiburController::class)
             ->parameters(['kalender-libur' => 'kalenderLibur'])
             ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::prefix('cetak-kartu')->as('cetak-kartu.')->group(function () {
+            Route::get('/', [CetakKartuController::class, 'index'])->name('index');
+            Route::get('pratinjau', [CetakKartuController::class, 'preview'])->name('preview');
+            Route::get('pdf', [CetakKartuController::class, 'pdf'])->name('pdf');
+        });
 
         Route::get('pengaturan-lokasi', [PengaturanLokasiController::class, 'index'])->name('pengaturan-lokasi.index');
         Route::put('pengaturan-lokasi', [PengaturanLokasiController::class, 'update'])->name('pengaturan-lokasi.update');
