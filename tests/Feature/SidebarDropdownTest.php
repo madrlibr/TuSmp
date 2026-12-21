@@ -37,15 +37,16 @@ class SidebarDropdownTest extends TestCase
             ->assertDontSee('href="#jadwal-akademik"', false);
     }
 
-    public function test_sidebar_siswa_menampilkan_dropdown_sesuai_role(): void
+    public function test_sidebar_siswa_memakai_menu_portal_saja(): void
     {
         $siswa = User::factory()->withRole(User::ROLE_SISWA)->create();
 
         $this->actingAs($siswa)
             ->get(route('siswa.dashboard'))
             ->assertOk()
-            ->assertSee('sidebar-administrasi-dropdown', false)
-            ->assertSee('sidebar-jadwal-dropdown', false)
-            ->assertDontSee('href="#administrasi"', false);
+            ->assertDontSee('sidebar-administrasi-dropdown', false)
+            ->assertDontSee('sidebar-jadwal-dropdown', false)
+            ->assertDontSee('href="#administrasi"', false)
+            ->assertSee('sidebar-siswa-akademik-section', false);
     }
 }

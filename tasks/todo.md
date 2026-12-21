@@ -151,3 +151,15 @@
 ### Checkpoint K
 
 - [x] `php artisan test` hijau (233 test), `npm run build` hijau, pint hijau
+
+## Perombakan UI Portal Siswa (21 Des 2026)
+
+- [x] **U1** Sidebar siswa: hapus grup duplikat, satu grup "Portal Siswa" (Dashboard, Absensi Saya, Riwayat Absensi, Data Siswa, Berkas Siswa)
+- [x] **U2** Header sidebar diganti profil siswa (foto/inisial, nama, NISN) menyerupai referensi
+- [x] **U3** Scrim sidebar dengan blur kuat + animasi masuk/keluar; sidebar slide halus
+- [x] **U4** Topbar sticky + tombol dashboard & profil siswa
+- [x] **U5** Animasi loading awal, fade-in konten, dan transisi komponen
+
+### Checkpoint L
+
+- [x] `php artisan test` hijau (235 test), `npm run build` hijau, verifikasi browser sidebar & topbar siswa

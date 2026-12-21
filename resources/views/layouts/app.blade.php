@@ -13,44 +13,97 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+        <style>
+            @keyframes tu-masuk {
+                from { opacity: 0; transform: translateY(8px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes tu-putar {
+                to { transform: rotate(360deg); }
+            }
+            .tu-masuk { animation: tu-masuk 450ms ease-out both; }
+            .tu-putar { animation: tu-putar 800ms linear infinite; }
+            @media (prefers-reduced-motion: reduce) {
+                .tu-masuk, .tu-putar { animation: none; }
+            }
+        </style>
     </head>
     <body class="bg-white font-sans text-slate-900 antialiased">
         <div
             id="tu-app-shell"
-            x-data="{ sidebarOpen: false, accountOpen: false }"
+            x-data="{ sidebarOpen: false, accountOpen: false, memuat: true }"
+            x-init="window.setTimeout(function () { memuat = false; }, 400)"
             @keydown.escape.window="sidebarOpen = false; accountOpen = false"
             class="flex min-h-screen bg-slate-50"
         >
+            <div
+                x-show="memuat"
+                x-cloak
+                x-transition:enter="transition-opacity duration-200"
+                x-transition:leave="transition-opacity duration-300 ease-out"
+                x-transition:leave-end="opacity-0"
+                class="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-white/85 backdrop-blur-sm"
+                role="status"
+                aria-label="Memuat halaman"
+            >
+                <div class="tu-putar size-10 rounded-full border-4 border-blue-100 border-t-blue-800"></div>
+            </div>
+
             <!-- Sidebar -->
             <aside
                 id="tu-sidebar"
-                :class="sidebarOpen ? 'flex translate-x-0' : 'hidden -translate-x-full lg:flex lg:translate-x-0'"
-                class="fixed inset-y-0 left-0 z-50 w-72 flex-col bg-blue-800 text-white shadow-2xl transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:shadow-none"
+                :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+                class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-blue-800 text-white shadow-2xl transition-transform duration-300 ease-out will-change-transform lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:shadow-none"
             >
-                <div class="flex items-center gap-1 px-3 pt-3">
-                    <div class="relative flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-2 transition-colors duration-150 hover:bg-white/10">
-                        <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-bold text-blue-800 shadow-xs">
-                            TU
-                        </span>
-                        <span class="min-w-0 flex-1">
-                            <a href="{{ route(Auth::user()->dashboardRouteName()) }}" class="block w-full truncate text-left text-sm font-semibold text-white after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none">
-                                TU SMPN 3 Cipatat
-                            </a>
-                            <span class="block truncate text-xs text-blue-200">
-                                Portal · {{ Auth::user()->roleLabel() }}
-                            </span>
-                        </span>
-                    </div>
+                @if (Auth::user()->hasRole('siswa'))
+                    @php $siswaSidebar = Auth::user()->student; @endphp
+                    <div class="relative shrink-0 rounded-b-[2rem] bg-gradient-to-b from-violet-700 to-purple-600 px-4 pt-5 pb-7 text-center text-white shadow-lg">
+                        <button
+                            type="button"
+                            @click="sidebarOpen = false"
+                            aria-label="Tutup menu"
+                            class="absolute top-3 right-3 inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-white/80 transition-colors duration-150 hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:hidden"
+                        >
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                        </button>
 
-                    <button
-                        type="button"
-                        @click="sidebarOpen = false"
-                        aria-label="Close menu"
-                        class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-blue-200 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:hidden"
-                    >
-                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
-                    </button>
-                </div>
+                        <div class="mx-auto flex size-16 items-center justify-center overflow-hidden rounded-full bg-white/20 text-lg font-bold text-white ring-4 ring-white/60">
+                            @if ($siswaSidebar?->avatarThumbUrl())
+                                <img src="{{ $siswaSidebar->avatarThumbUrl() }}" alt="{{ $siswaSidebar->nama }}" class="size-full object-cover" />
+                            @else
+                                {{ $siswaSidebar?->initials() ?? Auth::user()->initials() }}
+                            @endif
+                        </div>
+                        <p class="mt-2 truncate text-sm font-semibold">{{ $siswaSidebar?->nama ?? Auth::user()->name }}</p>
+                        <p class="mt-0.5 font-mono text-[11px] text-white/80">{{ $siswaSidebar?->nisn ?? '-' }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center gap-1 px-3 pt-3">
+                        <div class="relative flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-2 transition-colors duration-150 hover:bg-white/10">
+                            <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-bold text-blue-800 shadow-xs">
+                                TU
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <a href="{{ route(Auth::user()->dashboardRouteName()) }}" class="block w-full truncate text-left text-sm font-semibold text-white after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none">
+                                    TU SMPN 3 Cipatat
+                                </a>
+                                <span class="block truncate text-xs text-blue-200">
+                                    Portal · {{ Auth::user()->roleLabel() }}
+                                </span>
+                            </span>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="sidebarOpen = false"
+                            aria-label="Close menu"
+                            class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-blue-200 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:hidden"
+                        >
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                        </button>
+                    </div>
+                @endif
 
                 <nav aria-label="Main" class="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3">
                     <ul class="flex flex-col gap-1">
@@ -65,8 +118,8 @@
                             </a>
                         </li>
 
-                        @if (Auth::user()->hasRole(['admin', 'siswa']))
-                            <li x-data="{ open: {{ request()->routeIs('admin.users.*', 'admin.students.*', 'siswa.data.*', 'siswa.berkas.*') ? 'true' : 'false' }} }">
+                        @if (Auth::user()->hasRole('admin'))
+                            <li x-data="{ open: {{ request()->routeIs('admin.users.*', 'admin.students.*') ? 'true' : 'false' }} }">
                                 <button
                                     type="button"
                                     @click="open = !open"
@@ -217,8 +270,8 @@
                             </li>
                         @endif
 
-                        @if (Auth::user()->hasRole(['admin', 'guru', 'siswa']))
-                            <li x-data="{ open: {{ request()->routeIs('admin.tahun-ajaran.*', 'admin.jadwal-harian.*', 'admin.kalender-libur.*', 'absensi.scan*', 'absensi.manual*', 'siswa.absensi*') ? 'true' : 'false' }} }">
+                        @if (Auth::user()->hasRole(['admin', 'guru']))
+                            <li x-data="{ open: {{ request()->routeIs('admin.tahun-ajaran.*', 'admin.jadwal-harian.*', 'admin.kalender-libur.*', 'absensi.scan*', 'absensi.manual*') ? 'true' : 'false' }} }">
                                 <button
                                     type="button"
                                     @click="open = !open"
@@ -732,7 +785,7 @@
 
                         <div>
                             <span id="sidebar-siswa-akademik-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
-                                Akademik Siswa
+                                Portal Siswa
                             </span>
                             <ul aria-labelledby="sidebar-siswa-akademik-section" class="flex flex-col gap-1">
                                 <li>
@@ -743,6 +796,16 @@
                                     >
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
                                         <span class="truncate">Absensi Saya</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
+                                        href="{{ route('siswa.absensi.riwayat') }}"
+                                        @if (request()->routeIs('siswa.absensi.riwayat')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                        <span class="truncate">Riwayat Absensi</span>
                                     </a>
                                 </li>
                                 <li>
@@ -776,12 +839,18 @@
                 x-show="sidebarOpen"
                 x-cloak
                 @click="sidebarOpen = false"
-                class="fixed inset-0 z-40 bg-blue-950/40 backdrop-blur-xs lg:hidden"
+                x-transition:enter="transition-opacity duration-300 ease-out"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+                x-transition:leave="transition-opacity duration-200 ease-in"
+                x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0"
+                class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-md lg:hidden"
             ></div>
 
             <!-- Main Column -->
             <div class="flex min-w-0 flex-1 flex-col bg-slate-50">
-                <header class="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 sm:px-4 lg:px-5">
+                <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white/95 px-3 shadow-xs backdrop-blur-md sm:px-4 lg:px-5">
                     <button
                         type="button"
                         @click="sidebarOpen = true"
@@ -810,6 +879,25 @@
                     </nav>
 
                     <div class="ml-auto flex items-center gap-3">
+                        @if (Auth::user()->hasRole('siswa'))
+                            <a
+                                href="{{ route(Auth::user()->dashboardRouteName()) }}"
+                                aria-label="Buka dashboard"
+                                title="Dashboard"
+                                class="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-blue-800 transition-all duration-150 hover:scale-105 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800"
+                            >
+                                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10Z"/><path d="M9 22V12h6v10"/></svg>
+                            </a>
+                            <a
+                                href="{{ route('siswa.data.edit') }}"
+                                aria-label="Buka profil siswa"
+                                title="Profil Siswa"
+                                class="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-blue-800 transition-all duration-150 hover:scale-105 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800"
+                            >
+                                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+                            </a>
+                        @endif
+
                         <button type="button" class="hidden h-9 w-56 cursor-pointer items-center gap-2 rounded-lg bg-slate-50 px-3 text-sm text-slate-500 ring-1 ring-inset ring-slate-200 transition-colors duration-150 hover:ring-blue-300 md:inline-flex">
                             <svg class="size-4 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
                             <span class="grow text-left">Search</span>
@@ -887,7 +975,9 @@
                         </div>
                     @endisset
 
-                    {{ $slot }}
+                    <div class="tu-masuk">
+                        {{ $slot }}
+                    </div>
                 </main>
             </div>
         </div>
