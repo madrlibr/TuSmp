@@ -498,8 +498,8 @@
 
                                 <li>
                                     <a
-                                        href="{{ route('admin.cetak-kartu.index') }}"
-                                        @if (request()->routeIs('admin.cetak-kartu.*')) aria-current="page" @endif
+                                        href="{{ route('admin.cetak-kartu-masal.index') }}"
+                                        @if (request()->routeIs('admin.cetak-kartu-masal.*')) aria-current="page" @endif
                                         class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
                                     >
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="13" x="3" y="3" rx="2"/><path d="M7 21h10"/><circle cx="9" cy="9" r="2"/><path d="M15 8h3"/><path d="M15 12h3"/></svg>

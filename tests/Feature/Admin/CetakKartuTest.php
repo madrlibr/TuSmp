@@ -27,18 +27,20 @@ class CetakKartuTest extends TestCase
         ]);
     }
 
-    public function test_halaman_cetak_kartu_memiliki_filter_dan_multi_select(): void
+    public function test_halaman_seleksi_menampilkan_kartu_rombel_dan_pengaturan(): void
     {
         $siswa = $this->siswa();
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
 
         $this->actingAs($admin)
-            ->get(route('admin.cetak-kartu.index'))
+            ->get(route('admin.cetak-kartu-masal.index'))
             ->assertOk()
-            ->assertSee('Cetak Kartu Siswa')
-            ->assertSee('name="tingkat_id"', false)
-            ->assertSee('name="kelas_id"', false)
-            ->assertSee('name="siswa_ids[]"', false)
+            ->assertSee('Cetak Masal Kartu')
+            ->assertSee('Pilih Rombongan Belajar');
+
+        $this->actingAs($admin)
+            ->get(route('admin.cetak-kartu-masal.index', ['kelas_ids' => [$siswa->kelas_id]]))
+            ->assertOk()
             ->assertSee($siswa->nisn);
     }
 
@@ -53,25 +55,67 @@ class CetakKartuTest extends TestCase
     public function test_kartu_memiliki_kredensial_dan_data_belakang(): void
     {
         $siswa = $this->siswa();
-        $service = app(KartuSiswaService::class);
-
-        $kartu = $service->buildCards(collect([$siswa]))->first();
+        $kartu = app(KartuSiswaService::class)->buildCards(collect([$siswa]))->first();
 
         $this->assertSame('1399999991', $kartu['nisn']);
         $this->assertSame('Siswa Kartu', $kartu['nama']);
         $this->assertSame('2011-05-12', $kartu['password']);
-        $this->assertSame('S:1399999991', $kartu['qr_payload']);
-        $this->assertStringContainsString('Bandung', $kartu['ttl']);
+        $this->assertSame('1399999991', $kartu['username']);
     }
 
-    public function test_pdf_kartu_dapat_diunduh(): void
+    public function test_pratinjau_grid2x5_dan_grid3x4(): void
     {
         $siswa = $this->siswa();
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
 
         $this->actingAs($admin)
-            ->get(route('admin.cetak-kartu.pdf', ['siswa_ids' => [$siswa->id]]))
+            ->get(route('admin.cetak-kartu-masal.preview', [
+                'siswa_ids' => [$siswa->id], 'format' => 'both', 'layout' => 'grid2x5',
+            ]))
             ->assertOk()
-            ->assertHeader('Content-Type', 'application/pdf');
+            ->assertSee('grid-2x5', false)
+            ->assertSee('card-kts-id1-front', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.cetak-kartu-masal.preview', [
+                'siswa_ids' => [$siswa->id], 'format' => 'both', 'layout' => 'grid3x4',
+            ]))
+            ->assertOk()
+            ->assertSee('grid-3x4', false)
+            ->assertSee('card-kts-front', false);
+    }
+
+    public function test_ajax_kelas_dan_semua_siswa(): void
+    {
+        $siswa = $this->siswa();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.cetak-kartu-masal.siswa-by-kelas', $siswa->kelas_id))
+            ->assertOk()
+            ->assertJsonFragment(['nisn' => '1399999991']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.cetak-kartu-masal.semua-siswa'))
+            ->assertOk()
+            ->assertSee('1399999991');
+    }
+
+    public function test_cetak_pdf_depan_dan_belakang(): void
+    {
+        $siswa = $this->siswa();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        foreach (['front', 'back'] as $format) {
+            $this->actingAs($admin)
+                ->get(route('admin.cetak-kartu-masal.cetak', [
+                    'sumber' => KartuSiswaService::SUMBER_TERTENTU,
+                    'siswa_ids' => [$siswa->id],
+                    'password_mode' => KartuSiswaService::PASSWORD_TANGGAL_LAHIR,
+                    'format' => $format,
+                ]))
+                ->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf');
+        }
     }
 }

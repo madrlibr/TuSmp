@@ -141,3 +141,13 @@
 ### Checkpoint J
 
 - [x] `php artisan test` hijau (231 test), `npm run build` hijau, pint hijau, pratinjau terverifikasi di browser
+
+## Penyesuaian ke referensi (21 Des 2026)
+
+- [x] **K5** Sistem cetak disamakan dengan referensi: halaman seleksi rombel/individual, panel pengaturan (sisi, layout grid2x5/grid3x4/pair, password, file), pratinjau A4 per lembar, Cetak/Download via html2pdf.js, dan `cetak()` DomPDF depan+belakang (zip untuk `both`)
+- [x] **K6** Desain kartu memakai template referensi (tanpa jurusan/kejuruan sesuai aturan proyek); QR lokal dipakai di pratinjau dan PDF
+- [x] **K7** Hapus view kartu buatan sebelumnya yang sudah tidak dipakai
+
+### Checkpoint K
+
+- [x] `php artisan test` hijau (233 test), `npm run build` hijau, pint hijau

@@ -147,10 +147,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->parameters(['kalender-libur' => 'kalenderLibur'])
             ->only(['index', 'store', 'update', 'destroy']);
 
-        Route::prefix('cetak-kartu')->as('cetak-kartu.')->group(function () {
+        Route::prefix('cetak-kartu-masal')->as('cetak-kartu-masal.')->group(function () {
             Route::get('/', [CetakKartuController::class, 'index'])->name('index');
-            Route::get('pratinjau', [CetakKartuController::class, 'preview'])->name('preview');
-            Route::get('pdf', [CetakKartuController::class, 'pdf'])->name('pdf');
+            Route::match(['get', 'post'], 'preview', [CetakKartuController::class, 'preview'])->name('preview');
+            Route::match(['get', 'post'], 'cetak', [CetakKartuController::class, 'cetak'])->name('cetak');
+            Route::get('siswa-by-kelas/{kelas}', [CetakKartuController::class, 'getSiswaByKelas'])->name('siswa-by-kelas');
+            Route::get('semua-siswa', [CetakKartuController::class, 'getSemuaSiswa'])->name('semua-siswa');
         });
 
         Route::get('pengaturan-lokasi', [PengaturanLokasiController::class, 'index'])->name('pengaturan-lokasi.index');
