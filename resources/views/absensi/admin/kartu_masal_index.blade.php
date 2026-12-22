@@ -633,7 +633,7 @@
     <div 
         x-show="quickViewModal" 
         x-cloak
-        class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+        class="fixed inset-0 z-[100] overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
         @keydown.escape.window="quickViewModal = false"
     >
         <div 
@@ -838,3 +838,4 @@
 
 </div>
 </x-app-layout>
+

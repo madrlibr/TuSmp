@@ -231,7 +231,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('role:'.User::ROLE_SISWA)->name('siswa.dashboard');
 
     Route::middleware('role:'.User::ROLE_SISWA)->prefix('siswa')->name('siswa.')->group(function () {
-        Route::get('data', [StudentPortalController::class, 'edit'])->name('data.edit');
+        Route::get('data', [StudentPortalController::class, 'show'])->name('data.show');
+        Route::get('data/edit', [StudentPortalController::class, 'edit'])->name('data.edit');
         Route::put('data', [StudentPortalController::class, 'update'])->name('data.update');
         Route::get('data/orang-tua', [StudentPortalController::class, 'parents'])->name('data.parents');
         Route::put('data/orang-tua', [StudentPortalController::class, 'updateParents'])->name('data.parents.update');

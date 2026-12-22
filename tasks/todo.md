@@ -163,3 +163,14 @@
 ### Checkpoint L
 
 - [x] `php artisan test` hijau (235 test), `npm run build` hijau, verifikasi browser sidebar & topbar siswa
+
+## Penyesuaian 22 Des 2026
+
+- [x] **M1** Overlay modal dinaikkan di atas sidebar (`z-[100]`) di seluruh halaman yang memakai modal
+- [x] **M2** Halaman baru `siswa.data.show`: Data Diri Siswa mode view (profil, kelengkapan data, Cetak Biodata, Edit Biodata, tab data)
+- [x] **M3** Form data siswa dipecah: tab A. Data Pribadi, B. Tempat Tinggal, C. Kesehatan, D. Bantuan & Rekening
+- [x] **M4** Command palette pencarian menu dengan shortcut Ctrl+K / ⌘K, navigasi ↑↓ + Enter, Escape
+
+### Checkpoint M
+
+- [x] `php artisan test` hijau (239 test), `npm run build` hijau, pint hijau, verifikasi browser command palette & halaman data siswa

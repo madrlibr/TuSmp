@@ -9,7 +9,7 @@
             'subtitle' => 'Pribadi, Alamat & Kesehatan',
             'href' => $isAdminContext
                 ? route('admin.students.edit', array_merge(['student' => $student], $filterParams))
-                : route('siswa.data.edit'),
+                : route('siswa.data.show'),
         ],
         [
             'key' => 'parents',

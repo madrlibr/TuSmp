@@ -50,9 +50,38 @@
     <body class="bg-white font-sans text-slate-900 antialiased">
         <div
             id="tu-app-shell"
-            x-data="{ sidebarOpen: false, accountOpen: false, memuat: true }"
+            x-data="{
+                sidebarOpen: false,
+                accountOpen: false,
+                memuat: true,
+                palette: false,
+                cariMenu: '',
+                indeks: 0,
+                menuPalette: [],
+                bukaPalette() {
+                    this.menuPalette = [...document.querySelectorAll('#tu-sidebar a')]
+                        .map(function (a) { return { label: (a.textContent || '').trim(), href: a.getAttribute('href') }; })
+                        .filter(function (item) { return item.label && item.href; });
+                    this.palette = true;
+                    this.cariMenu = '';
+                    this.indeks = 0;
+                    this.$nextTick(function () { this.$refs.cariMenu?.focus(); }.bind(this));
+                },
+                menuTersaring() {
+                    const q = this.cariMenu.trim().toLowerCase();
+
+                    return q === '' ? this.menuPalette : this.menuPalette.filter(function (item) {
+                        return item.label.toLowerCase().includes(q);
+                    });
+                },
+                pilihMenu(item) {
+                    if (item && item.href) window.location.href = item.href;
+                },
+            }"
             x-init="window.setTimeout(function () { memuat = false; }, 400)"
-            @keydown.escape.window="sidebarOpen = false; accountOpen = false"
+            @keydown.escape.window="sidebarOpen = false; accountOpen = false; palette = false"
+            @keydown.ctrl.k.window.prevent="bukaPalette()"
+            @keydown.meta.k.window.prevent="bukaPalette()"
             class="flex min-h-screen bg-slate-50"
         >
             <div
@@ -203,7 +232,7 @@
                                     @elseif (Auth::user()->hasRole('siswa'))
                                         <li>
                                             <a
-                                                href="{{ route('siswa.data.edit') }}"
+                                                href="{{ route('siswa.data.show') }}"
                                                 @if (request()->routeIs('siswa.data.*')) aria-current="page" @endif
                                                 class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
                                             >
@@ -831,7 +860,7 @@
                                 </li>
                                 <li>
                                     <a
-                                        href="{{ route('siswa.data.edit') }}"
+                                        href="{{ route('siswa.data.show') }}"
                                         @if (request()->routeIs('siswa.data.*')) aria-current="page" @endif
                                         class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
                                     >
@@ -910,7 +939,7 @@
                                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10Z"/><path d="M9 22V12h6v10"/></svg>
                             </a>
                             <a
-                                href="{{ route('siswa.data.edit') }}"
+                                href="{{ route('siswa.data.show') }}"
                                 aria-label="Buka profil siswa"
                                 title="Profil Siswa"
                                 class="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-blue-800 transition-all duration-150 hover:scale-105 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800"
@@ -919,10 +948,15 @@
                             </a>
                         @endif
 
-                        <button type="button" class="hidden h-9 w-56 cursor-pointer items-center gap-2 rounded-lg bg-slate-50 px-3 text-sm text-slate-500 ring-1 ring-inset ring-slate-200 transition-colors duration-150 hover:ring-blue-300 md:inline-flex">
+                        <button
+                            type="button"
+                            @click="bukaPalette()"
+                            aria-label="Cari menu"
+                            class="hidden h-9 w-56 cursor-pointer items-center gap-2 rounded-lg bg-slate-50 px-3 text-sm text-slate-500 ring-1 ring-inset ring-slate-200 transition-colors duration-150 hover:bg-white hover:ring-blue-300 md:inline-flex"
+                        >
                             <svg class="size-4 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
-                            <span class="grow text-left">Search</span>
-                            <kbd aria-hidden="true" class="rounded-sm border border-slate-200 bg-white px-1 font-mono text-[11px] font-medium text-blue-800">/</kbd>
+                            <span class="grow text-left">Cari menu...</span>
+                            <kbd aria-hidden="true" class="rounded-sm border border-slate-200 bg-white px-1 font-mono text-[11px] font-medium text-blue-800">Ctrl K</kbd>
                         </button>
 
                         <!-- Topbar User Dropdown (Hanya Foto Profil & Username) -->
@@ -1001,6 +1035,64 @@
                     </div>
                 </main>
             </div>
+
+            <!-- Command Palette -->
+        <div
+            x-show="palette"
+            x-cloak
+            @click.self="palette = false"
+            x-transition:enter="transition-opacity duration-150 ease-out"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            class="fixed inset-0 z-[120] flex items-start justify-center bg-slate-950/60 px-4 pt-[12vh] backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Cari menu"
+        >
+            <div class="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 tu-masuk">
+                <div class="flex items-center gap-3 border-b border-slate-200 px-4">
+                    <svg class="size-5 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+                    <input
+                        x-ref="cariMenu"
+                        x-model="cariMenu"
+                        @input="indeks = 0"
+                        @keydown.arrow-down.prevent="indeks = Math.min(indeks + 1, menuTersaring().length - 1)"
+                        @keydown.arrow-up.prevent="indeks = Math.max(indeks - 1, 0)"
+                        @keydown.enter.prevent="pilihMenu(menuTersaring()[indeks])"
+                        type="text"
+                        placeholder="Cari menu, halaman, atau fitur..."
+                        class="h-14 w-full border-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                    />
+                    <button type="button" @click="palette = false" class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800" aria-label="Tutup pencarian">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="max-h-80 overflow-y-auto p-2" role="listbox">
+                    <template x-for="(item, i) in menuTersaring()" :key="item.href + i">
+                        <button
+                            type="button"
+                            @click="pilihMenu(item)"
+                            @mouseenter="indeks = i"
+                            :class="i === indeks ? 'bg-blue-50 text-blue-800' : 'text-slate-700 hover:bg-slate-50'"
+                            class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors duration-150"
+                            role="option"
+                        >
+                            <svg class="size-4 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                            <span class="min-w-0 flex-1 truncate" x-text="item.label"></span>
+                            <span class="text-[11px] font-normal text-slate-400">Enter</span>
+                        </button>
+                    </template>
+                    <p x-show="menuTersaring().length === 0" class="px-3 py-8 text-center text-sm text-slate-500">Menu tidak ditemukan.</p>
+                </div>
+
+                <div class="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] text-slate-500">
+                    <span>Gunakan ↑ ↓ untuk navigasi · Enter untuk membuka</span>
+                    <span><kbd class="rounded border border-slate-200 bg-white px-1 font-mono">Ctrl</kbd> + <kbd class="rounded border border-slate-200 bg-white px-1 font-mono">K</kbd></span>
+                </div>
+            </div>
+        </div>
+
         </div>
 
         <x-toast-alerts />

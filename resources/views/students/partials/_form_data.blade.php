@@ -6,11 +6,31 @@
     $inputClass = 'block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800';
 @endphp
 
-<div class="space-y-6">
+<div class="space-y-6" x-data="{ subTab: 'pribadi' }">
     @include('students.partials._error_summary')
 
+    <div class="no-scrollbar flex gap-1 overflow-x-auto border-b border-slate-200 pb-2" role="tablist" aria-label="Bagian data siswa">
+        @foreach ([
+            ['pribadi', 'A. Data Pribadi'],
+            ['tinggal', 'B. Tempat Tinggal'],
+            ['kesehatan', 'C. Kesehatan'],
+            ['bantuan', 'D. Bantuan & Rekening'],
+        ] as [$kunciTab, $labelTab])
+            <button
+                type="button"
+                @click="subTab = @js($kunciTab)"
+                :aria-selected="subTab === @js($kunciTab)"
+                :class="subTab === @js($kunciTab) ? 'border-blue-800 bg-blue-50 text-blue-800' : 'border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-800'"
+                class="min-h-11 shrink-0 cursor-pointer rounded-lg border-b-2 px-3.5 text-sm font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800"
+                role="tab"
+            >
+                {{ $labelTab }}
+            </button>
+        @endforeach
+    </div>
+
     <!-- Section 1: Keterangan Pribadi Siswa -->
-    <section class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80 sm:p-6">
+    <section x-show="subTab === 'pribadi'" x-cloak x-transition.opacity.duration.150ms class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80 sm:p-6">
         <div class="mb-5 border-b border-slate-200 pb-3.5">
             <h2 class="text-base font-semibold text-slate-900">A. Keterangan Pribadi Siswa</h2>
             <p class="mt-0.5 text-xs text-slate-500">Foto profil, nomor induk (NISN/NIPD), dan identitas lengkap peserta didik sesuai dokumen resmi.</p>
@@ -389,7 +409,7 @@
     </section>
 
     <!-- Section 2: Keterangan Tempat Tinggal -->
-    <section class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80 sm:p-6">
+    <section x-show="subTab === 'tinggal'" x-cloak x-transition.opacity.duration.150ms class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80 sm:p-6">
         <div class="mb-5 border-b border-slate-200 pb-3.5">
             <h2 class="text-base font-semibold text-slate-900">B. Keterangan Tempat Tinggal</h2>
             <p class="mt-0.5 text-xs text-slate-500">Alamat domisili saat ini, nomor telepon aktif, dan jarak tempuh ke sekolah.</p>
@@ -593,7 +613,7 @@
     </section>
 
     <!-- Section 3: Keterangan Kesehatan -->
-    <section class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80 sm:p-6">
+    <section x-show="subTab === 'kesehatan'" x-cloak x-transition.opacity.duration.150ms class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80 sm:p-6">
         <div class="mb-5 border-b border-slate-200 pb-3.5">
             <h2 class="text-base font-semibold text-slate-900">C. Keterangan Kesehatan</h2>
             <p class="mt-0.5 text-xs text-slate-500">Informasi golongan darah, ukuran fisik, dan riwayat kesehatan siswa.</p>
@@ -712,6 +732,9 @@
         $layakPipVal = (string) old('layak_pip', ($student->layak_pip ?? false) ? '1' : '0');
     @endphp
     <section
+        x-show="subTab === 'bantuan'"
+        x-cloak
+        x-transition.opacity.duration.150ms
         x-data="{ penerimaKip: @js($penerimaKipVal), layakPip: @js($layakPipVal) }"
         class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80 sm:p-6"
     >

@@ -158,7 +158,7 @@
             x-cloak
             x-transition.opacity.duration.150ms
             @click.self="tutup()"
-            class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 sm:items-center"
+            class="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/40 p-4 sm:items-center"
         >
             <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-lg ring-1 ring-slate-200" role="dialog" aria-modal="true" aria-label="Form Koreksi Absensi">
                 <div class="flex items-center justify-between gap-3">
@@ -208,3 +208,4 @@
         </div>
     </div>
 </x-app-layout>
+

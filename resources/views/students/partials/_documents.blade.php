@@ -295,7 +295,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="stored-doc-preview-title"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs"
+    class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs"
 >
     <div id="stored-doc-preview-dialog" class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200">
         <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
@@ -542,3 +542,4 @@
         });
     })();
 </script>
+

@@ -330,7 +330,7 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="duplicate-modal-title"
-        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+        class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
     >
         <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200">
             <div class="flex items-start gap-3 border-b border-amber-100 bg-amber-50/80 px-5 py-4">
@@ -971,3 +971,4 @@
         })();
     </script>
 </x-app-layout>
+
