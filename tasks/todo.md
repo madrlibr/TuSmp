@@ -186,3 +186,13 @@
 ### Checkpoint N
 
 - [x] `php artisan test` hijau (242 test), `npm run build` hijau, pint hijau, verifikasi browser halaman scan
+
+## Kalender Libur & API (23 Des 2026)
+
+- [x] **O1** Hapus modal kalender libur: form "Tambah Hari Libur" inline di samping kalender (klik tanggal/Edit mengisi form yang sama)
+- [x] **O2** `HariLiburApiService` + `config/hari_libur.php`: tarik libur nasional dari api-harilibur.netlify.app (normalisasi tanggal, dedup, hanya nasional)
+- [x] **O3** Halaman pratinjau tarik API (pilih tahun, centang tanggal baru, tipe Penuh/Acara, status Baru/Sudah Ada) + simpan idempoten
+
+### Checkpoint O
+
+- [x] `php artisan test` hijau (244 test), `npm run build` hijau, pint hijau, verifikasi browser kalender & API (16 libur nasional terambil)

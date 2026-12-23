@@ -71,6 +71,7 @@
                 this.editing = null;
                 this.fields = this.kosong();
                 this.open = true;
+                window.document.getElementById('form-libur')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 this.$nextTick(() => this.$refs.jenis?.focus());
             },
             bukaEdit(data) {
@@ -95,15 +96,21 @@
                     is_libur: o.is_libur ?? false,
                 };
                 this.open = true;
+                window.document.getElementById('form-libur')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 this.$nextTick(() => this.$refs.jenis?.focus());
             },
-            tutup() { this.open = false; },
+            tutup() {
+                this.editing = null;
+                this.fields = this.kosong();
+            },
         }"
         @keydown.escape.window="tutup()"
         class="space-y-4"
     >
         <x-absensi.settings-tabs active="libur" />
 
+        <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <div class="space-y-4">
         <section aria-labelledby="kalender-bulanan" class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
                 <div>
@@ -199,14 +206,13 @@
                 <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Tampilkan</button>
             </form>
 
-            <button
-                type="button"
-                @click="bukaTambah()"
-                class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+            <a
+                href="{{ route('admin.kalender-libur.api') }}"
+                class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 text-sm font-medium text-blue-800 transition-colors duration-150 hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
             >
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                <span>Tambah Entri</span>
-            </button>
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                <span>Tarik Libur Nasional (API)</span>
+            </a>
         </div>
 
         @if ($errors->any())
@@ -315,7 +321,7 @@
                         @empty
                             <tr>
                                 <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">
-                                    Belum ada entri kalender libur. Gunakan tombol Tambah Entri untuk membuat data pertama.
+                                    Belum ada entri kalender libur. Gunakan form Tambah Hari Libur di samping untuk membuat data pertama.
                                 </td>
                             </tr>
                         @endforelse
@@ -330,20 +336,11 @@
             @endif
         </div>
 
-        <div
-            x-show="open"
-            x-cloak
-            x-transition.opacity.duration.150ms
-            @click.self="tutup()"
-            class="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/40 p-4 sm:items-center"
-        >
-            <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-lg ring-1 ring-slate-200" role="dialog" aria-modal="true" aria-label="Form Kalender Libur">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 class="text-lg font-semibold text-slate-900" x-text="editing ? 'Ubah Entri Kalender' : 'Tambah Entri Kalender'"></h2>
-                    <button type="button" @click="tutup()" aria-label="Tutup form" class="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
-                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    </button>
-                </div>
+            </div>
+
+            <div class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80" id="form-libur">
+                <h2 class="text-sm font-bold uppercase tracking-wide text-slate-900" x-text="editing ? 'Ubah Hari Libur' : 'Tambah Hari Libur'"></h2>
+                <p class="mt-0.5 text-xs text-slate-500">Isi tanggal dan cakupan, lalu klik Tambah Libur.</p>
 
                 <form method="POST" :action="editing ? '{{ route('admin.kalender-libur.index') }}/' + editing : '{{ route('admin.kalender-libur.store') }}'" class="mt-4 space-y-4">
                     @csrf
@@ -473,9 +470,10 @@
                     </div>
 
                     <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-                        <button type="button" @click="tutup()" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Batal</button>
-                        <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
-                            <span x-text="editing ? 'Simpan Perubahan' : 'Simpan Entri'"></span>
+                        <button type="button" @click="tutup()" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Reset</button>
+                        <button type="submit" class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-800 px-4 text-sm font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            <span x-text="editing ? 'Simpan Perubahan' : 'Tambah Libur'"></span>
                         </button>
                     </div>
                 </form>

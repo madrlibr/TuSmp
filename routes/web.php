@@ -144,6 +144,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->only(['index', 'update']);
         Route::put('jadwal-harian', [JadwalHarianController::class, 'updateAll'])->name('jadwal-harian.update-all');
 
+        Route::get('kalender-libur/api', [KalenderLiburController::class, 'api'])->name('kalender-libur.api');
+        Route::post('kalender-libur/api', [KalenderLiburController::class, 'simpanApi'])->name('kalender-libur.api.store');
         Route::resource('kalender-libur', KalenderLiburController::class)
             ->parameters(['kalender-libur' => 'kalenderLibur'])
             ->only(['index', 'store', 'update', 'destroy']);

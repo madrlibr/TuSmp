@@ -8,6 +8,7 @@ use App\Models\KalenderLibur;
 use App\Models\Kelas;
 use App\Models\TahunAjaran;
 use App\Models\Tingkat;
+use App\Services\Absensi\HariLiburApiService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,85 @@ class KalenderLiburController extends Controller
             'bulanSebelumnya' => $awalBulan->copy()->subMonth()->format('Y-m'),
             'bulanBerikutnya' => $awalBulan->copy()->addMonth()->format('Y-m'),
         ]);
+    }
+
+    /**
+     * Preview national holidays fetched from the public API.
+     */
+    public function api(Request $request): View
+    {
+        $tahun = max(2020, min(2035, (int) $request->query('tahun', Carbon::now('Asia/Jakarta')->year)));
+        $items = [];
+        $error = null;
+
+        try {
+            $items = HariLiburApiService::fetch($tahun);
+        } catch (\Throwable $exception) {
+            $error = 'Gagal mengambil data dari API: '.$exception->getMessage();
+        }
+
+        $sudahAda = KalenderLibur::query()
+            ->whereYear('tanggal_mulai', $tahun)
+            ->pluck('tanggal_mulai')
+            ->map(fn ($tanggal): string => $tanggal->toDateString())
+            ->all();
+
+        return view('absensi.admin.kalender_libur.api', [
+            'tahun' => $tahun,
+            'items' => $items,
+            'sudahAda' => $sudahAda,
+            'error' => $error,
+        ]);
+    }
+
+    /**
+     * Save selected national holidays into the school calendar.
+     */
+    public function simpanApi(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tanggal' => ['required', 'array', 'min:1'],
+            'tanggal.*' => ['required', 'date'],
+            'nama' => ['required', 'array'],
+            'nama.*' => ['required', 'string', 'max:500'],
+            'tipe' => ['required', 'array'],
+            'tipe.*' => ['required', 'in:libur_penuh,acara'],
+        ]);
+
+        $sudahAda = KalenderLibur::query()
+            ->where(function ($query) use ($validated): void {
+                foreach ($validated['tanggal'] as $tanggal) {
+                    $query->orWhereDate('tanggal_mulai', $tanggal);
+                }
+            })
+            ->pluck('tanggal_mulai')
+            ->map(fn ($tanggal): string => $tanggal->toDateString())
+            ->all();
+
+        $tersimpan = 0;
+
+        foreach ($validated['tanggal'] as $indeks => $tanggal) {
+            if (in_array($tanggal, $sudahAda, true) || empty($validated['nama'][$indeks])) {
+                continue;
+            }
+
+            KalenderLibur::create([
+                'jenis' => 'satuan',
+                'cakupan' => 'seluruh',
+                'tipe' => $validated['tipe'][$indeks] ?? 'libur_penuh',
+                'tanggal_mulai' => $tanggal,
+                'tanggal_selesai' => $tanggal,
+                'keterangan' => $validated['nama'][$indeks],
+                'created_by' => $request->user()->id,
+            ]);
+
+            $sudahAda[] = $tanggal;
+            $tersimpan++;
+        }
+
+        return redirect()
+            ->route('admin.kalender-libur.index')
+            ->with('toast_success', $tersimpan.' hari libur nasional berhasil ditambahkan.');
     }
 
     /**
