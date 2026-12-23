@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\AlumniController;
 use App\Http\Controllers\Admin\KelasController;
+use App\Http\Controllers\Admin\PromosiKelasController;
 use App\Http\Controllers\Admin\SchoolProfileController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentDocumentController;
@@ -137,6 +139,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('kelas/destroy-all', [KelasController::class, 'destroyAll'])->name('kelas.destroy-all');
         Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
         Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);
+
+        Route::get('naik-kelas', [PromosiKelasController::class, 'index'])->name('naik-kelas.index');
+        Route::post('naik-kelas', [PromosiKelasController::class, 'store'])->name('naik-kelas.store');
+        Route::get('alumni', [AlumniController::class, 'index'])->name('alumni.index');
+        Route::get('alumni/{alumni}', [AlumniController::class, 'show'])->name('alumni.show');
 
         Route::resource('tahun-ajaran', TahunAjaranController::class)
             ->parameters(['tahun-ajaran' => 'tahunAjaran'])

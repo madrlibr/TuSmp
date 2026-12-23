@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\ScanRequest;
 use App\Models\Absensi;
 use App\Models\AbsensiKoordinatManualLog;
+use App\Models\Alumni;
 use App\Models\PengaturanAbsensi;
 use App\Models\Student;
 use App\Models\User;
@@ -100,6 +101,10 @@ class ScanController extends Controller
             $siswa = Student::with('kelas')->where('nisn', $nisn)->first();
 
             if (! $siswa) {
+                if (Alumni::query()->where('nisn', $nisn)->exists()) {
+                    return $this->tolak('Siswa sudah lulus (alumni) dan tidak dapat melakukan absensi lagi.');
+                }
+
                 return $this->tolak('NISN tidak ditemukan dalam data siswa.');
             }
 
