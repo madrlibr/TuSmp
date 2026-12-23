@@ -140,7 +140,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::resource('tahun-ajaran', TahunAjaranController::class)
             ->parameters(['tahun-ajaran' => 'tahunAjaran'])
-            ->only(['index', 'store', 'update', 'destroy']);
+            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
 
         Route::resource('jadwal-harian', JadwalHarianController::class)
             ->parameters(['jadwal-harian' => 'jadwalHarian'])

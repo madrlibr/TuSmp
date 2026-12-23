@@ -46,6 +46,13 @@ class TahunAjaranCrudTest extends TestCase
             ->assertSee('2026/2027 - Ganjil')
             ->assertSee('2026/2027 - Genap')
             ->assertSee('Total:', false)
+            ->assertSee(route('admin.tahun-ajaran.create'), false)
+            ->assertDontSee('name="tanggal_mulai"', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.tahun-ajaran.create'))
+            ->assertOk()
+            ->assertSee('Tambah Tahun Ajaran')
             ->assertSee('name="nama"', false)
             ->assertSee('name="semester"', false)
             ->assertSee('name="tanggal_mulai"', false)
@@ -103,6 +110,13 @@ class TahunAjaranCrudTest extends TestCase
             'tanggal_selesai' => '2026-12-19',
             'is_active' => true,
         ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.tahun-ajaran.edit', $tahun))
+            ->assertOk()
+            ->assertSee('Ubah Tahun Ajaran')
+            ->assertSee('2026/2027 - Ganjil')
+            ->assertSee('2026-07-13', false);
 
         $this->actingAs($admin)
             ->put(route('admin.tahun-ajaran.update', $tahun), [

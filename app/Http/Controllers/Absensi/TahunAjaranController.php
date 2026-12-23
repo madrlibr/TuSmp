@@ -39,6 +39,14 @@ class TahunAjaranController extends Controller
     }
 
     /**
+     * Show the form for creating a new academic year.
+     */
+    public function create(): View
+    {
+        return view('absensi.admin.tahun_ajaran.create');
+    }
+
+    /**
      * Store a newly created academic year.
      */
     public function store(TahunAjaranRequest $request): RedirectResponse
@@ -54,6 +62,16 @@ class TahunAjaranController extends Controller
         return redirect()
             ->route('admin.tahun-ajaran.index')
             ->with('toast_success', 'Tahun ajaran baru berhasil ditambahkan.');
+    }
+
+    /**
+     * Show the form for editing the specified academic year.
+     */
+    public function edit(TahunAjaran $tahunAjaran): View
+    {
+        return view('absensi.admin.tahun_ajaran.edit', [
+            'tahunAjaran' => $tahunAjaran,
+        ]);
     }
 
     /**
