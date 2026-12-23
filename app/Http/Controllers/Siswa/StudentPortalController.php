@@ -14,8 +14,35 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentPortalController extends Controller
 {
-    public function __construct(private readonly StudentDataService $studentService)
+    public function __construct(private readonly StudentDataService $studentService) {}
+
+    /**
+     * Show the read-only student profile overview.
+     */
+    public function show(Request $request): View
     {
+        $student = $this->studentService->resolveForUser($request->user());
+
+        $total = 0;
+        $terisi = 0;
+
+        foreach ($student->getAttributes() as $kunci => $nilai) {
+            if (in_array($kunci, ['id', 'user_id', 'created_at', 'updated_at', 'deleted_at'], true)) {
+                continue;
+            }
+
+            $total++;
+
+            if ($nilai !== null && $nilai !== '') {
+                $terisi++;
+            }
+        }
+
+        return view('siswa.data.show', [
+            'student' => $student,
+            'persentase' => $total > 0 ? round($terisi / $total * 100) : 0,
+            'activeTab' => 'data',
+        ]);
     }
 
     /**

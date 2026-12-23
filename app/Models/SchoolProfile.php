@@ -18,7 +18,21 @@ class SchoolProfile extends Model
         'operational_hours',
         'map_embed_url',
         'map_url',
+        'tagline',
+        'achievement_count',
+        'instagram_url',
+        'facebook_url',
+        'youtube_url',
+        'ppdb_url',
+        'elearning_url',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'achievement_count' => 'integer',
+        ];
+    }
 
     /**
      * Get the single school profile record, if it has been configured.

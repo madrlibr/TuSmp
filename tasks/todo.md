@@ -130,3 +130,47 @@
 ### Checkpoint I
 
 - [x] `php artisan test` hijau (223 test), `npm run build` hijau, pint hijau
+
+## Cetak Kartu Siswa (21 Des 2026)
+
+- [x] **K1** Paket `bacon/bacon-qr-code` dipasang (QR lokal `S:<NISN>`, tanpa API eksternal)
+- [x] **K2** `KartuSiswaService`: payload/SVG QR + data kartu (foto, nama, NISN, kelas, TTL, alamat, username, password awal)
+- [x] **K3** Halaman seleksi siswa: filter tingkat/rombel/pencarian + multi-select + pratinjau + PDF depan/belakang
+- [x] **K4** Depan portrait 50×80 mm (foto, nama, NISN, QR); belakang landscape 80×50 mm (nama, TTL, NISN, alamat, username & password)
+
+### Checkpoint J
+
+- [x] `php artisan test` hijau (231 test), `npm run build` hijau, pint hijau, pratinjau terverifikasi di browser
+
+## Penyesuaian ke referensi (21 Des 2026)
+
+- [x] **K5** Sistem cetak disamakan dengan referensi: halaman seleksi rombel/individual, panel pengaturan (sisi, layout grid2x5/grid3x4/pair, password, file), pratinjau A4 per lembar, Cetak/Download via html2pdf.js, dan `cetak()` DomPDF depan+belakang (zip untuk `both`)
+- [x] **K6** Desain kartu memakai template referensi (tanpa jurusan/kejuruan sesuai aturan proyek); QR lokal dipakai di pratinjau dan PDF
+- [x] **K7** Hapus view kartu buatan sebelumnya yang sudah tidak dipakai
+
+### Checkpoint K
+
+- [x] `php artisan test` hijau (233 test), `npm run build` hijau, pint hijau
+
+## Perombakan UI Portal Siswa (21 Des 2026)
+
+- [x] **U1** Sidebar siswa: hapus grup duplikat, satu grup "Portal Siswa" (Dashboard, Absensi Saya, Riwayat Absensi, Data Siswa, Berkas Siswa)
+- [x] **U2** Header sidebar diganti profil siswa (foto/inisial, nama, NISN) menyerupai referensi
+- [x] **U3** Scrim sidebar dengan blur kuat + animasi masuk/keluar; sidebar slide halus
+- [x] **U4** Topbar sticky + tombol dashboard & profil siswa
+- [x] **U5** Animasi loading awal, fade-in konten, dan transisi komponen
+
+### Checkpoint L
+
+- [x] `php artisan test` hijau (235 test), `npm run build` hijau, verifikasi browser sidebar & topbar siswa
+
+## Penyesuaian 22 Des 2026
+
+- [x] **M1** Overlay modal dinaikkan di atas sidebar (`z-[100]`) di seluruh halaman yang memakai modal
+- [x] **M2** Halaman baru `siswa.data.show`: Data Diri Siswa mode view (profil, kelengkapan data, Cetak Biodata, Edit Biodata, tab data)
+- [x] **M3** Form data siswa dipecah: tab A. Data Pribadi, B. Tempat Tinggal, C. Kesehatan, D. Bantuan & Rekening
+- [x] **M4** Command palette pencarian menu dengan shortcut Ctrl+K / ⌘K, navigasi ↑↓ + Enter, Escape
+
+### Checkpoint M
+
+- [x] `php artisan test` hijau (239 test), `npm run build` hijau, pint hijau, verifikasi browser command palette & halaman data siswa

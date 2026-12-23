@@ -217,7 +217,7 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="index-avatar-preview-name"
-        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs"
+        class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs"
     >
         <div id="index-avatar-preview-dialog" class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200">
             <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
@@ -440,3 +440,4 @@
         });
     </script>
 </x-app-layout>
+

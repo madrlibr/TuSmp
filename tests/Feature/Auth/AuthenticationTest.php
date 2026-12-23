@@ -18,6 +18,8 @@ class AuthenticationTest extends TestCase
         $response->assertDontSee('login-split-error');
         $response->assertSee('Selamat datang di Sistem TU SMPN 3 Cipatat');
         $response->assertSee('toggle-password-visibility');
+        $response->assertSee('Kembali ke halaman utama');
+        $response->assertSee('href="' . url('/') . '"', false);
         $response->assertDontSee('Forgot password?');
         $response->assertDontSee('GitHub');
         $response->assertDontSee('Month-end close');
