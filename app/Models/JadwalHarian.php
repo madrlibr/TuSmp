@@ -32,6 +32,7 @@ class JadwalHarian extends Model
         'jam_mulai_pulang',
         'durasi_pulang',
         'is_libur',
+        'catatan',
     ];
 
     /**

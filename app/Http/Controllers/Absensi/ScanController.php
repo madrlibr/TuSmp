@@ -38,8 +38,17 @@ class ScanController extends Controller
      */
     public function index(): View
     {
+        $terakhir = Absensi::query()
+            ->with('student.kelas')
+            ->whereDate('tanggal', Carbon::now('Asia/Jakarta')->toDateString())
+            ->whereNotNull('student_id')
+            ->orderByDesc('id')
+            ->limit(8)
+            ->get();
+
         return view('absensi.guru.scan', [
             'pengaturan' => PengaturanAbsensi::current(),
+            'terakhir' => $terakhir,
         ]);
     }
 

@@ -7,7 +7,9 @@ use App\Models\KalenderLibur;
 use App\Models\Kelas;
 use App\Models\Tingkat;
 use App\Models\User;
+use App\Services\Absensi\JadwalResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class KalenderLiburCrudTest extends TestCase
@@ -52,7 +54,7 @@ class KalenderLiburCrudTest extends TestCase
             ->assertSee('name="tanggal_mulai"', false)
             ->assertSee('name="tanggal_selesai"', false)
             ->assertSee('name="target_tingkat_id"', false)
-            ->assertSee('name="target_kelas_id"', false)
+            ->assertSee('Berlaku untuk Kelas')
             ->assertSee('name="jam_mulai_pulang"', false);
     }
 
@@ -84,6 +86,41 @@ class KalenderLiburCrudTest extends TestCase
             'created_by' => $admin->id,
         ]);
         $this->assertSame(0, JadwalKhusus::count());
+    }
+
+    public function test_libur_bisa_multi_select_beberapa_kelas(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $kelasA = Kelas::factory()->create(['nama_kelas' => 'VII A']);
+        $kelasB = Kelas::factory()->create(['nama_kelas' => 'VII B']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.kalender-libur.index'))
+            ->assertOk()
+            ->assertSee('name="target_kelas_ids[]"', false)
+            ->assertSee('Berlaku untuk Kelas');
+
+        $this->actingAs($admin)
+            ->post(route('admin.kalender-libur.store'), [
+                'jenis' => 'satuan',
+                'cakupan' => 'kelas',
+                'tipe' => 'libur_penuh',
+                'tanggal_mulai' => '2026-12-20',
+                'tanggal_selesai' => '2026-12-20',
+                'target_kelas_ids' => [$kelasA->id, $kelasB->id],
+                'keterangan' => 'Libur dua rombel',
+            ])
+            ->assertSessionHas('toast_success');
+
+        $libur = KalenderLibur::firstOrFail();
+
+        $this->assertSame([$kelasA->id, $kelasB->id], $libur->daftarKelasIds());
+
+        $resolver = app(JadwalResolver::class);
+        $waktu = Carbon::parse('2026-12-20 07:00:00', 'Asia/Jakarta');
+
+        $this->assertTrue($resolver->resolve($waktu, $kelasA->id, $kelasA->tingkat_id)->is_libur);
+        $this->assertTrue($resolver->resolve($waktu, $kelasB->id, $kelasB->tingkat_id)->is_libur);
     }
 
     public function test_admin_bisa_menambah_acara_dengan_jadwal_khusus(): void
@@ -183,6 +220,26 @@ class KalenderLiburCrudTest extends TestCase
         $this->assertDatabaseHas('kalender_libur', ['id' => $libur->id, 'keterangan' => 'Ujian ulang']);
         $this->assertSame('09:00', $libur->jadwalKhusus()->firstOrFail()->jam_mulai_pulang);
         $this->assertSame(1, JadwalKhusus::count());
+    }
+
+    public function test_admin_bisa_pilih_semua_dan_hapus_banyak_hari_libur(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $a = KalenderLibur::create($this->dataDasar());
+        $b = KalenderLibur::create(array_merge($this->dataDasar(), ['keterangan' => 'Libur Kedua', 'tanggal_mulai' => '2026-12-25', 'tanggal_selesai' => '2026-12-25']));
+
+        $this->actingAs($admin)
+            ->get(route('admin.kalender-libur.index'))
+            ->assertOk()
+            ->assertSee('Pilih Semua')
+            ->assertSee('Hapus Terpilih')
+            ->assertSee('name="ids[]"', false);
+
+        $this->actingAs($admin)
+            ->post(route('admin.kalender-libur.hapus-banyak'), ['ids' => [$a->id, $b->id]])
+            ->assertSessionHas('toast_success');
+
+        $this->assertSame(0, KalenderLibur::count());
     }
 
     public function test_admin_bisa_menghapus_entri_beserta_jadwal_khususnya(): void

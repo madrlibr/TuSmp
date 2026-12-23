@@ -317,6 +317,13 @@
                                     </a>
 
                                     <a
+                                        href="{{ route('admin.students.kartu', $student) }}"
+                                        class="inline-flex h-8 items-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800"
+                                    >
+                                        Kartu
+                                    </a>
+
+                                    <a
                                         href="{{ route('admin.students.documents', $editParams) }}"
                                         class="inline-flex h-8 items-center rounded-md border border-blue-200 bg-blue-50 px-2.5 text-xs font-medium text-blue-800 transition-colors duration-150 hover:bg-blue-100"
                                     >

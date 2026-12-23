@@ -33,6 +33,23 @@ class DataSiswaViewTest extends TestCase
             ->assertSee('Akademik &amp; Asal', false);
     }
 
+    public function test_template_biodata_dapat_dicetak(): void
+    {
+        $user = User::factory()->withRole(User::ROLE_SISWA)->create(['name' => 'Siswa Biodata']);
+        Student::factory()->create([
+            'user_id' => $user->id,
+            'nisn' => '1799999991',
+            'nama' => 'Siswa Biodata',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('siswa.data.biodata'))
+            ->assertOk()
+            ->assertSee('Biodata Siswa')
+            ->assertSee('Kelengkapan Dokumen')
+            ->assertSee('1799999991');
+    }
+
     public function test_halaman_edit_tetap_tersedia_dengan_sub_tab(): void
     {
         $user = User::factory()->withRole(User::ROLE_SISWA)->create();

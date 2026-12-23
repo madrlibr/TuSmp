@@ -31,7 +31,15 @@ class KalenderLiburRequest extends FormRequest
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'target_tingkat_id' => ['nullable', 'required_if:cakupan,tingkat', 'exists:tingkat,id'],
-            'target_kelas_id' => ['nullable', 'required_if:cakupan,kelas', 'exists:kelas,id'],
+            'target_kelas_id' => [
+                'nullable',
+                'exists:kelas,id',
+                Rule::requiredIf(fn () => $this->input('cakupan') === 'kelas'
+                    && empty($this->input('target_kelas_ids'))
+                    && empty($this->input('target_kelas_id'))),
+            ],
+            'target_kelas_ids' => ['nullable', 'array', 'min:1'],
+            'target_kelas_ids.*' => ['integer', 'exists:kelas,id'],
             'keterangan' => ['nullable', 'string', 'max:500'],
             'jam_masuk' => ['nullable', 'date_format:H:i'],
             'toleransi_terlambat' => ['nullable', 'integer', 'min:0'],

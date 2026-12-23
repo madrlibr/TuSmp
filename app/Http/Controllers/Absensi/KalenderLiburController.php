@@ -8,6 +8,7 @@ use App\Models\KalenderLibur;
 use App\Models\Kelas;
 use App\Models\TahunAjaran;
 use App\Models\Tingkat;
+use App\Services\Absensi\HariLiburApiService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,8 @@ class KalenderLiburController extends Controller
             'tahunAjarans' => $tahunAjarans,
             'tahunAjaranId' => $tahunAjaranId,
             'tingkats' => Tingkat::query()->select(['id', 'nama_tingkat', 'kode_tingkat'])->orderBy('kode_tingkat')->get(),
-            'kelas' => Kelas::query()->select(['id', 'nama_kelas'])->orderBy('nama_kelas')->get(),
+            'kelas' => Kelas::query()->select(['id', 'nama_kelas', 'tingkat_id'])->orderBy('nama_kelas')->get(),
+            'kelasById' => Kelas::query()->pluck('nama_kelas', 'id'),
             'bulan' => $bulan,
             'labelBulan' => $awalBulan->translatedFormat('F Y'),
             'jumlahHari' => $awalBulan->daysInMonth,
@@ -80,11 +82,90 @@ class KalenderLiburController extends Controller
     }
 
     /**
+     * Preview national holidays fetched from the public API.
+     */
+    public function api(Request $request): View
+    {
+        $tahun = max(2020, min(2035, (int) $request->query('tahun', Carbon::now('Asia/Jakarta')->year)));
+        $items = [];
+        $error = null;
+
+        try {
+            $items = HariLiburApiService::fetch($tahun);
+        } catch (\Throwable $exception) {
+            $error = 'Gagal mengambil data dari API: '.$exception->getMessage();
+        }
+
+        $sudahAda = KalenderLibur::query()
+            ->whereYear('tanggal_mulai', $tahun)
+            ->pluck('tanggal_mulai')
+            ->map(fn ($tanggal): string => $tanggal->toDateString())
+            ->all();
+
+        return view('absensi.admin.kalender_libur.api', [
+            'tahun' => $tahun,
+            'items' => $items,
+            'sudahAda' => $sudahAda,
+            'error' => $error,
+        ]);
+    }
+
+    /**
+     * Save selected national holidays into the school calendar.
+     */
+    public function simpanApi(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tanggal' => ['required', 'array', 'min:1'],
+            'tanggal.*' => ['required', 'date'],
+            'nama' => ['required', 'array'],
+            'nama.*' => ['required', 'string', 'max:500'],
+            'tipe' => ['required', 'array'],
+            'tipe.*' => ['required', 'in:libur_penuh,acara'],
+        ]);
+
+        $sudahAda = KalenderLibur::query()
+            ->where(function ($query) use ($validated): void {
+                foreach ($validated['tanggal'] as $tanggal) {
+                    $query->orWhereDate('tanggal_mulai', $tanggal);
+                }
+            })
+            ->pluck('tanggal_mulai')
+            ->map(fn ($tanggal): string => $tanggal->toDateString())
+            ->all();
+
+        $tersimpan = 0;
+
+        foreach ($validated['tanggal'] as $indeks => $tanggal) {
+            if (in_array($tanggal, $sudahAda, true) || empty($validated['nama'][$indeks])) {
+                continue;
+            }
+
+            KalenderLibur::create([
+                'jenis' => 'satuan',
+                'cakupan' => 'seluruh',
+                'tipe' => $validated['tipe'][$indeks] ?? 'libur_penuh',
+                'tanggal_mulai' => $tanggal,
+                'tanggal_selesai' => $tanggal,
+                'keterangan' => $validated['nama'][$indeks],
+                'created_by' => $request->user()->id,
+            ]);
+
+            $sudahAda[] = $tanggal;
+            $tersimpan++;
+        }
+
+        return redirect()
+            ->route('admin.kalender-libur.index')
+            ->with('toast_success', $tersimpan.' hari libur nasional berhasil ditambahkan.');
+    }
+
+    /**
      * Store a new calendar entry and its optional special schedule.
      */
     public function store(KalenderLiburRequest $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $this->normalisasiTarget($request->validated());
         $data['created_by'] = $request->user()->id;
 
         $kalenderLibur = KalenderLibur::create($data);
@@ -104,7 +185,7 @@ class KalenderLiburController extends Controller
      */
     public function update(KalenderLiburRequest $request, KalenderLibur $kalenderLibur): RedirectResponse
     {
-        $kalenderLibur->update($request->validated());
+        $kalenderLibur->update($this->normalisasiTarget($request->validated()));
 
         $override = $this->overrideData($request);
 
@@ -123,6 +204,28 @@ class KalenderLiburController extends Controller
     }
 
     /**
+     * Remove multiple selected calendar entries with their special schedules.
+     */
+    public function hapusBanyak(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:kalender_libur,id'],
+        ]);
+
+        $kalenderLiburs = KalenderLibur::whereIn('id', $validated['ids'])->get();
+
+        foreach ($kalenderLiburs as $kalenderLibur) {
+            $kalenderLibur->jadwalKhusus()->delete();
+            $kalenderLibur->delete();
+        }
+
+        return redirect()
+            ->route('admin.kalender-libur.index')
+            ->with('toast_success', $kalenderLiburs->count().' hari libur berhasil dihapus.');
+    }
+
+    /**
      * Remove a calendar entry together with its special schedule.
      */
     public function destroy(KalenderLibur $kalenderLibur): RedirectResponse
@@ -132,6 +235,30 @@ class KalenderLiburController extends Controller
         return redirect()
             ->route('admin.kalender-libur.index')
             ->with('toast_success', 'Entri kalender berhasil dihapus.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalisasiTarget(array $data): array
+    {
+        if (($data['cakupan'] ?? '') === 'kelas') {
+            $ids = array_values(array_unique(array_filter(array_map(
+                'intval',
+                array_merge(
+                    (array) ($data['target_kelas_ids'] ?? []),
+                    ! empty($data['target_kelas_id']) ? [$data['target_kelas_id']] : []
+                )
+            ))));
+            $data['target_kelas_ids'] = $ids;
+            $data['target_kelas_id'] = $ids[0] ?? null;
+        } else {
+            $data['target_kelas_ids'] = null;
+            $data['target_kelas_id'] = null;
+        }
+
+        return $data;
     }
 
     /**

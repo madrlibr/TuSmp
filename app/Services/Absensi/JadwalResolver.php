@@ -51,7 +51,7 @@ final class JadwalResolver
             return match ($item->cakupan) {
                 'seluruh' => true,
                 'tingkat' => $tingkatId !== null && $item->target_tingkat_id === $tingkatId,
-                'kelas' => $kelasId !== null && $item->target_kelas_id === $kelasId,
+                'kelas' => $kelasId !== null && in_array($kelasId, $item->daftarKelasIds(), true),
                 default => false,
             };
         });

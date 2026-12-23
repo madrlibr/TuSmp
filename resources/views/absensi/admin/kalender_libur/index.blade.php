@@ -22,6 +22,7 @@
                 tanggal_selesai: '',
                 target_tingkat_id: '',
                 target_kelas_id: '',
+                target_kelas_ids: [],
                 keterangan: '',
                 jam_masuk: null,
                 toleransi_terlambat: null,
@@ -51,7 +52,10 @@
             },
             bersihkanTarget() {
                 if (this.fields.cakupan !== 'tingkat') this.fields.target_tingkat_id = '';
-                if (this.fields.cakupan !== 'kelas') this.fields.target_kelas_id = '';
+                if (this.fields.cakupan !== 'kelas') {
+                    this.fields.target_kelas_id = '';
+                    this.fields.target_kelas_ids = [];
+                }
             },
             bersihkanOverride() {
                 if (this.fields.tipe !== 'acara') {
@@ -67,6 +71,7 @@
                 this.editing = null;
                 this.fields = this.kosong();
                 this.open = true;
+                window.document.getElementById('form-libur')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 this.$nextTick(() => this.$refs.jenis?.focus());
             },
             bukaEdit(data) {
@@ -81,6 +86,7 @@
                     tanggal_selesai: data.tanggal_selesai,
                     target_tingkat_id: data.target_tingkat_id ?? '',
                     target_kelas_id: data.target_kelas_id ?? '',
+                    target_kelas_ids: data.target_kelas_ids ?? [],
                     keterangan: data.keterangan ?? '',
                     jam_masuk: o.jam_masuk ?? null,
                     toleransi_terlambat: o.toleransi_terlambat ?? null,
@@ -90,15 +96,21 @@
                     is_libur: o.is_libur ?? false,
                 };
                 this.open = true;
+                window.document.getElementById('form-libur')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 this.$nextTick(() => this.$refs.jenis?.focus());
             },
-            tutup() { this.open = false; },
+            tutup() {
+                this.editing = null;
+                this.fields = this.kosong();
+            },
         }"
         @keydown.escape.window="tutup()"
         class="space-y-4"
     >
         <x-absensi.settings-tabs active="libur" />
 
+        <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <div class="space-y-4">
         <section aria-labelledby="kalender-bulanan" class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
                 <div>
@@ -159,6 +171,7 @@
                                         'keterangan' => $entri->keterangan,
                                         'target_tingkat_id' => $entri->target_tingkat_id,
                                         'target_kelas_id' => $entri->target_kelas_id,
+                                        'target_kelas_ids' => $entri->daftarKelasIds(),
                                         'jadwal_khusus' => $entri->jadwalKhusus ? [
                                             'jam_masuk' => $entri->jadwalKhusus->jam_masuk,
                                             'toleransi_terlambat' => $entri->jadwalKhusus->toleransi_terlambat,
@@ -193,14 +206,13 @@
                 <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Tampilkan</button>
             </form>
 
-            <button
-                type="button"
-                @click="bukaTambah()"
-                class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+            <a
+                href="{{ route('admin.kalender-libur.api') }}"
+                class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 text-sm font-medium text-blue-800 transition-colors duration-150 hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
             >
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                <span>Tambah Entri</span>
-            </button>
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                <span>Tarik Libur Nasional (API)</span>
+            </a>
         </div>
 
         @if ($errors->any())
@@ -215,11 +227,29 @@
         @endif
 
         <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 sm:px-5">
+                <p class="text-xs text-slate-500"><span id="jumlah-terpilih-libur">0</span> dipilih dari {{ $kalenderLiburs->total() }} hari libur</p>
+                <div class="flex gap-2">
+                    <button type="button" id="pilih-semua-libur" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Pilih Semua</button>
+                    <button type="button" id="kosongkan-pilihan-libur" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Kosongkan</button>
+                    <form method="POST" action="{{ route('admin.kalender-libur.hapus-banyak') }}" id="form-hapus-banyak-libur" onsubmit="return confirm('Hapus hari libur yang dipilih?')">
+                        @csrf
+                        <div id="ids-hapus-libur"></div>
+                        <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-medium text-red-700 transition-colors duration-150 hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                            Hapus Terpilih
+                        </button>
+                    </form>
+                </div>
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm whitespace-nowrap">
                     <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-600">
                         <tr>
-                            <th scope="col" class="py-3 pr-4 pl-4 sm:pl-5">Tanggal</th>
+                            <th scope="col" class="w-12 py-3 pl-4 sm:pl-5">
+                                <input type="checkbox" id="pilih-semua-checkbox" class="size-4 cursor-pointer rounded border-slate-300 text-blue-800 focus:ring-blue-800" aria-label="Pilih semua baris">
+                            </th>
+                            <th scope="col" class="py-3 pr-4">Tanggal</th>
                             <th scope="col" class="px-4 py-3">Jenis</th>
                             <th scope="col" class="px-4 py-3">Cakupan</th>
                             <th scope="col" class="px-4 py-3">Tipe</th>
@@ -231,14 +261,30 @@
                     <tbody class="divide-y divide-slate-200">
                         @forelse ($kalenderLiburs as $item)
                             <tr class="transition-colors duration-150 hover:bg-blue-50/40">
-                                <td class="py-3 pr-4 pl-4 text-slate-700 sm:pl-5">
+                                <td class="py-3 pl-4 sm:pl-5">
+                                    <input type="checkbox" name="ids[]" value="{{ $item->id }}" class="pilih-libur size-4 cursor-pointer rounded border-slate-300 text-blue-800 focus:ring-blue-800" aria-label="Pilih libur {{ $item->keterangan ?: $item->tanggal_mulai->translatedFormat('d F Y') }}">
+                                </td>
+                                <td class="py-3 pr-4 text-slate-700">
                                     {{ $item->tanggal_mulai->translatedFormat('d F Y') }}
                                     @if ($item->tanggal_selesai->toDateString() !== $item->tanggal_mulai->toDateString())
                                         <span class="block text-xs text-slate-500">s.d. {{ $item->tanggal_selesai->translatedFormat('d F Y') }}</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->jenis) }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->cakupan) }}</td>
+                                <td class="px-4 py-3 text-slate-600">
+                                    @if ($item->cakupan === 'kelas' && ! empty($item->daftarKelasIds()))
+                                        @php $namaKelas = collect($item->daftarKelasIds())->map(fn ($id) => $kelasById[$id] ?? null)->filter()->values(); @endphp
+                                        <span class="inline-flex flex-wrap gap-1">
+                                            @foreach ($namaKelas as $nama)
+                                                <span class="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800">{{ $nama }}</span>
+                                            @endforeach
+                                        </span>
+                                    @elseif ($item->cakupan === 'tingkat')
+                                        {{ $item->targetTingkat?->nama_tingkat ?? ucfirst($item->cakupan) }}
+                                    @else
+                                        <span class="inline-flex rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800">Semua Kelas</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3">
                                     @if ($item->tipe === 'libur_penuh')
                                         <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-800/20">Libur penuh</span>
@@ -270,6 +316,7 @@
                                                 'tanggal_selesai' => $item->tanggal_selesai->format('Y-m-d'),
                                                 'target_tingkat_id' => $item->target_tingkat_id,
                                                 'target_kelas_id' => $item->target_kelas_id,
+                                                'target_kelas_ids' => $item->daftarKelasIds(),
                                                 'keterangan' => $item->keterangan,
                                                 'jadwal_khusus' => $item->jadwalKhusus ? [
                                                     'jam_masuk' => $item->jadwalKhusus->jam_masuk,
@@ -294,8 +341,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">
-                                    Belum ada entri kalender libur. Gunakan tombol Tambah Entri untuk membuat data pertama.
+                                <td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">
+                                    Belum ada entri kalender libur. Gunakan form Tambah Hari Libur di samping untuk membuat data pertama.
                                 </td>
                             </tr>
                         @endforelse
@@ -310,20 +357,11 @@
             @endif
         </div>
 
-        <div
-            x-show="open"
-            x-cloak
-            x-transition.opacity.duration.150ms
-            @click.self="tutup()"
-            class="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/40 p-4 sm:items-center"
-        >
-            <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-lg ring-1 ring-slate-200" role="dialog" aria-modal="true" aria-label="Form Kalender Libur">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 class="text-lg font-semibold text-slate-900" x-text="editing ? 'Ubah Entri Kalender' : 'Tambah Entri Kalender'"></h2>
-                    <button type="button" @click="tutup()" aria-label="Tutup form" class="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
-                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    </button>
-                </div>
+            </div>
+
+            <div class="rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200/80" id="form-libur">
+                <h2 class="text-sm font-bold uppercase tracking-wide text-slate-900" x-text="editing ? 'Ubah Hari Libur' : 'Tambah Hari Libur'"></h2>
+                <p class="mt-0.5 text-xs text-slate-500">Isi tanggal dan cakupan, lalu klik Tambah Libur.</p>
 
                 <form method="POST" :action="editing ? '{{ route('admin.kalender-libur.index') }}/' + editing : '{{ route('admin.kalender-libur.store') }}'" class="mt-4 space-y-4">
                     @csrf
@@ -377,25 +415,42 @@
                         </div>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2" x-show="fields.cakupan !== 'seluruh'">
-                        <div x-show="fields.cakupan === 'tingkat'">
-                            <label for="kl-tingkat" class="mb-1.5 block text-sm font-medium text-slate-800">Tingkat</label>
-                            <select id="kl-tingkat" name="target_tingkat_id" x-model="fields.target_tingkat_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                                <option value="">Pilih tingkat</option>
-                                @foreach ($tingkats as $tingkat)
-                                    <option value="{{ $tingkat->id }}">{{ $tingkat->kode_tingkat }} ({{ $tingkat->nama_tingkat }})</option>
-                                @endforeach
-                            </select>
+                    <div x-show="fields.cakupan === 'tingkat'">
+                        <label for="kl-tingkat" class="mb-1.5 block text-sm font-medium text-slate-800">Tingkat</label>
+                        <select id="kl-tingkat" name="target_tingkat_id" x-model="fields.target_tingkat_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                            <option value="">Pilih tingkat</option>
+                            @foreach ($tingkats as $tingkat)
+                                <option value="{{ $tingkat->id }}">{{ $tingkat->kode_tingkat }} ({{ $tingkat->nama_tingkat }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div x-show="fields.cakupan === 'kelas'" class="space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-sm font-medium text-slate-800">Berlaku untuk Kelas</span>
+                            <div class="flex gap-2">
+                                <button type="button" @click="fields.target_kelas_ids = @js($kelas->pluck('id')->all())" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Semua</button>
+                                <button type="button" @click="fields.target_kelas_ids = []" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Kosongkan</button>
+                            </div>
                         </div>
-                        <div x-show="fields.cakupan === 'kelas'">
-                            <label for="kl-kelas" class="mb-1.5 block text-sm font-medium text-slate-800">Rombel</label>
-                            <select id="kl-kelas" name="target_kelas_id" x-model="fields.target_kelas_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                                <option value="">Pilih rombel</option>
-                                @foreach ($kelas as $kelasItem)
-                                    <option value="{{ $kelasItem->id }}">{{ $kelasItem->nama_kelas }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        <p class="text-xs text-slate-500">Kosongkan semua = berlaku untuk seluruh sekolah. Pilih beberapa rombel sekaligus bila diperlukan.</p>
+
+                        @foreach ($tingkats as $tingkat)
+                            @php $kelasTingkat = $kelas->where('tingkat_id', $tingkat->id)->values(); @endphp
+                            @if ($kelasTingkat->isNotEmpty())
+                                <div>
+                                    <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Kelas {{ $tingkat->kode_tingkat }} ({{ $tingkat->nama_tingkat }})</p>
+                                    <div class="grid gap-2 sm:grid-cols-2">
+                                        @foreach ($kelasTingkat as $kelasItem)
+                                            <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 transition-colors duration-150 hover:border-blue-300 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
+                                                <input type="checkbox" name="target_kelas_ids[]" value="{{ $kelasItem->id }}" x-model="fields.target_kelas_ids" class="size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800">
+                                                <span class="truncate">{{ $kelasItem->nama_kelas }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                        @endforeach
                     </div>
 
                     <div>
@@ -436,14 +491,68 @@
                     </div>
 
                     <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-                        <button type="button" @click="tutup()" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Batal</button>
-                        <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
-                            <span x-text="editing ? 'Simpan Perubahan' : 'Simpan Entri'"></span>
+                        <button type="button" @click="tutup()" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Reset</button>
+                        <button type="submit" class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-800 px-4 text-sm font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            <span x-text="editing ? 'Simpan Perubahan' : 'Tambah Libur'"></span>
                         </button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const pilih = [...document.querySelectorAll('.pilih-libur')];
+            const master = document.getElementById('pilih-semua-checkbox');
+            const jumlah = document.getElementById('jumlah-terpilih-libur');
+            const wadahIds = document.getElementById('ids-hapus-libur');
+
+            function perbarui() {
+                const terpilih = pilih.filter(function (input) { return input.checked; });
+
+                if (jumlah) jumlah.textContent = terpilih.length;
+                if (master) master.checked = pilih.length > 0 && terpilih.length === pilih.length;
+
+                if (wadahIds) {
+                    wadahIds.innerHTML = '';
+                    terpilih.forEach(function (input) {
+                        const hidden = document.createElement('input');
+                        hidden.type = 'hidden';
+                        hidden.name = 'ids[]';
+                        hidden.value = input.value;
+                        wadahIds.appendChild(hidden);
+                    });
+                }
+            }
+
+            pilih.forEach(function (input) { input.addEventListener('change', perbarui); });
+
+            master?.addEventListener('change', function () {
+                pilih.forEach(function (input) { input.checked = master.checked; });
+                perbarui();
+            });
+
+            document.getElementById('pilih-semua-libur')?.addEventListener('click', function () {
+                pilih.forEach(function (input) { input.checked = true; });
+                perbarui();
+            });
+
+            document.getElementById('kosongkan-pilihan-libur')?.addEventListener('click', function () {
+                pilih.forEach(function (input) { input.checked = false; });
+                perbarui();
+            });
+
+            document.getElementById('form-hapus-banyak-libur')?.addEventListener('submit', function (event) {
+                if (! pilih.some(function (input) { return input.checked; })) {
+                    event.preventDefault();
+                    window.alert('Pilih minimal satu hari libur.');
+                }
+            });
+
+            perbarui();
+        });
+    </script>
 </x-app-layout>
 

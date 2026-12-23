@@ -174,3 +174,36 @@
 ### Checkpoint M
 
 - [x] `php artisan test` hijau (239 test), `npm run build` hijau, pint hijau, verifikasi browser command palette & halaman data siswa
+
+## Perombakan 23 Des 2026
+
+- [x] **N1** Template cetak Biodata Siswa (`siswa.data.biodata`) mengikuti referensi
+- [x] **N2** Kalender libur: multi-select rombel (`target_kelas_ids` JSON) + resolver & tampilan daftar
+- [x] **N3** Jadwal harian: tabel inline 7 baris + simpan sekaligus + kolom catatan
+- [x] **N4** Template Rekap Guru semester/tahun mengikuti gaya ringkasan siswa
+- [x] **N5** UI Scan Absensi mengikuti referensi (tombol masuk/pulang, kamera gelap, jam & daftar scan terakhir)
+
+### Checkpoint N
+
+- [x] `php artisan test` hijau (242 test), `npm run build` hijau, pint hijau, verifikasi browser halaman scan
+
+## Kalender Libur & API (23 Des 2026)
+
+- [x] **O1** Hapus modal kalender libur: form "Tambah Hari Libur" inline di samping kalender (klik tanggal/Edit mengisi form yang sama)
+- [x] **O2** `HariLiburApiService` + `config/hari_libur.php`: tarik libur nasional dari api-harilibur.netlify.app (normalisasi tanggal, dedup, hanya nasional)
+- [x] **O3** Halaman pratinjau tarik API (pilih tahun, centang tanggal baru, tipe Penuh/Acara, status Baru/Sudah Ada) + simpan idempoten
+
+### Checkpoint O
+
+- [x] `php artisan test` hijau (244 test), `npm run build` hijau, pint hijau, verifikasi browser kalender & API (16 libur nasional terambil)
+
+## Perbaikan 23 Des 2026 (lanjutan)
+
+- [x] **P1** Daftar hari libur: checkbox per baris, Pilih Semua / Kosongkan / Hapus Terpilih (hapus massal)
+- [x] **P2** Jadwal harian: jam boleh kosong pada hari libur + pesan validasi Bahasa Indonesia (perbaiki `validation.required`)
+- [x] **P3** Overlay modal menutupi seluruh layer: hapus `transform` sisa animasi `.tu-masuk` yang membatasi `fixed` pada konten
+- [x] **P4** Halaman kartu siswa di Kelola Data Siswa (`admin.students.kartu`) + tombol "Kartu" di tabel
+
+### Checkpoint P
+
+- [x] `php artisan test` hijau (248 test), `npm run build` hijau, pint hijau, verifikasi browser overlay modal & halaman baru

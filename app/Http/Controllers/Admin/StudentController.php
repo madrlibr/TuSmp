@@ -9,6 +9,7 @@ use App\Models\StudentDocument;
 use App\Models\StudentDocumentSubmission;
 use App\Models\Tingkat;
 use App\Models\User;
+use App\Services\Absensi\KartuSiswaService;
 use App\Services\StudentDataService;
 use App\Support\AvatarImageHelper;
 use App\Support\StudentSpreadsheetHelper;
@@ -24,12 +25,11 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class StudentController extends Controller
 {
-    public function __construct(private readonly StudentDataService $studentService)
-    {
-    }
+    public function __construct(private readonly StudentDataService $studentService) {}
 
     /**
      * Display a paginated, searchable, and filterable list of students with gender counts.
@@ -218,7 +218,7 @@ class StudentController extends Controller
                 (bool) ($validated['apply_to_all'] ?? false)
             );
         } catch (\Throwable $e) {
-            if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof HttpExceptionInterface) {
                 throw $e;
             }
 
@@ -357,6 +357,19 @@ class StudentController extends Controller
     /**
      * Show Halaman 1: Data Siswa (Identitas, Tempat Tinggal, Kesehatan).
      */
+    /**
+     * Show the student attendance card (front & back) for viewing/printing.
+     */
+    public function kartu(Student $student): View
+    {
+        $card = app(KartuSiswaService::class)->buildCards(collect([$student]))->first();
+
+        return view('admin.students.kartu', [
+            'student' => $student,
+            'card' => $card,
+        ]);
+    }
+
     public function edit(Request $request, Student $student): View
     {
         $student->loadMissing('user:id,name,email,role');
