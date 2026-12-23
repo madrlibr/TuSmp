@@ -5,7 +5,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Naik Kelas</h1>
-                <p class="mt-1 text-sm text-slate-600">Pindahkan siswa ke tingkat berikutnya. Siswa kelas IX saat naik kelas akan dipindahkan ke modul Alumni.</p>
+                <p class="mt-1 text-sm text-slate-600">Siswa tiap tingkat di-rolling secara acak dan merata ke seluruh kelas tingkat berikutnya. Siswa kelas IX dipindahkan ke modul Alumni.</p>
             </div>
             <a
                 href="{{ route('admin.students.index') }}"
@@ -30,67 +30,101 @@
 
     @if ($rows->isEmpty())
         <div class="rounded-xl bg-white p-6 text-sm text-slate-600 shadow-xs ring-1 ring-slate-200/80">
-            Belum ada kelas dengan tingkat 7, 8, atau 9 (VII, VIII, IX) yang dapat diproses. Pastikan data tingkat dan kelas sudah sesuai.
+            Belum ada tingkat 7, 8, atau 9 (VII, VIII, IX) yang dapat diproses. Pastikan data tingkat dan kelas sudah sesuai.
         </div>
     @else
+        @php
+            $defaultTingkat = $rows->filter(fn ($row) => $row['bisa_diproses'])->pluck('tingkat.id')->all();
+            $selectedTingkat = array_map('intval', (array) old('tingkat_ids', $defaultTingkat));
+        @endphp
+
         <form method="POST" action="{{ route('admin.naik-kelas.store') }}" class="space-y-4"
-            onsubmit="return confirm('Proses naik kelas akan memindahkan siswa sesuai tujuan yang dipilih. Siswa kelas IX akan dipindahkan ke Alumni dan tidak dapat melakukan absensi lagi. Lanjutkan?');">
+            onsubmit="return confirm('Proses naik kelas akan me-rolling siswa secara acak ke seluruh kelas tingkat berikutnya. Siswa kelas IX akan dipindahkan ke Alumni dan tidak dapat melakukan absensi lagi. Lanjutkan?');">
             @csrf
 
             <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-                    <p class="text-sm font-medium text-slate-800">Pemetaan Kelas</p>
+                    <p class="text-sm font-medium text-slate-800">Rolling Otomatis per Tingkat</p>
                     <p class="text-xs text-slate-500 tabular-nums">
                         Total siswa aktif: <span class="font-semibold text-slate-800">{{ $totalSiswaAktif }}</span>
                     </p>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm whitespace-nowrap">
-                        <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-600">
-                            <tr>
-                                <th scope="col" class="py-3 pr-4 pl-4 sm:pl-5">Kelas Asal</th>
-                                <th scope="col" class="px-4 py-3">Tingkat</th>
-                                <th scope="col" class="px-4 py-3">Jumlah Siswa</th>
-                                <th scope="col" class="px-4 py-3">Tujuan Naik Kelas</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-200">
-                            @foreach ($rows as $row)
-                                @php
-                                    $kelas = $row['kelas'];
-                                    $tujuanTerpilih = (string) old('tujuan.'.$kelas->id, $row['tujuan_default']);
-                                @endphp
-                                <tr class="transition-colors duration-150 hover:bg-blue-50/40">
-                                    <td class="py-3 pr-4 pl-4 font-medium text-slate-900 sm:pl-5">{{ $kelas->nama_kelas }}</td>
-                                    <td class="px-4 py-3 text-slate-600">{{ $kelas->tingkat?->nama_tingkat ?? '-' }}</td>
-                                    <td class="px-4 py-3 text-slate-600 tabular-nums">{{ $row['jumlah'] }} siswa</td>
-                                    <td class="px-4 py-3">
-                                        @if ($row['is_alumni'])
-                                            <input type="hidden" name="tujuan[{{ $kelas->id }}]" value="alumni" />
+                <div class="divide-y divide-slate-200">
+                    @foreach ($rows as $row)
+                        @php
+                            $tingkat = $row['tingkat'];
+                            $checked = in_array((int) $tingkat->id, $selectedTingkat, true) && $row['bisa_diproses'];
+                            $namaTingkat = trim(($tingkat->kode_tingkat ? 'Tingkat '.$tingkat->kode_tingkat : $tingkat->nama_tingkat).' — '.$tingkat->nama_tingkat);
+                        @endphp
+                        <div @class([
+                            'flex flex-col gap-4 p-4 sm:p-5',
+                            'opacity-60' => ! $row['bisa_diproses'],
+                        ])>
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <label class="flex cursor-pointer items-start gap-3">
+                                    <input
+                                        type="checkbox"
+                                        name="tingkat_ids[]"
+                                        value="{{ $tingkat->id }}"
+                                        @checked($checked)
+                                        @disabled(! $row['bisa_diproses'])
+                                        class="mt-0.5 size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800 disabled:cursor-not-allowed"
+                                    />
+                                    <span>
+                                        <span class="block text-sm font-semibold text-slate-900">{{ $namaTingkat }}</span>
+                                        <span class="mt-0.5 block text-xs text-slate-500 tabular-nums">{{ $row['jumlah'] }} siswa siap diproses</span>
+                                    </span>
+                                </label>
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800 ring-1 ring-inset ring-blue-800/20">
+                                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4" /><path d="M20 7H4" /><path d="m8 21-4-4 4-4" /><path d="M4 17h16" /></svg>
+                                    Rolling acak &amp; merata
+                                </span>
+                            </div>
+
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <div class="rounded-lg bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
+                                    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Kelas Asal</p>
+                                    <div class="mt-2 flex flex-wrap gap-1.5">
+                                        @forelse ($row['kelas'] as $kelas)
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-300">
+                                                {{ $kelas->nama_kelas }}
+                                                <span class="text-slate-400 tabular-nums">({{ $kelas->students_count }})</span>
+                                            </span>
+                                        @empty
+                                            <span class="text-xs text-slate-500">Belum ada kelas.</span>
+                                        @endforelse
+                                    </div>
+                                </div>
+
+                                <div class="rounded-lg bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
+                                    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tujuan</p>
+                                    @if ($row['is_alumni'])
+                                        <div class="mt-2">
                                             <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-800/20">
-                                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z" /><path d="M6 12v5c3 3 9 3 12 0v-5" /></svg>
+                                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10-5z" /><path d="M6 12v5c3 3 9 3 12 0v-5" /></svg>
                                                 Alumni (Lulus)
                                             </span>
-                                        @elseif ($row['opsi']->isEmpty())
-                                            <span class="text-xs text-red-600">Belum ada kelas tingkat berikutnya. Buat kelas tujuan terlebih dahulu.</span>
-                                            <input type="hidden" name="tujuan[{{ $kelas->id }}]" value="" />
-                                        @else
-                                            <select
-                                                name="tujuan[{{ $kelas->id }}]"
-                                                aria-label="Tujuan naik kelas {{ $kelas->nama_kelas }}"
-                                                class="block h-10 w-full min-w-48 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
-                                            >
-                                                @foreach ($row['opsi'] as $opsi)
-                                                    <option value="{{ $opsi->id }}" @selected($tujuanTerpilih === (string) $opsi->id)>{{ $opsi->nama_kelas }}</option>
-                                                @endforeach
-                                            </select>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                                        </div>
+                                    @elseif ($row['tujuan_kelas']->isEmpty())
+                                        <p class="mt-2 text-xs text-red-600">Belum ada kelas tingkat berikutnya. Buat kelas tujuan terlebih dahulu.</p>
+                                    @else
+                                        <div class="mt-2 flex flex-wrap gap-1.5">
+                                            @foreach ($row['tujuan_kelas'] as $kelasTujuan)
+                                                <span class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-300">
+                                                    {{ $kelasTujuan->nama_kelas }}
+                                                    <span class="text-slate-400 tabular-nums">({{ $kelasTujuan->students_count }})</span>
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                        <p class="mt-2 text-xs text-slate-500">
+                                            Seluruh siswa tingkat ini diacak lalu dibagi merata ke {{ $row['tujuan_kelas']->count() }} kelas tingkat {{ $row['level'] + 1 }} di atas.
+                                        </p>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             </div>
 
