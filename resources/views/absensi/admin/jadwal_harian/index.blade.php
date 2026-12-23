@@ -34,7 +34,19 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('admin.jadwal-harian.update-all') }}" class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+        @php
+            $statusLibur = [];
+            foreach ($jadwalHarians as $itemLibur) {
+                $statusLibur[$itemLibur->id] = (bool) $itemLibur->is_libur;
+            }
+        @endphp
+
+        <form
+            method="POST"
+            action="{{ route('admin.jadwal-harian.update-all') }}"
+            x-data="{ libur: @js($statusLibur) }"
+            class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80"
+        >
             @csrf
             @method('PUT')
             <input type="hidden" name="tahun_ajaran_id" value="{{ $tahunAjaranId }}">
@@ -65,23 +77,23 @@
                                     <input type="hidden" name="{{ $awal }}[id]" value="{{ $item->id }}">
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <input name="{{ $awal }}[jam_masuk]" type="time" required value="{{ old("{$kunciOld}.jam_masuk", $item->jam_masuk) }}" class="block h-10 w-32 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                    <input name="{{ $awal }}[jam_masuk]" type="time" :required="! libur[{{ $item->id }}]" value="{{ old("{$kunciOld}.jam_masuk", $item->jam_masuk) }}" class="block h-10 w-32 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <input name="{{ $awal }}[toleransi_terlambat]" type="number" min="0" required value="{{ old("{$kunciOld}.toleransi_terlambat", $item->toleransi_terlambat) }}" class="block h-10 w-24 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                    <input name="{{ $awal }}[toleransi_terlambat]" type="number" min="0" :required="! libur[{{ $item->id }}]" value="{{ old("{$kunciOld}.toleransi_terlambat", $item->toleransi_terlambat) }}" class="block h-10 w-24 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <input name="{{ $awal }}[jam_auto_alpa]" type="time" required value="{{ old("{$kunciOld}.jam_auto_alpa", $item->jam_auto_alpa) }}" class="block h-10 w-32 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                    <input name="{{ $awal }}[jam_auto_alpa]" type="time" :required="! libur[{{ $item->id }}]" value="{{ old("{$kunciOld}.jam_auto_alpa", $item->jam_auto_alpa) }}" class="block h-10 w-32 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <input name="{{ $awal }}[jam_mulai_pulang]" type="time" required value="{{ old("{$kunciOld}.jam_mulai_pulang", $item->jam_mulai_pulang) }}" class="block h-10 w-32 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                    <input name="{{ $awal }}[jam_mulai_pulang]" type="time" :required="! libur[{{ $item->id }}]" value="{{ old("{$kunciOld}.jam_mulai_pulang", $item->jam_mulai_pulang) }}" class="block h-10 w-32 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <input name="{{ $awal }}[durasi_pulang]" type="number" min="0" required value="{{ old("{$kunciOld}.durasi_pulang", $item->durasi_pulang) }}" class="block h-10 w-24 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                    <input name="{{ $awal }}[durasi_pulang]" type="number" min="0" :required="! libur[{{ $item->id }}]" value="{{ old("{$kunciOld}.durasi_pulang", $item->durasi_pulang) }}" class="block h-10 w-24 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <input type="hidden" name="{{ $awal }}[is_libur]" value="0">
-                                    <input type="checkbox" name="{{ $awal }}[is_libur]" value="1" @checked(old("{$kunciOld}.is_libur", $item->is_libur)) class="size-4 cursor-pointer rounded border-slate-300 text-blue-800 focus:ring-blue-800" aria-label="Libur {{ ucfirst($item->hari) }}">
+                                    <input type="checkbox" name="{{ $awal }}[is_libur]" value="1" x-model="libur[{{ $item->id }}]" class="size-4 cursor-pointer rounded border-slate-300 text-blue-800 focus:ring-blue-800" aria-label="Libur {{ ucfirst($item->hari) }}">
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <input name="{{ $awal }}[catatan]" type="text" maxlength="255" value="{{ old("{$kunciOld}.catatan", $item->catatan) }}" placeholder="Opsional" class="block h-10 w-44 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">

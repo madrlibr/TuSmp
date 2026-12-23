@@ -146,7 +146,9 @@ class JadwalHarianCrudTest extends TestCase
             ->get(route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $tahun->id]))
             ->assertOk()
             ->assertSee('Simpan Jadwal')
-            ->assertSee('Catatan');
+            ->assertSee('Catatan')
+            ->assertSee(':required="! libur[', false)
+            ->assertSee('x-model="libur[', false);
 
         $jadwal = JadwalHarian::where('tahun_ajaran_id', $tahun->id)->orderBy('id')->get();
         $data = $jadwal->map(fn (JadwalHarian $item): array => [
