@@ -68,7 +68,8 @@ class KalenderLiburController extends Controller
             'tahunAjarans' => $tahunAjarans,
             'tahunAjaranId' => $tahunAjaranId,
             'tingkats' => Tingkat::query()->select(['id', 'nama_tingkat', 'kode_tingkat'])->orderBy('kode_tingkat')->get(),
-            'kelas' => Kelas::query()->select(['id', 'nama_kelas'])->orderBy('nama_kelas')->get(),
+            'kelas' => Kelas::query()->select(['id', 'nama_kelas', 'tingkat_id'])->orderBy('nama_kelas')->get(),
+            'kelasById' => Kelas::query()->pluck('nama_kelas', 'id'),
             'bulan' => $bulan,
             'labelBulan' => $awalBulan->translatedFormat('F Y'),
             'jumlahHari' => $awalBulan->daysInMonth,
@@ -84,7 +85,7 @@ class KalenderLiburController extends Controller
      */
     public function store(KalenderLiburRequest $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $this->normalisasiTarget($request->validated());
         $data['created_by'] = $request->user()->id;
 
         $kalenderLibur = KalenderLibur::create($data);
@@ -104,7 +105,7 @@ class KalenderLiburController extends Controller
      */
     public function update(KalenderLiburRequest $request, KalenderLibur $kalenderLibur): RedirectResponse
     {
-        $kalenderLibur->update($request->validated());
+        $kalenderLibur->update($this->normalisasiTarget($request->validated()));
 
         $override = $this->overrideData($request);
 
@@ -132,6 +133,30 @@ class KalenderLiburController extends Controller
         return redirect()
             ->route('admin.kalender-libur.index')
             ->with('toast_success', 'Entri kalender berhasil dihapus.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalisasiTarget(array $data): array
+    {
+        if (($data['cakupan'] ?? '') === 'kelas') {
+            $ids = array_values(array_unique(array_filter(array_map(
+                'intval',
+                array_merge(
+                    (array) ($data['target_kelas_ids'] ?? []),
+                    ! empty($data['target_kelas_id']) ? [$data['target_kelas_id']] : []
+                )
+            ))));
+            $data['target_kelas_ids'] = $ids;
+            $data['target_kelas_id'] = $ids[0] ?? null;
+        } else {
+            $data['target_kelas_ids'] = null;
+            $data['target_kelas_id'] = null;
+        }
+
+        return $data;
     }
 
     /**

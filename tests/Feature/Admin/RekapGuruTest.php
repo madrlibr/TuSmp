@@ -44,7 +44,8 @@ class RekapGuruTest extends TestCase
             ->get(route('admin.rekap.guru.preview', ['periode' => 'semester', 'semester' => 'ganjil', 'tahun_ajaran_id' => $tahun->id]))
             ->assertOk()
             ->assertSee('Rekapitulasi Absensi Guru')
-            ->assertDontSee('data-harian', false);
+            ->assertDontSee('data-harian', false)
+            ->assertSee('<table class="summary">', false);
     }
 
     public function test_pratinjau_rekap_guru_memiliki_filter_dan_pilihan_ekspor(): void

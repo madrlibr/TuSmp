@@ -47,13 +47,12 @@ class JadwalHarianCrudTest extends TestCase
             ->assertSee('Senin')
             ->assertSee('Minggu')
             ->assertSee('name="tahun_ajaran_id"', false)
-            ->assertSee('name="hari"', false)
-            ->assertSee('name="jam_masuk"', false)
-            ->assertSee('name="toleransi_terlambat"', false)
-            ->assertSee('name="jam_auto_alpa"', false)
-            ->assertSee('name="jam_mulai_pulang"', false)
-            ->assertSee('name="durasi_pulang"', false)
-            ->assertSee('name="is_libur"', false);
+            ->assertSee('name="jadwal.0[jam_masuk]"', false)
+            ->assertSee('name="jadwal.0[toleransi_terlambat]"', false)
+            ->assertSee('name="jadwal.0[jam_auto_alpa]"', false)
+            ->assertSee('name="jadwal.0[jam_mulai_pulang]"', false)
+            ->assertSee('name="jadwal.0[durasi_pulang]"', false)
+            ->assertSee('name="jadwal.0[is_libur]"', false);
     }
 
     public function test_halaman_jadwal_membuat_tujuh_baris_untuk_tahun_ajaran_baru(): void
@@ -105,6 +104,42 @@ class JadwalHarianCrudTest extends TestCase
                 'durasi_pulang' => 30,
             ])
             ->assertSessionHasErrors(['jam_auto_alpa']);
+    }
+
+    public function test_admin_bisa_menyimpan_tujuh_baris_sekaligus(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $tahun = $this->tahunTanpaJadwal();
+
+        $this->actingAs($admin)
+            ->get(route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $tahun->id]))
+            ->assertOk()
+            ->assertSee('Simpan Jadwal')
+            ->assertSee('Catatan');
+
+        $jadwal = JadwalHarian::where('tahun_ajaran_id', $tahun->id)->orderBy('id')->get();
+        $data = $jadwal->map(fn (JadwalHarian $item): array => [
+            'id' => $item->id,
+            'jam_masuk' => '06:45',
+            'toleransi_terlambat' => 10,
+            'jam_auto_alpa' => '07:15',
+            'jam_mulai_pulang' => '14:00',
+            'durasi_pulang' => 45,
+            'is_libur' => 0,
+            'catatan' => 'Catatan uji',
+        ])->all();
+
+        $this->actingAs($admin)
+            ->put(route('admin.jadwal-harian.update-all'), [
+                'tahun_ajaran_id' => $tahun->id,
+                'jadwal' => $data,
+            ])
+            ->assertSessionHas('toast_success');
+
+        $this->assertSame(7, JadwalHarian::where('tahun_ajaran_id', $tahun->id)
+            ->where('jam_masuk', '06:45')
+            ->where('catatan', 'Catatan uji')
+            ->count());
     }
 
     public function test_admin_bisa_mengubah_jadwal_harian(): void

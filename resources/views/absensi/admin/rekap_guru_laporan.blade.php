@@ -27,54 +27,89 @@
         </tr>
     </table>
 
-    <table class="table-absensi">
-        <thead>
-            <tr>
-                <th rowspan="2" class="col-no th-main">No</th>
-                <th rowspan="2" style="width:40pt;" class="th-main">ID</th>
-                <th rowspan="2" class="col-nama th-main">Nama Guru</th>
-                @if($bulanan)
-                    <th colspan="{{ count($hari) }}" class="th-main">{{ $laporan['reports'][0]['bulanLabel'] ?? '' }}</th>
-                @endif
-                <th colspan="5" class="th-main">Total</th>
-                <th rowspan="2" class="th-main">% Hadir</th>
-            </tr>
-            <tr>
-                @foreach($hari as $tanggal)
-                    <th class="th-day" data-harian="{{ $tanggal->toDateString() }}">{{ $tanggal->format('d') }}</th>
-                @endforeach
-                <th class="th-day th-tot-h">H</th>
-                <th class="th-day th-tot-t">T</th>
-                <th class="th-day th-tot-s">S</th>
-                <th class="th-day th-tot-i">I</th>
-                <th class="th-day th-tot-a">A</th>
-                <th class="th-day">Jml</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($baris as $row)
+    @if ($bulanan)
+        <table class="table-absensi">
+            <thead>
                 <tr>
-                    <td class="col-no">{{ $row['no'] }}</td>
-                    <td>{{ $row['kode'] }}</td>
-                    <td class="col-nama" title="{{ $row['nama'] }}">{{ $row['nama'] }}</td>
-                    @foreach($hari as $tanggal)
-                        <td class="col-day-cell">{{ $row['statuses'][$tanggal->toDateString()]['code'] ?? '' }}</td>
-                    @endforeach
-                    <td class="col-tot-h">{{ $row['counts']['H'] ?: '-' }}</td>
-                    <td class="col-tot-t">{{ $row['counts']['T'] ?: '-' }}</td>
-                    <td class="col-tot-s">{{ $row['counts']['S'] ?: '-' }}</td>
-                    <td class="col-tot-i">{{ $row['counts']['I'] ?: '-' }}</td>
-                    <td class="col-tot-a">{{ $row['counts']['A'] ?: '-' }}</td>
-                    <td>{{ $row['total'] }}</td>
-                    <td>{{ $row['persen'] }}%</td>
+                    <th rowspan="2" class="col-no th-main">No</th>
+                    <th rowspan="2" style="width:40pt;" class="th-main">ID</th>
+                    <th rowspan="2" class="col-nama th-main">Nama Guru</th>
+                    <th colspan="{{ count($hari) }}" class="th-main">{{ $laporan['reports'][0]['bulanLabel'] ?? '' }}</th>
+                    <th colspan="5" class="th-main">Total</th>
+                    <th rowspan="2" class="th-main">% Hadir</th>
                 </tr>
-            @empty
-                <tr><td colspan="{{ 3 + count($hari) + 6 }}" style="text-align:center; padding:10px; color:#64748b;">Tidak ada guru aktif.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
+                <tr>
+                    @foreach($hari as $tanggal)
+                        <th class="th-day" data-harian="{{ $tanggal->toDateString() }}">{{ $tanggal->format('d') }}</th>
+                    @endforeach
+                    <th class="th-day th-tot-h">H</th>
+                    <th class="th-day th-tot-t">T</th>
+                    <th class="th-day th-tot-s">S</th>
+                    <th class="th-day th-tot-i">I</th>
+                    <th class="th-day th-tot-a">A</th>
+                    <th class="th-day">Jml</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($baris as $row)
+                    <tr>
+                        <td class="col-no">{{ $row['no'] }}</td>
+                        <td>{{ $row['kode'] }}</td>
+                        <td class="col-nama" title="{{ $row['nama'] }}">{{ $row['nama'] }}</td>
+                        @foreach($hari as $tanggal)
+                            <td class="col-day-cell">{{ $row['statuses'][$tanggal->toDateString()]['code'] ?? '' }}</td>
+                        @endforeach
+                        <td class="col-tot-h">{{ $row['counts']['H'] ?: '-' }}</td>
+                        <td class="col-tot-t">{{ $row['counts']['T'] ?: '-' }}</td>
+                        <td class="col-tot-s">{{ $row['counts']['S'] ?: '-' }}</td>
+                        <td class="col-tot-i">{{ $row['counts']['I'] ?: '-' }}</td>
+                        <td class="col-tot-a">{{ $row['counts']['A'] ?: '-' }}</td>
+                        <td>{{ $row['total'] }}</td>
+                        <td>{{ $row['persen'] }}%</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="{{ 3 + count($hari) + 6 }}" style="text-align:center; padding:10px; color:#64748b;">Tidak ada guru aktif.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    @else
+        <table class="summary">
+            <thead>
+                <tr>
+                    <th style="width:22pt;">No</th>
+                    <th style="width:40pt;">ID</th>
+                    <th style="width:130pt;">NAMA</th>
+                    <th class="th-h">H</th>
+                    <th class="th-t">T</th>
+                    <th class="th-s">S</th>
+                    <th class="th-i">I</th>
+                    <th class="th-a">A</th>
+                    <th style="width:30pt;">TOTAL</th>
+                    <th style="width:34pt;">% Hadir</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($baris as $row)
+                    <tr>
+                        <td>{{ $row['no'] }}</td>
+                        <td>{{ $row['kode'] }}</td>
+                        <td class="nama-sum" title="{{ $row['nama'] }}">{{ $row['nama'] }}</td>
+                        <td>{{ $row['counts']['H'] }}</td>
+                        <td>{{ $row['counts']['T'] }}</td>
+                        <td>{{ $row['counts']['S'] }}</td>
+                        <td>{{ $row['counts']['I'] }}</td>
+                        <td>{{ $row['counts']['A'] }}</td>
+                        <td class="col-total">{{ $row['total'] }}</td>
+                        <td class="col-persen">{{ $row['persen'] }}%</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="10" style="padding:10pt; text-align:center; color:#64748b;">Tidak ada data pada periode ini.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    @endif
 
-    <div class="legend-line">Keterangan: H = Hadir &nbsp;|&nbsp; T = Terlambat &nbsp;|&nbsp; S = Sakit &nbsp;|&nbsp; I = Izin &nbsp;|&nbsp; A = Alpa &nbsp;·&nbsp; Kolom kosong = tidak ada catatan absensi.</div>
+    <div class="legend-line">Keterangan: H = Hadir &nbsp;|&nbsp; T = Terlambat &nbsp;|&nbsp; S = Sakit &nbsp;|&nbsp; I = Izin &nbsp;|&nbsp; A = Alpa &nbsp;·&nbsp; % Hadir = (Hadir + Terlambat) &divide; total &times; 100.</div>
 
     <table class="signature-table">
         <tr>

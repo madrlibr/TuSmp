@@ -22,6 +22,7 @@
                 tanggal_selesai: '',
                 target_tingkat_id: '',
                 target_kelas_id: '',
+                target_kelas_ids: [],
                 keterangan: '',
                 jam_masuk: null,
                 toleransi_terlambat: null,
@@ -51,7 +52,10 @@
             },
             bersihkanTarget() {
                 if (this.fields.cakupan !== 'tingkat') this.fields.target_tingkat_id = '';
-                if (this.fields.cakupan !== 'kelas') this.fields.target_kelas_id = '';
+                if (this.fields.cakupan !== 'kelas') {
+                    this.fields.target_kelas_id = '';
+                    this.fields.target_kelas_ids = [];
+                }
             },
             bersihkanOverride() {
                 if (this.fields.tipe !== 'acara') {
@@ -81,6 +85,7 @@
                     tanggal_selesai: data.tanggal_selesai,
                     target_tingkat_id: data.target_tingkat_id ?? '',
                     target_kelas_id: data.target_kelas_id ?? '',
+                    target_kelas_ids: data.target_kelas_ids ?? [],
                     keterangan: data.keterangan ?? '',
                     jam_masuk: o.jam_masuk ?? null,
                     toleransi_terlambat: o.toleransi_terlambat ?? null,
@@ -159,6 +164,7 @@
                                         'keterangan' => $entri->keterangan,
                                         'target_tingkat_id' => $entri->target_tingkat_id,
                                         'target_kelas_id' => $entri->target_kelas_id,
+                                        'target_kelas_ids' => $entri->daftarKelasIds(),
                                         'jadwal_khusus' => $entri->jadwalKhusus ? [
                                             'jam_masuk' => $entri->jadwalKhusus->jam_masuk,
                                             'toleransi_terlambat' => $entri->jadwalKhusus->toleransi_terlambat,
@@ -238,7 +244,20 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->jenis) }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->cakupan) }}</td>
+                                <td class="px-4 py-3 text-slate-600">
+                                    @if ($item->cakupan === 'kelas' && ! empty($item->daftarKelasIds()))
+                                        @php $namaKelas = collect($item->daftarKelasIds())->map(fn ($id) => $kelasById[$id] ?? null)->filter()->values(); @endphp
+                                        <span class="inline-flex flex-wrap gap-1">
+                                            @foreach ($namaKelas as $nama)
+                                                <span class="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800">{{ $nama }}</span>
+                                            @endforeach
+                                        </span>
+                                    @elseif ($item->cakupan === 'tingkat')
+                                        {{ $item->targetTingkat?->nama_tingkat ?? ucfirst($item->cakupan) }}
+                                    @else
+                                        <span class="inline-flex rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800">Semua Kelas</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3">
                                     @if ($item->tipe === 'libur_penuh')
                                         <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-800/20">Libur penuh</span>
@@ -270,6 +289,7 @@
                                                 'tanggal_selesai' => $item->tanggal_selesai->format('Y-m-d'),
                                                 'target_tingkat_id' => $item->target_tingkat_id,
                                                 'target_kelas_id' => $item->target_kelas_id,
+                                                'target_kelas_ids' => $item->daftarKelasIds(),
                                                 'keterangan' => $item->keterangan,
                                                 'jadwal_khusus' => $item->jadwalKhusus ? [
                                                     'jam_masuk' => $item->jadwalKhusus->jam_masuk,
@@ -377,25 +397,42 @@
                         </div>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2" x-show="fields.cakupan !== 'seluruh'">
-                        <div x-show="fields.cakupan === 'tingkat'">
-                            <label for="kl-tingkat" class="mb-1.5 block text-sm font-medium text-slate-800">Tingkat</label>
-                            <select id="kl-tingkat" name="target_tingkat_id" x-model="fields.target_tingkat_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                                <option value="">Pilih tingkat</option>
-                                @foreach ($tingkats as $tingkat)
-                                    <option value="{{ $tingkat->id }}">{{ $tingkat->kode_tingkat }} ({{ $tingkat->nama_tingkat }})</option>
-                                @endforeach
-                            </select>
+                    <div x-show="fields.cakupan === 'tingkat'">
+                        <label for="kl-tingkat" class="mb-1.5 block text-sm font-medium text-slate-800">Tingkat</label>
+                        <select id="kl-tingkat" name="target_tingkat_id" x-model="fields.target_tingkat_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                            <option value="">Pilih tingkat</option>
+                            @foreach ($tingkats as $tingkat)
+                                <option value="{{ $tingkat->id }}">{{ $tingkat->kode_tingkat }} ({{ $tingkat->nama_tingkat }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div x-show="fields.cakupan === 'kelas'" class="space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-sm font-medium text-slate-800">Berlaku untuk Kelas</span>
+                            <div class="flex gap-2">
+                                <button type="button" @click="fields.target_kelas_ids = @js($kelas->pluck('id')->all())" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Semua</button>
+                                <button type="button" @click="fields.target_kelas_ids = []" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Kosongkan</button>
+                            </div>
                         </div>
-                        <div x-show="fields.cakupan === 'kelas'">
-                            <label for="kl-kelas" class="mb-1.5 block text-sm font-medium text-slate-800">Rombel</label>
-                            <select id="kl-kelas" name="target_kelas_id" x-model="fields.target_kelas_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
-                                <option value="">Pilih rombel</option>
-                                @foreach ($kelas as $kelasItem)
-                                    <option value="{{ $kelasItem->id }}">{{ $kelasItem->nama_kelas }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        <p class="text-xs text-slate-500">Kosongkan semua = berlaku untuk seluruh sekolah. Pilih beberapa rombel sekaligus bila diperlukan.</p>
+
+                        @foreach ($tingkats as $tingkat)
+                            @php $kelasTingkat = $kelas->where('tingkat_id', $tingkat->id)->values(); @endphp
+                            @if ($kelasTingkat->isNotEmpty())
+                                <div>
+                                    <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Kelas {{ $tingkat->kode_tingkat }} ({{ $tingkat->nama_tingkat }})</p>
+                                    <div class="grid gap-2 sm:grid-cols-2">
+                                        @foreach ($kelasTingkat as $kelasItem)
+                                            <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 transition-colors duration-150 hover:border-blue-300 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
+                                                <input type="checkbox" name="target_kelas_ids[]" value="{{ $kelasItem->id }}" x-model="fields.target_kelas_ids" class="size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800">
+                                                <span class="truncate">{{ $kelasItem->nama_kelas }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                        @endforeach
                     </div>
 
                     <div>

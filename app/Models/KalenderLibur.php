@@ -33,6 +33,7 @@ class KalenderLibur extends Model
         'tanggal_selesai',
         'target_tingkat_id',
         'target_kelas_id',
+        'target_kelas_ids',
         'keterangan',
         'created_by',
     ];
@@ -50,6 +51,7 @@ class KalenderLibur extends Model
             'tanggal_selesai' => 'date',
             'target_tingkat_id' => 'integer',
             'target_kelas_id' => 'integer',
+            'target_kelas_ids' => 'array',
             'created_by' => 'integer',
         ];
     }
@@ -69,10 +71,12 @@ class KalenderLibur extends Model
                 throw new InvalidArgumentException('Libur satuan harus memiliki tanggal mulai dan selesai yang sama.');
             }
 
+            $adaKelas = $libur->target_kelas_id !== null || ! empty($libur->target_kelas_ids);
+
             $targetValid = match ($libur->cakupan) {
-                'seluruh' => $libur->target_tingkat_id === null && $libur->target_kelas_id === null,
-                'tingkat' => $libur->target_tingkat_id !== null && $libur->target_kelas_id === null,
-                'kelas' => $libur->target_kelas_id !== null && $libur->target_tingkat_id === null,
+                'seluruh' => $libur->target_tingkat_id === null && ! $adaKelas,
+                'tingkat' => $libur->target_tingkat_id !== null && ! $adaKelas,
+                'kelas' => $libur->target_tingkat_id === null && $adaKelas,
                 default => false,
             };
 
@@ -104,6 +108,19 @@ class KalenderLibur extends Model
     public function targetKelas(): BelongsTo
     {
         return $this->belongsTo(Kelas::class, 'target_kelas_id');
+    }
+
+    /**
+     * All targeted class IDs (multi-select with legacy single-field fallback).
+     *
+     * @return list<int>
+     */
+    public function daftarKelasIds(): array
+    {
+        return array_values(array_unique(array_filter(array_map(
+            'intval',
+            array_merge((array) ($this->target_kelas_ids ?? []), $this->target_kelas_id ? [$this->target_kelas_id] : [])
+        ))));
     }
 
     /**

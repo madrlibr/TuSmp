@@ -8,6 +8,8 @@ use App\Models\JadwalHarian;
 use App\Models\TahunAjaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class JadwalHarianController extends Controller
@@ -50,16 +52,77 @@ class JadwalHarianController extends Controller
         }
 
         $jadwalHarians = JadwalHarian::query()
-            ->select(['id', 'tahun_ajaran_id', 'hari', 'jam_masuk', 'toleransi_terlambat', 'jam_auto_alpa', 'jam_mulai_pulang', 'durasi_pulang', 'is_libur'])
+            ->select(['id', 'tahun_ajaran_id', 'hari', 'jam_masuk', 'toleransi_terlambat', 'jam_auto_alpa', 'jam_mulai_pulang', 'durasi_pulang', 'is_libur', 'catatan'])
             ->where('tahun_ajaran_id', $tahunAjaranId)
             ->get()
-            ->sortBy(fn (JadwalHarian $item): int => (int) array_search($item->hari, self::URUTAN_HARI, true));
+            ->sortBy(fn (JadwalHarian $item): int => (int) array_search($item->hari, self::URUTAN_HARI, true))
+            ->values();
 
         return view('absensi.admin.jadwal_harian.index', [
             'jadwalHarians' => $jadwalHarians,
             'tahunAjarans' => $tahunAjarans,
             'tahunAjaranId' => $tahunAjaranId,
         ]);
+    }
+
+    /**
+     * Save all seven fixed daily rows at once from the inline table.
+     */
+    public function updateAll(Request $request): RedirectResponse
+    {
+        $tahunAjaranId = (int) $request->input('tahun_ajaran_id');
+
+        $validator = Validator::make($request->all(), [
+            'tahun_ajaran_id' => ['required', 'integer', 'exists:tahun_ajaran,id'],
+            'jadwal' => ['required', 'array', 'size:7'],
+            'jadwal.*.id' => ['required', 'integer', 'exists:jadwal_harian,id'],
+            'jadwal.*.jam_masuk' => ['required', 'date_format:H:i'],
+            'jadwal.*.toleransi_terlambat' => ['required', 'integer', 'min:0'],
+            'jadwal.*.jam_auto_alpa' => ['required', 'date_format:H:i'],
+            'jadwal.*.jam_mulai_pulang' => ['required', 'date_format:H:i'],
+            'jadwal.*.durasi_pulang' => ['required', 'integer', 'min:0'],
+            'jadwal.*.is_libur' => ['nullable', 'boolean'],
+            'jadwal.*.catatan' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $validator->after(function ($validator) use ($request): void {
+            foreach ((array) $request->input('jadwal', []) as $kunci => $baris) {
+                if (! is_array($baris) || empty($baris['jam_masuk']) || empty($baris['jam_auto_alpa']) || ! isset($baris['toleransi_terlambat'])) {
+                    continue;
+                }
+
+                $batas = Carbon::parse($baris['jam_masuk'])->addMinutes((int) $baris['toleransi_terlambat']);
+
+                if (Carbon::parse($baris['jam_auto_alpa'])->lessThan($batas)) {
+                    $validator->errors()->add(
+                        "jadwal.{$kunci}.jam_auto_alpa",
+                        'Jam auto alpa harus lebih besar atau sama dengan jam masuk ditambah toleransi.'
+                    );
+                }
+            }
+        });
+
+        $validated = $validator->validate();
+
+        foreach ($validated['jadwal'] as $baris) {
+            $jadwal = JadwalHarian::where('id', $baris['id'])
+                ->where('tahun_ajaran_id', $tahunAjaranId)
+                ->firstOrFail();
+
+            $jadwal->update([
+                'jam_masuk' => $baris['jam_masuk'],
+                'toleransi_terlambat' => $baris['toleransi_terlambat'],
+                'jam_auto_alpa' => $baris['jam_auto_alpa'],
+                'jam_mulai_pulang' => $baris['jam_mulai_pulang'],
+                'durasi_pulang' => $baris['durasi_pulang'],
+                'is_libur' => (bool) ($baris['is_libur'] ?? false),
+                'catatan' => $baris['catatan'] ?? null,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $tahunAjaranId])
+            ->with('toast_success', 'Jadwal harian berhasil disimpan.');
     }
 
     /**

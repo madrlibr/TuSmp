@@ -174,3 +174,15 @@
 ### Checkpoint M
 
 - [x] `php artisan test` hijau (239 test), `npm run build` hijau, pint hijau, verifikasi browser command palette & halaman data siswa
+
+## Perombakan 23 Des 2026
+
+- [x] **N1** Template cetak Biodata Siswa (`siswa.data.biodata`) mengikuti referensi
+- [x] **N2** Kalender libur: multi-select rombel (`target_kelas_ids` JSON) + resolver & tampilan daftar
+- [x] **N3** Jadwal harian: tabel inline 7 baris + simpan sekaligus + kolom catatan
+- [x] **N4** Template Rekap Guru semester/tahun mengikuti gaya ringkasan siswa
+- [x] **N5** UI Scan Absensi mengikuti referensi (tombol masuk/pulang, kamera gelap, jam & daftar scan terakhir)
+
+### Checkpoint N
+
+- [x] `php artisan test` hijau (242 test), `npm run build` hijau, pint hijau, verifikasi browser halaman scan

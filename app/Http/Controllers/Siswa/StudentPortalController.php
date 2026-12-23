@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Siswa;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
 use App\Models\Student;
+use App\Models\StudentDocument;
 use App\Models\StudentDocumentSubmission;
 use App\Services\StudentDataService;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,35 @@ class StudentPortalController extends Controller
     {
         $student = $this->studentService->resolveForUser($request->user());
 
+        return view('siswa.data.show', [
+            'student' => $student,
+            'persentase' => $this->hitungKelengkapan($student),
+            'activeTab' => 'data',
+        ]);
+    }
+
+    /**
+     * Show the printable student biodata sheet.
+     */
+    public function biodata(Request $request): View
+    {
+        $student = $this->studentService->resolveForUser($request->user());
+        $dokumens = StudentDocument::query()->orderBy('id')->get();
+        $sudahDiunggah = StudentDocumentSubmission::query()
+            ->where('student_id', $student->id)
+            ->pluck('student_document_id')
+            ->all();
+
+        return view('siswa.data.biodata', [
+            'student' => $student,
+            'persentase' => $this->hitungKelengkapan($student),
+            'dokumens' => $dokumens,
+            'sudahDiunggah' => $sudahDiunggah,
+        ]);
+    }
+
+    private function hitungKelengkapan(Student $student): int
+    {
         $total = 0;
         $terisi = 0;
 
@@ -38,11 +68,7 @@ class StudentPortalController extends Controller
             }
         }
 
-        return view('siswa.data.show', [
-            'student' => $student,
-            'persentase' => $total > 0 ? round($terisi / $total * 100) : 0,
-            'activeTab' => 'data',
-        ]);
+        return $total > 0 ? round($terisi / $total * 100) : 0;
     }
 
     /**

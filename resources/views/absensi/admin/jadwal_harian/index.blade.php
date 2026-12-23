@@ -4,60 +4,24 @@
     <x-slot name="header">
         <div>
             <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Kelola Jadwal Harian</h1>
-            <p class="mt-1 text-sm text-slate-600">Jam masuk, toleransi, jam pulang, dan status libur untuk tujuh hari dalam satu tahun ajaran.</p>
+            <p class="mt-1 text-sm text-slate-600">Atur jam masuk, toleransi, jam pulang, dan status libur untuk tujuh hari dalam satu tahun ajaran.</p>
         </div>
     </x-slot>
 
-    <div
-        x-cloak
-        x-data="{
-            open: false,
-            editing: null,
-            fields: {
-                tahun_ajaran_id: {{ (int) $tahunAjaranId }},
-                hari: 'senin',
-                jam_masuk: '07:00',
-                toleransi_terlambat: 15,
-                jam_auto_alpa: '07:45',
-                jam_mulai_pulang: '15:00',
-                durasi_pulang: 30,
-                is_libur: false,
-            },
-            bukaEdit(data) {
-                this.editing = data.id;
-                this.fields = {
-                    tahun_ajaran_id: data.tahun_ajaran_id,
-                    hari: data.hari,
-                    jam_masuk: data.jam_masuk,
-                    toleransi_terlambat: data.toleransi_terlambat,
-                    jam_auto_alpa: data.jam_auto_alpa,
-                    jam_mulai_pulang: data.jam_mulai_pulang,
-                    durasi_pulang: data.durasi_pulang,
-                    is_libur: data.is_libur,
-                };
-                this.open = true;
-                this.$nextTick(() => this.$refs.masuk?.focus());
-            },
-            tutup() { this.open = false; },
-        }"
-        @keydown.escape.window="tutup()"
-        class="space-y-4"
-    >
+    <div class="space-y-4">
         <x-absensi.settings-tabs active="jadwal" />
 
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <form method="GET" action="{{ route('admin.jadwal-harian.index') }}" class="flex flex-wrap items-center gap-2">
-                <label for="filter-tahun" class="text-sm font-medium text-slate-700">Tahun ajaran</label>
+        <form method="GET" action="{{ route('admin.jadwal-harian.index') }}" class="flex flex-wrap items-end gap-2">
+            <div>
+                <label for="filter-tahun" class="mb-1.5 block text-sm font-medium text-slate-700">Tahun ajaran</label>
                 <select id="filter-tahun" name="tahun_ajaran_id" class="block h-11 rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800">
                     @foreach ($tahunAjarans as $tahun)
                         <option value="{{ $tahun->id }}" @selected((int) $tahun->id === $tahunAjaranId)>{{ $tahun->nama }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Tampilkan</button>
-            </form>
-
-            <p class="text-xs text-slate-500">Tujuh hari tersedia secara tetap dan hanya dapat diubah, tidak ditambah atau dihapus.</p>
-        </div>
+            </div>
+            <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Tampilkan</button>
+        </form>
 
         @if ($errors->any())
             <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
@@ -70,137 +34,72 @@
             </div>
         @endif
 
-        <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+        <form method="POST" action="{{ route('admin.jadwal-harian.update-all') }}" class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="tahun_ajaran_id" value="{{ $tahunAjaranId }}">
+
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm whitespace-nowrap">
-                    <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-600">
+                <table class="w-full min-w-[900px] text-left text-sm">
+                    <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
                         <tr>
-                            <th scope="col" class="py-3 pr-4 pl-4 sm:pl-5">Hari</th>
-                            <th scope="col" class="px-4 py-3">Jam Masuk</th>
-                            <th scope="col" class="px-4 py-3">Toleransi</th>
-                            <th scope="col" class="px-4 py-3">Auto Alpa</th>
-                            <th scope="col" class="px-4 py-3">Mulai Pulang</th>
-                            <th scope="col" class="px-4 py-3">Durasi Pulang</th>
-                            <th scope="col" class="px-4 py-3">Status</th>
-                            <th scope="col" class="py-3 pr-4 pl-4 text-right sm:pr-5">Aksi</th>
+                            <th scope="col" class="py-3.5 pl-5 pr-4">Hari</th>
+                            <th scope="col" class="px-4 py-3.5">Jam Masuk</th>
+                            <th scope="col" class="px-4 py-3.5">Toleransi (mnt)</th>
+                            <th scope="col" class="px-4 py-3.5">Jam Auto-Alpa</th>
+                            <th scope="col" class="px-4 py-3.5">Jam Pulang</th>
+                            <th scope="col" class="px-4 py-3.5">Durasi (mnt)</th>
+                            <th scope="col" class="px-4 py-3.5">Libur</th>
+                            <th scope="col" class="px-4 py-3.5">Catatan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
-                        @forelse ($jadwalHarians as $item)
-                            <tr class="transition-colors duration-150 hover:bg-blue-50/40">
-                                <td class="py-3 pr-4 pl-4 font-medium text-slate-900 sm:pl-5">{{ ucfirst($item->hari) }}</td>
-                                <td class="px-4 py-3 text-slate-600 tabular-nums">{{ $item->jam_masuk }}</td>
-                                <td class="px-4 py-3 text-slate-600 tabular-nums">{{ $item->toleransi_terlambat }} menit</td>
-                                <td class="px-4 py-3 text-slate-600 tabular-nums">{{ $item->jam_auto_alpa }}</td>
-                                <td class="px-4 py-3 text-slate-600 tabular-nums">{{ $item->jam_mulai_pulang }}</td>
-                                <td class="px-4 py-3 text-slate-600 tabular-nums">{{ $item->durasi_pulang }} menit</td>
-                                <td class="px-4 py-3">
-                                    @if ($item->is_libur)
-                                        <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-800/20">Libur</span>
-                                    @else
-                                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-inset ring-emerald-800/20">Sekolah</span>
-                                    @endif
+                        @forelse ($jadwalHarians as $index => $item)
+                            @php $awal = 'jadwal.'.$index; @endphp
+                            <tr class="transition-colors duration-150 hover:bg-blue-50/30">
+                                <td class="py-3.5 pl-5 pr-4 font-semibold text-slate-800">
+                                    {{ ucfirst($item->hari) }}
+                                    <input type="hidden" name="{{ $awal }}[id]" value="{{ $item->id }}">
                                 </td>
-                                <td class="py-3 pr-4 pl-4 text-right sm:pr-5">
-                                    <button
-                                        type="button"
-                                        @click="bukaEdit(@js([
-                                            'id' => $item->id,
-                                            'tahun_ajaran_id' => $item->tahun_ajaran_id,
-                                            'hari' => $item->hari,
-                                            'jam_masuk' => $item->jam_masuk,
-                                            'toleransi_terlambat' => $item->toleransi_terlambat,
-                                            'jam_auto_alpa' => $item->jam_auto_alpa,
-                                            'jam_mulai_pulang' => $item->jam_mulai_pulang,
-                                            'durasi_pulang' => $item->durasi_pulang,
-                                            'is_libur' => $item->is_libur,
-                                        ]))"
-                                        class="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-                                    >
-                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                                        Edit
-                                    </button>
+                                <td class="px-4 py-3.5">
+                                    <input name="{{ $awal }}[jam_masuk]" type="time" required value="{{ old("{$awal}.jam_masuk", $item->jam_masuk) }}" class="block h-10 w-32 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <input name="{{ $awal }}[toleransi_terlambat]" type="number" min="0" required value="{{ old("{$awal}.toleransi_terlambat", $item->toleransi_terlambat) }}" class="block h-10 w-24 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <input name="{{ $awal }}[jam_auto_alpa]" type="time" required value="{{ old("{$awal}.jam_auto_alpa", $item->jam_auto_alpa) }}" class="block h-10 w-32 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <input name="{{ $awal }}[jam_mulai_pulang]" type="time" required value="{{ old("{$awal}.jam_mulai_pulang", $item->jam_mulai_pulang) }}" class="block h-10 w-32 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <input name="{{ $awal }}[durasi_pulang]" type="number" min="0" required value="{{ old("{$awal}.durasi_pulang", $item->durasi_pulang) }}" class="block h-10 w-24 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <input type="hidden" name="{{ $awal }}[is_libur]" value="0">
+                                    <input type="checkbox" name="{{ $awal }}[is_libur]" value="1" @checked(old("{$awal}.is_libur", $item->is_libur)) class="size-4 cursor-pointer rounded border-slate-300 text-blue-800 focus:ring-blue-800" aria-label="Libur {{ ucfirst($item->hari) }}">
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <input name="{{ $awal }}[catatan]" type="text" maxlength="255" value="{{ old("{$awal}.catatan", $item->catatan) }}" placeholder="Opsional" class="block h-10 w-44 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">
-                                    Belum ada tahun ajaran. Buat tahun ajaran terlebih dahulu untuk mengatur jadwal harian.
-                                </td>
+                                <td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada tahun ajaran. Buat tahun ajaran terlebih dahulu.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
 
-        <div
-            x-show="open"
-            x-cloak
-            x-transition.opacity.duration.150ms
-            @click.self="tutup()"
-            class="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/40 p-4 sm:items-center"
-        >
-            <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-lg ring-1 ring-slate-200" role="dialog" aria-modal="true" aria-label="Ubah Jadwal Harian">
-                <div class="flex items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-lg font-semibold text-slate-900">Ubah Jadwal Harian</h2>
-                        <p class="mt-0.5 text-xs text-slate-500" x-text="fields.hari ? fields.hari.charAt(0).toUpperCase() + fields.hari.slice(1) : ''"></p>
-                    </div>
-                    <button type="button" @click="tutup()" aria-label="Tutup form" class="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
-                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    </button>
-                </div>
-
-                <form method="POST" :action="'{{ route('admin.jadwal-harian.index') }}/' + editing" class="mt-4 space-y-4">
-                    @csrf
-                    <input type="hidden" name="_method" value="PUT">
-                    <input type="hidden" name="tahun_ajaran_id" x-model="fields.tahun_ajaran_id">
-                    <input type="hidden" name="hari" x-model="fields.hari">
-
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="jh-masuk" class="mb-1.5 block text-sm font-medium text-slate-800">Jam Masuk</label>
-                            <input id="jh-masuk" name="jam_masuk" type="time" required x-ref="masuk" x-model="fields.jam_masuk" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
-                        </div>
-                        <div>
-                            <label for="jh-toleransi" class="mb-1.5 block text-sm font-medium text-slate-800">Toleransi (menit)</label>
-                            <input id="jh-toleransi" name="toleransi_terlambat" type="number" min="0" required x-model.number="fields.toleransi_terlambat" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
-                        </div>
-                    </div>
-
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="jh-alpa" class="mb-1.5 block text-sm font-medium text-slate-800">Jam Auto Alpa</label>
-                            <input id="jh-alpa" name="jam_auto_alpa" type="time" required x-model="fields.jam_auto_alpa" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
-                        </div>
-                        <div>
-                            <label for="jh-pulang" class="mb-1.5 block text-sm font-medium text-slate-800">Jam Mulai Pulang</label>
-                            <input id="jh-pulang" name="jam_mulai_pulang" type="time" required x-model="fields.jam_mulai_pulang" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
-                        </div>
-                    </div>
-
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="jh-durasi" class="mb-1.5 block text-sm font-medium text-slate-800">Durasi Pulang (menit)</label>
-                            <input id="jh-durasi" name="durasi_pulang" type="number" min="0" required x-model.number="fields.durasi_pulang" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
-                        </div>
-                        <label class="flex min-h-11 cursor-pointer items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-800">
-                            <input type="hidden" name="is_libur" value="0">
-                            <input type="checkbox" name="is_libur" value="1" x-model="fields.is_libur" class="mb-3 size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800" />
-                            <span class="mb-2.5">Tandai sebagai libur</span>
-                        </label>
-                    </div>
-
-                    <p class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">Jam auto alpa harus lebih besar atau sama dengan jam masuk ditambah toleransi.</p>
-
-                    <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
-                        <button type="button" @click="tutup()" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Batal</button>
-                        <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Simpan Perubahan</button>
-                    </div>
-                </form>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-3.5">
+                <p class="text-xs text-slate-500">Kosongkan jam pada hari libur. Perubahan berlaku mulai hari berjalan.</p>
+                <button type="submit" class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-blue-800 px-4 text-sm font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+                    Simpan Jadwal
+                </button>
             </div>
-        </div>
+        </form>
     </div>
 </x-app-layout>
-
