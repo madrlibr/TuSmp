@@ -74,6 +74,21 @@ class JadwalHarianController extends Controller
 
         $data = $request->all();
 
+        // Dukung juga nama input lama berformat "jadwal.0[field]" bila ada halaman cache.
+        if (empty($data['jadwal'])) {
+            $jadwal = [];
+
+            foreach ($data as $kunci => $nilai) {
+                if (is_string($kunci) && preg_match('/^jadwal\.(\d+)\[(.+)\]$/', $kunci, $cocok)) {
+                    $jadwal[(int) $cocok[1]][$cocok[2]] = $nilai;
+                }
+            }
+
+            if ($jadwal !== []) {
+                $data['jadwal'] = $jadwal;
+            }
+        }
+
         // Pada hari libur, jam boleh dikosongkan; pertahankan nilai yang sudah ada.
         foreach ((array) ($data['jadwal'] ?? []) as $kunci => $baris) {
             if (! is_array($baris) || empty($baris['is_libur'])) {

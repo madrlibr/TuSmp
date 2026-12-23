@@ -47,12 +47,12 @@ class JadwalHarianCrudTest extends TestCase
             ->assertSee('Senin')
             ->assertSee('Minggu')
             ->assertSee('name="tahun_ajaran_id"', false)
-            ->assertSee('name="jadwal.0[jam_masuk]"', false)
-            ->assertSee('name="jadwal.0[toleransi_terlambat]"', false)
-            ->assertSee('name="jadwal.0[jam_auto_alpa]"', false)
-            ->assertSee('name="jadwal.0[jam_mulai_pulang]"', false)
-            ->assertSee('name="jadwal.0[durasi_pulang]"', false)
-            ->assertSee('name="jadwal.0[is_libur]"', false);
+            ->assertSee('name="jadwal[0][jam_masuk]"', false)
+            ->assertSee('name="jadwal[0][toleransi_terlambat]"', false)
+            ->assertSee('name="jadwal[0][jam_auto_alpa]"', false)
+            ->assertSee('name="jadwal[0][jam_mulai_pulang]"', false)
+            ->assertSee('name="jadwal[0][durasi_pulang]"', false)
+            ->assertSee('name="jadwal[0][is_libur]"', false);
     }
 
     public function test_halaman_jadwal_membuat_tujuh_baris_untuk_tahun_ajaran_baru(): void
@@ -104,6 +104,37 @@ class JadwalHarianCrudTest extends TestCase
                 'durasi_pulang' => 30,
             ])
             ->assertSessionHasErrors(['jam_auto_alpa']);
+    }
+
+    public function test_menyimpan_form_terkirim_dengan_notasi_bracket_php(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $tahun = $this->tahunTanpaJadwal();
+
+        $this->actingAs($admin)
+            ->get(route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $tahun->id]));
+
+        $jadwal = JadwalHarian::where('tahun_ajaran_id', $tahun->id)->orderBy('id')->get();
+        $payload = ['_method' => 'PUT', 'tahun_ajaran_id' => $tahun->id];
+
+        foreach ($jadwal as $index => $item) {
+            $payload["jadwal[{$index}][id]"] = $item->id;
+            $payload["jadwal[{$index}][jam_masuk]"] = '07:15';
+            $payload["jadwal[{$index}][toleransi_terlambat]"] = 15;
+            $payload["jadwal[{$index}][jam_auto_alpa]"] = '08:00';
+            $payload["jadwal[{$index}][jam_mulai_pulang]"] = '15:00';
+            $payload["jadwal[{$index}][durasi_pulang]"] = 30;
+            $payload["jadwal[{$index}][is_libur]"] = 0;
+        }
+
+        parse_str(http_build_query($payload), $parsed);
+
+        $this->actingAs($admin)
+            ->put(route('admin.jadwal-harian.update-all'), $parsed)
+            ->assertSessionHas('toast_success')
+            ->assertSessionDoesntHaveErrors();
+
+        $this->assertSame(7, JadwalHarian::where('tahun_ajaran_id', $tahun->id)->where('jam_masuk', '07:15')->count());
     }
 
     public function test_admin_bisa_menyimpan_tujuh_baris_sekaligus(): void
