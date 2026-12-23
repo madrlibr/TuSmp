@@ -63,6 +63,28 @@
                 </div>
             </div>
 
+            <div>
+                <label for="km-mode" class="mb-1.5 block text-sm font-medium text-slate-800">Mode Absen</label>
+                <select id="km-mode" name="mode" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    <option value="">Semua mode</option>
+                    <option value="masuk" @selected(old('mode') === 'masuk')>Masuk</option>
+                    <option value="pulang" @selected(old('mode') === 'pulang')>Pulang</option>
+                </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                <span class="text-xs font-medium text-slate-600">Filter cepat</span>
+                <button type="button" id="km-cepat-hari-ini" class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                    Hari ini
+                </button>
+                <button type="button" id="km-cepat-7-hari" class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+                    7 hari terakhir
+                </button>
+                <span class="text-xs text-slate-500">Otomatis mengisi Tanggal Mulai dan Tanggal Selesai sesuai waktu sekolah (Asia/Jakarta).</span>
+            </div>
+
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="km-status-baru" class="mb-1.5 block text-sm font-medium text-slate-800">Status Baru</label>
@@ -81,7 +103,10 @@
 
             <div id="km-tabel-pratinjau" class="hidden overflow-hidden rounded-lg border border-slate-200">
                 <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3.5 py-2.5">
-                    <p class="text-sm font-medium text-slate-900">Data absensi yang akan dikoreksi</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-sm font-medium text-slate-900">Data absensi yang akan dikoreksi</p>
+                        <input id="km-cari-baris" type="text" placeholder="Cari nama, NISN, atau rombel" class="block h-11 rounded-lg border-0 bg-white px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                    </div>
                     <div class="flex gap-2">
                         <button type="button" id="km-pilih-semua" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Pilih semua</button>
                         <button type="button" id="km-hapus-pilihan" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Hapus pilihan</button>
@@ -124,6 +149,32 @@
             const tabel = document.getElementById('km-tabel-pratinjau');
             const badan = document.getElementById('km-baris-pratinjau');
             const wadahIds = document.getElementById('km-ids');
+            const mulai = document.getElementById('km-mulai');
+            const selesai = document.getElementById('km-selesai');
+
+            function tanggalJakarta(offsetHari) {
+                const waktu = new Date(Date.now() + offsetHari * 86400000);
+
+                return new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Asia/Jakarta',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                }).format(waktu);
+            }
+
+            function aturRentang(offsetMulai) {
+                mulai.value = tanggalJakarta(offsetMulai);
+                selesai.value = tanggalJakarta(0);
+            }
+
+            document.getElementById('km-cepat-hari-ini').addEventListener('click', function () {
+                aturRentang(0);
+            });
+
+            document.getElementById('km-cepat-7-hari').addEventListener('click', function () {
+                aturRentang(-6);
+            });
 
             function teks(nilai) {
                 return String(nilai ?? '').replace(/[&<>"']/g, function (karakter) {
@@ -136,7 +187,8 @@
 
                 baris.forEach(function (item) {
                     const tr = document.createElement('tr');
-                    tr.className = 'transition-colors duration-150 hover:bg-blue-50/40';
+                    tr.className = 'baris-pratinjau transition-colors duration-150 hover:bg-blue-50/40';
+                    tr.dataset.teks = [item.nama, item.nisn, item.kelas, item.status, item.tanggal].join(' ').toLowerCase();
                     tr.innerHTML =
                         '<td class="px-3.5 py-2.5"><input type="checkbox" class="km-pilih size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800" value="' + teks(item.id) + '" checked aria-label="Pilih absensi ' + teks(item.nisn) + '"></td>' +
                         '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600">' + teks(item.tanggal) + '</td>' +
@@ -177,8 +229,18 @@
                 }
             });
 
+            document.getElementById('km-cari-baris').addEventListener('input', function (event) {
+                const cari = event.target.value.trim().toLowerCase();
+
+                badan.querySelectorAll('.baris-pratinjau').forEach(function (baris) {
+                    baris.hidden = !! cari && ! baris.dataset.teks.includes(cari);
+                });
+            });
+
             document.getElementById('km-pilih-semua').addEventListener('click', function () {
-                badan.querySelectorAll('.km-pilih').forEach(function (checkbox) { checkbox.checked = true; });
+                badan.querySelectorAll('.km-pilih').forEach(function (checkbox) {
+                    if (! checkbox.closest('tr').hidden) checkbox.checked = true;
+                });
             });
 
             document.getElementById('km-hapus-pilihan').addEventListener('click', function () {

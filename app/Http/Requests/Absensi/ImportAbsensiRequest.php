@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Absensi;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ImportAbsensiRequest extends FormRequest
 {
@@ -23,6 +24,7 @@ class ImportAbsensiRequest extends FormRequest
     {
         return [
             'file' => ['required', 'file', 'mimes:xlsx,csv', 'max:5120'],
+            'jenis' => ['nullable', Rule::in(['siswa', 'guru'])],
             'tahun_ajaran_id' => ['nullable', 'exists:tahun_ajaran,id'],
         ];
     }

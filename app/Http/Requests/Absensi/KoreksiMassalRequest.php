@@ -34,6 +34,7 @@ class KoreksiMassalRequest extends FormRequest
             'tingkat_id' => ['nullable', 'exists:tingkat,id'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'mode' => ['nullable', Rule::in([Absensi::MODE_MASUK, Absensi::MODE_PULANG])],
             'status' => ['nullable', Rule::in([
                 Absensi::STATUS_HADIR,
                 Absensi::STATUS_TERLAMBAT,

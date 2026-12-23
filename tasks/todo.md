@@ -77,20 +77,56 @@
 
 ## Perbaikan Prioritas — UTAMA
 
-- [ ] **U1** Pengaturan Lokasi Sekolah: controller + request + halaman peta Leaflet CDN + rute + menu (admin only)
-- [ ] **U2** Scan: input koordinat tunggal dipakai GPS & manual, auto-detect mode manual, alasan wajib
-- [ ] **U3** Jadwal harian: 7 baris tetap, hapus rute tambah/hapus, UI edit-only, seeder 7 baris
-- [ ] **U4** Satukan Kalender Libur + Jadwal Harian + Pengaturan Lokasi dalam tab bersama
+- [x] **U1** Pengaturan Lokasi Sekolah: controller + request + halaman peta Leaflet CDN + rute + menu (admin only)
+- [x] **U2** Scan: input koordinat tunggal dipakai GPS & manual, auto-detect mode manual, alasan wajib
+- [x] **U3** Jadwal harian: 7 baris tetap, hapus rute tambah/hapus, UI edit-only, seeder 7 baris
+- [x] **U4** Satukan Kalender Libur + Jadwal Harian + Pengaturan Lokasi dalam tab bersama
 
 ## Perbaikan Prioritas — UI SEKUNDER
 
-- [ ] **S1** Scan: kartu pilihan jenis & mode
-- [ ] **S2** Manual: waktu otomatis, tabel real-time, multi-select, filter rombel/tingkat, statistik
-- [ ] **S3** Koreksi: filter tambahan
-- [ ] **S4** Koreksi massal: multi-select + pratinjau data absensi
-- [ ] **S5** Rekap: per siswa + pagination + ekspor per bulan
-- [ ] **S6** Template PDF formal sesuai referensi
+- [x] **S1** Scan: kartu pilihan jenis & mode
+- [x] **S2** Manual: waktu otomatis, tabel real-time, multi-select, filter rombel/tingkat, statistik
+- [x] **S3** Koreksi: filter tambahan
+- [x] **S4** Koreksi massal: multi-select + pratinjau data absensi
+- [x] **S5** Rekap: per siswa + pagination + ekspor per bulan
+- [x] **S6** Template PDF formal sesuai referensi
+- [x] **S7** Kalender libur: tampilan kalender bulanan interaktif
 
 ### Checkpoint F — setelah UTAMA
 
-- [ ] `php artisan test` hijau, `npm run build` hijau, pint pada file yang disentuh hijau
+- [x] `php artisan test` hijau, `npm run build` hijau, pint pada file yang disentuh hijau
+
+## Revisi (16 Des 2026)
+
+- [x] **R1** Halaman pratinjau ekspor dengan filter periode (bulan/semester/tahun) + rombel
+- [x] **R2** Ekspor PDF/Excel mengikuti periode; tombol Cetak dari pratinjau
+- [x] **R3** Pagination 15 baris terpisah untuk per siswa (`siswa_page`) & per rombel (`kelas_page`)
+- [x] **R4** Bagian Detail Absensi dihapus dari halaman rekap
+- [x] **R5** Statistik baru: donut + tren 14 hari dengan animasi halus
+- [x] **R6** Filter cepat "Hari ini" & "7 hari terakhir" di Koreksi Massal
+- [x] **R7** Sidebar: grup Absensi, Rekapitulasi, dan satu menu Pengaturan Absensi & Jadwal
+
+### Checkpoint G — revisi
+
+- [x] `php artisan test` hijau (216 test), `npm run build` hijau, pint hijau, verifikasi browser tanpa console error
+
+## Penambahan lanjutan
+
+- [x] **R8** Rekap Absensi Guru: pratinjau + filter periode + Cetak/Download PDF/Download Excel
+- [x] **R9** Impor absensi guru (kolom `user_id`, template guru terpisah) dan mode absen di Koreksi Massal
+
+### Checkpoint H
+
+- [x] `php artisan test` hijau (221 test), `npm run build` hijau, pint hijau
+
+## Perbaikan 17 Des 2026
+
+- [x] **R10** Manual: pilih guru pakai tabel + multi-select (`user_ids[]`) & pencarian
+- [x] **R11** Cetak pratinjau rekap siswa/guru: judul halaman tidak ikut tercetak
+- [x] **R12** Koreksi Massal: pencarian pada pratinjau data
+- [x] **R13** Halaman Rekap Guru untuk melihat data tanpa cetak
+- [x] **R14** Rekap guru semester/tahun memakai ringkasan total (bukan kolom harian)
+
+### Checkpoint I
+
+- [x] `php artisan test` hijau (223 test), `npm run build` hijau, pint hijau

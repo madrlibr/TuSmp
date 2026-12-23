@@ -47,7 +47,7 @@
             >
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                 <span>Tambah Tahun Ajaran</span>
-            </button>
+            </button> 
         </div>
 
         @if ($errors->any())
@@ -57,7 +57,7 @@
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
-                </ul>
+                </ul>   
             </div>
         @endif
 
@@ -69,7 +69,7 @@
                         <input
                             type="search"
                             name="search"
-                            value="{{ $search }}"
+                            value="{{ $search }}"   
                             placeholder="Cari nama atau semester..."
                             aria-label="Cari nama atau semester"
                             class="block h-11 w-full rounded-lg border-0 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"

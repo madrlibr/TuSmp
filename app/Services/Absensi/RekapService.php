@@ -7,6 +7,7 @@ use App\Models\Kelas;
 use App\Models\SchoolProfile;
 use App\Models\Student;
 use App\Models\TahunAjaran;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -160,7 +161,7 @@ final class RekapService
             $this->terapkanRentang($q, $filters);
         }]);
 
-        return $query->orderBy('nama')->paginate($perHalaman)->withQueryString();
+        return $query->orderBy('nama')->paginate($perHalaman, ['*'], 'siswa_page')->withQueryString();
     }
 
     /**
@@ -291,6 +292,274 @@ final class RekapService
             'periodeLabel' => $mulai->translatedFormat('F Y'),
             'semesterLabel' => $this->semesterLabel($filters),
             'isSiswa' => true,
+        ];
+    }
+
+    /**
+     * Build either a monthly or a period summary report from the given filters.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function laporan(array $filters): array
+    {
+        return ($filters['periode'] ?? 'bulan') === 'bulan'
+            ? $this->laporanBulanan($filters)
+            : $this->laporanPeriode($filters);
+    }
+
+    /**
+     * Build a summary report for one semester or one academic year.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function laporanPeriode(array $filters): array
+    {
+        $periode = ($filters['periode'] ?? 'semester') === 'tahun' ? 'tahun' : 'semester';
+
+        $tahunAjaran = ! empty($filters['tahun_ajaran_id'])
+            ? TahunAjaran::find((int) $filters['tahun_ajaran_id'])
+            : (TahunAjaran::where('is_active', true)->first() ?? TahunAjaran::orderByDesc('tanggal_mulai')->first());
+
+        if ($tahunAjaran) {
+            $mulai = Carbon::parse($tahunAjaran->tanggal_mulai);
+            $akhir = Carbon::parse($tahunAjaran->tanggal_selesai);
+
+            if ($periode === 'semester') {
+                $ganjil = strtolower((string) ($filters['semester'] ?? 'ganjil')) === 'ganjil';
+                $mulai = $ganjil ? Carbon::create((int) $mulai->format('Y'), 7, 1) : Carbon::create((int) $mulai->format('Y'), 1, 1);
+                $akhir = $ganjil ? Carbon::create((int) $mulai->format('Y'), 12, 31) : Carbon::create((int) $mulai->format('Y'), 6, 30);
+            }
+        } else {
+            $mulai = Carbon::now('Asia/Jakarta')->startOfYear();
+            $akhir = Carbon::now('Asia/Jakarta')->endOfYear();
+        }
+
+        $kelasQuery = Kelas::query()->with('tingkat')->orderBy('nama_kelas');
+
+        if (! empty($filters['kelas_id'])) {
+            $kelasQuery->where('id', (int) $filters['kelas_id']);
+        } elseif (! empty($filters['tingkat_id'])) {
+            $kelasQuery->where('tingkat_id', (int) $filters['tingkat_id']);
+        }
+
+        $kelases = $kelasQuery->get();
+
+        $absensis = Absensi::query()
+            ->select(['id', 'student_id', 'status'])
+            ->whereNotNull('student_id')
+            ->whereDate('tanggal', '>=', $mulai->toDateString())
+            ->whereDate('tanggal', '<=', $akhir->toDateString())
+            ->get();
+
+        $kodeStatus = [
+            Absensi::STATUS_HADIR => 'H',
+            Absensi::STATUS_TERLAMBAT => 'T',
+            Absensi::STATUS_SAKIT => 'S',
+            Absensi::STATUS_IZIN => 'I',
+            Absensi::STATUS_ALPA => 'A',
+        ];
+
+        $index = [];
+
+        foreach ($absensis as $absensi) {
+            $kode = $kodeStatus[$absensi->status] ?? null;
+
+            if ($kode !== null) {
+                $index[$absensi->student_id][$kode] = ($index[$absensi->student_id][$kode] ?? 0) + 1;
+            }
+        }
+
+        $summaryGroups = [];
+
+        foreach ($kelases as $kelas) {
+            $siswas = Student::query()
+                ->select(['id', 'nisn', 'nipd', 'nama', 'jenis_kelamin'])
+                ->where('kelas_id', $kelas->id)
+                ->orderBy('nama')
+                ->get();
+
+            $rows = [];
+            $rekapitulasi = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
+
+            foreach ($siswas as $i => $siswa) {
+                $counts = array_merge(['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0], $index[$siswa->id] ?? []);
+                $total = array_sum($counts);
+                $hadir = $counts['H'] + $counts['T'];
+
+                foreach ($rekapitulasi as $kode => $nilai) {
+                    $rekapitulasi[$kode] += $counts[$kode];
+                }
+
+                $rows[] = [
+                    'no' => $i + 1,
+                    'kode' => $siswa->nisn ?? '-',
+                    'kode2' => $siswa->nipd ?? '-',
+                    'nama' => $siswa->nama,
+                    'jk' => $siswa->jenis_kelamin,
+                    'counts' => $counts,
+                    'total' => $total,
+                    'persen' => $total > 0 ? round($hadir / $total * 100, 1) : 0,
+                ];
+            }
+
+            $summaryGroups[] = [
+                'kelas' => $kelas,
+                'rows' => $rows,
+                'profil' => SchoolProfile::current(),
+                'tahunAjaran' => $tahunAjaran,
+                'semester' => $periode === 'semester' ? ucfirst((string) ($filters['semester'] ?? 'ganjil')) : '-',
+                'rekapitulasi' => $rekapitulasi,
+            ];
+        }
+
+        $namaTahun = $tahunAjaran?->tahun_ajaran ?? $tahunAjaran?->nama ?? '-';
+        $labelSemester = $periode === 'semester'
+            ? 'Semester '.ucfirst((string) ($filters['semester'] ?? 'ganjil'))
+            : 'Tahun Ajaran';
+
+        return [
+            'summaryGroups' => $summaryGroups,
+            'reports' => [],
+            'profil' => SchoolProfile::current(),
+            'tahunAjaran' => $tahunAjaran,
+            'periodeLabel' => $periode === 'tahun' ? $namaTahun : $labelSemester.' '.$namaTahun,
+            'semesterLabel' => $labelSemester,
+            'isSiswa' => true,
+            'jenisLaporan' => $periode,
+        ];
+    }
+
+    /**
+     * Attendance rows for teachers, filtered like the student reports.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, Absensi>
+     */
+    public function barisGuru(array $filters): Collection
+    {
+        $query = Absensi::query()->with('guru')->whereNotNull('user_id');
+
+        $this->terapkanRentang($query, $filters);
+
+        return $query->orderBy('tanggal')->orderBy('id')->get();
+    }
+
+    /**
+     * Build the teacher report for the chosen period.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function laporanGuru(array $filters): array
+    {
+        $bulan = preg_match('/^\d{4}-\d{2}$/', (string) ($filters['bulan'] ?? ''))
+            ? (string) $filters['bulan']
+            : Carbon::now('Asia/Jakarta')->format('Y-m');
+
+        $mulai = ! empty($filters['tanggal_mulai']) ? Carbon::parse($filters['tanggal_mulai']) : Carbon::parse($bulan.'-01');
+        $akhir = ! empty($filters['tanggal_selesai']) ? Carbon::parse($filters['tanggal_selesai']) : $mulai->copy()->endOfMonth();
+
+        if (($filters['periode'] ?? 'bulan') === 'bulan') {
+            $mulai = Carbon::parse($bulan.'-01');
+            $akhir = $mulai->copy()->endOfMonth();
+        }
+
+        $bulanan = ($filters['periode'] ?? 'bulan') === 'bulan';
+        $hari = [];
+
+        if ($bulanan) {
+            for ($tanggal = $mulai->copy(); $tanggal->lessThanOrEqualTo($akhir); $tanggal->addDay()) {
+                $hari[] = $tanggal->copy();
+            }
+        }
+
+        $gurus = User::query()
+            ->select(['id', 'name'])
+            ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_GURU])
+            ->orderBy('name')
+            ->get();
+
+        $kode = [
+            Absensi::STATUS_HADIR => 'H',
+            Absensi::STATUS_TERLAMBAT => 'T',
+            Absensi::STATUS_SAKIT => 'S',
+            Absensi::STATUS_IZIN => 'I',
+            Absensi::STATUS_ALPA => 'A',
+        ];
+
+        $indexHari = [];
+        $indexStatus = [];
+
+        foreach ($this->barisGuru($filters) as $absensi) {
+            $indexHari[$absensi->user_id][$absensi->tanggal->toDateString()] = $absensi->status;
+            $kodeStatus = $kode[$absensi->status] ?? null;
+
+            if ($kodeStatus !== null) {
+                $indexStatus[$absensi->user_id][$kodeStatus] = ($indexStatus[$absensi->user_id][$kodeStatus] ?? 0) + 1;
+            }
+        }
+
+        $rows = [];
+        $rekapitulasi = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
+
+        foreach ($gurus as $i => $guru) {
+            $statuses = [];
+            $counts = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
+
+            if ($bulanan) {
+                foreach ($hari as $tanggal) {
+                    $kodeStatus = $kode[$indexHari[$guru->id][$tanggal->toDateString()] ?? ''] ?? '';
+                    $statuses[$tanggal->toDateString()] = ['code' => $kodeStatus, 'label' => $tanggal->format('d')];
+
+                    if (isset($counts[$kodeStatus])) {
+                        $counts[$kodeStatus]++;
+                    }
+                }
+            } else {
+                $counts = array_merge($counts, $indexStatus[$guru->id] ?? []);
+            }
+
+            foreach ($counts as $kodeStatus => $nilai) {
+                $rekapitulasi[$kodeStatus] += $nilai;
+            }
+
+            $total = array_sum($counts);
+
+            $rows[] = [
+                'no' => $i + 1,
+                'kode' => (string) $guru->id,
+                'nama' => $guru->name,
+                'statuses' => $statuses,
+                'counts' => $counts,
+                'total' => $total,
+                'persen' => $total > 0 ? round(($counts['H'] + $counts['T']) / $total * 100, 1) : 0,
+            ];
+        }
+
+        $profil = SchoolProfile::current();
+        $tahunAjaran = ! empty($filters['tahun_ajaran_id'])
+            ? TahunAjaran::find((int) $filters['tahun_ajaran_id'])
+            : (TahunAjaran::where('is_active', true)->first() ?? TahunAjaran::orderByDesc('tanggal_mulai')->first());
+
+        $periodeLabel = $mulai->translatedFormat('F Y');
+
+        if (($filters['periode'] ?? 'bulan') !== 'bulan') {
+            $periodeLabel = ($filters['periode'] === 'tahun')
+                ? ($tahunAjaran?->nama ?? $tahunAjaran?->tahun_ajaran ?? $periodeLabel)
+                : (ucfirst((string) ($filters['semester'] ?? 'ganjil')).' '.($tahunAjaran?->nama ?? ''));
+        }
+
+        return [
+            'reports' => [['rows' => $rows, 'hari' => $hari, 'bulanLabel' => $mulai->translatedFormat('F Y')]],
+            'summaryGroups' => [['rows' => $rows, 'rekapitulasi' => $rekapitulasi]],
+            'profil' => $profil,
+            'tahunAjaran' => $tahunAjaran,
+            'periodeLabel' => $periodeLabel,
+            'semesterLabel' => ucfirst((string) ($filters['semester'] ?? 'ganjil')),
+            'jenisLaporan' => $filters['periode'] ?? 'bulan',
+            'isSiswa' => false,
         ];
     }
 

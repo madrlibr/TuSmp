@@ -325,3 +325,22 @@ Keputusan dependency: peta lokasi memakai **Leaflet via CDN + tile OpenStreetMap
 - S6 Template PDF formal mengikuti `docs/referensi-rekap-absensi-pdf.txt`.
 
 Eksekusi: Update spec/plan/todo → U1–U4 (TDD per slice) → S1–S6 → verifikasi penuh (test, build, pint, audit).
+
+---
+
+## Revisi (16 Des 2026)
+
+### Sistem
+
+- **R1 — Halaman pratinjau ekspor.** Rute `admin.rekap.preview`. Pengganti tombol download langsung: user melihat laporan dulu, lalu memilih Cetak / Download PDF / Download Excel. Filter: `periode` (bulan/semester/tahun), `bulan`, `semester`, `tahun_ajaran_id`, `kelas_id` (semua atau satu rombel).
+- **R2 — Ekspor sesuai periode.** Bulan → lembar harian per rombel. Semester/tahun → ringkasan per rombel. Satu view Blade dipakai pratinjau & PDF (toolbar hanya saat pratinjau).
+- **R3 — Pagination 15 baris** untuk Rekap per Siswa dan Ringkasan per Rombel (param terpisah `siswa_page` & `kelas_page`).
+- **R4 — Hapus Detail Absensi** dari halaman rekap.
+- **R5 — Statistik baru dengan chart & animasi halus** (donut + tren harian), tanpa dependency baru.
+- **R6 — Koreksi Massal: filter cepat** "Hari ini" dan "7 hari terakhir" yang mengisi tanggal mulai/selesai otomatis (Asia/Jakarta).
+
+### UI
+
+- **R7 — Sidebar ringkas dengan sub-menu.** Grup "Absensi" (Scan, Manual, Koreksi, Koreksi Massal), grup "Rekapitulasi" (Rekap, Impor), dan satu menu "Pengaturan Absensi & Jadwal" menggantikan Jadwal Harian + Kalender Libur + Pengaturan Lokasi.
+
+Eksekusi: R1–R2 → R3–R5 → R6 → R7 → verifikasi penuh.

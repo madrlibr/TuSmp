@@ -56,6 +56,53 @@ class KoreksiMassalTest extends TestCase
             ->assertJson(['jumlah' => 2]);
     }
 
+    public function test_filter_waktu_cepat_hari_ini_dan_tujuh_hari_tersedia(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.koreksi-massal.index'))
+            ->assertOk()
+            ->assertSee('Filter cepat')
+            ->assertSee('Hari ini')
+            ->assertSee('7 hari terakhir')
+            ->assertSee('id="km-cepat-hari-ini"', false)
+            ->assertSee('id="km-cepat-7-hari"', false)
+            ->assertSee('id="km-cari-baris"', false);
+    }
+
+    public function test_filter_mode_membatasi_koreksi_masuk_atau_pulang(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $kelasA = Kelas::where('nama_kelas', 'VII A')->firstOrFail();
+        $siswa = Student::factory()->create(['nisn' => '0899999990', 'kelas_id' => $kelasA->id]);
+
+        $this->beriAbsensi($siswa, Absensi::STATUS_ALPA);
+        Absensi::create([
+            'tanggal' => '2026-12-14',
+            'student_id' => $siswa->id,
+            'mode' => Absensi::MODE_PULANG,
+            'waktu' => '2026-12-14 15:10:00',
+            'status' => Absensi::STATUS_ALPA,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.koreksi-massal.index'))
+            ->assertOk()
+            ->assertSee('name="mode"', false);
+
+        $this->actingAs($admin)
+            ->post(route('admin.koreksi-massal.preview'), [
+                'kelas_id' => $kelasA->id,
+                'mode' => Absensi::MODE_PULANG,
+                'status' => Absensi::STATUS_ALPA,
+                'status_baru' => Absensi::STATUS_HADIR,
+            ])
+            ->assertOk()
+            ->assertJsonPath('jumlah', 1);
+    }
+
     public function test_pratinjau_menampilkan_data_absensi_yang_akan_dikoreksi(): void
     {
         $this->seed();

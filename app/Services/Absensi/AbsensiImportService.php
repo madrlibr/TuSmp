@@ -5,6 +5,7 @@ namespace App\Services\Absensi;
 use App\Models\Absensi;
 use App\Models\AbsensiImportLog;
 use App\Models\Student;
+use App\Models\User;
 use App\Support\StudentSpreadsheetHelper;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
@@ -18,18 +19,20 @@ final class AbsensiImportService
      *
      * @return array<string, int>
      */
-    public function impor(UploadedFile $file, ?int $tahunAjaranId, int $aktorId): array
+    public function impor(UploadedFile $file, ?int $tahunAjaranId, int $aktorId, string $jenis = 'siswa'): array
     {
+        $untukGuru = $jenis === 'guru';
+
         $path = $file->getRealPath();
         $ekstensi = strtolower($file->getClientOriginalExtension() ?: 'xlsx');
 
         $baris = StudentSpreadsheetHelper::readRows($path, $ekstensi);
         $header = array_shift($baris) ?? [];
 
-        if (! $this->headerValid($header)) {
+        if (! $this->headerValid($header, $untukGuru)) {
             $baris = array_values(array_filter(
                 $baris,
-                fn (array $row) => $this->headerValid($row)
+                fn (array $row) => $this->headerValid($row, $untukGuru)
             ));
         }
 
@@ -37,7 +40,7 @@ final class AbsensiImportService
         $gagal = 0;
 
         foreach ($baris as $row) {
-            if ($this->simpanBaris($row, $aktorId)) {
+            if ($this->simpanBaris($row, $aktorId, $untukGuru)) {
                 $berhasil++;
             } else {
                 $gagal++;
@@ -63,26 +66,37 @@ final class AbsensiImportService
     /**
      * @param  list<string>  $header
      */
-    private function headerValid(array $header): bool
+    private function headerValid(array $header, bool $untukGuru = false): bool
     {
-        return strtolower(trim((string) ($header[0] ?? ''))) === 'nisn';
+        return strtolower(trim((string) ($header[0] ?? ''))) === ($untukGuru ? 'user_id' : 'nisn');
     }
 
     /**
      * @param  list<string>  $row
      */
-    private function simpanBaris(array $row, int $aktorId): bool
+    private function simpanBaris(array $row, int $aktorId, bool $untukGuru = false): bool
     {
-        $nisn = trim((string) ($row[0] ?? ''));
+        $kode = trim((string) ($row[0] ?? ''));
         $tanggal = trim((string) ($row[1] ?? ''));
         $mode = strtolower(trim((string) ($row[2] ?? '')));
         $waktu = trim((string) ($row[3] ?? ''));
         $status = strtolower(trim((string) ($row[4] ?? '')));
         $keterangan = trim((string) ($row[5] ?? ''));
 
-        $siswa = Student::query()->where('nisn', $nisn)->first();
+        $guru = null;
+        $siswa = null;
 
-        if (! $siswa
+        if ($untukGuru) {
+            $guru = User::query()->where('id', (int) $kode)->first();
+
+            if (! $guru || ! $guru->hasRole([User::ROLE_ADMIN, User::ROLE_GURU])) {
+                return false;
+            }
+        } else {
+            $siswa = Student::query()->where('nisn', $kode)->first();
+        }
+
+        if (! $guru && ! $siswa
             || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)
             || ! Carbon::createFromFormat('Y-m-d', $tanggal)
             || ! in_array($mode, [Absensi::MODE_MASUK, Absensi::MODE_PULANG], true)
@@ -93,17 +107,19 @@ final class AbsensiImportService
                 Absensi::STATUS_IZIN,
                 Absensi::STATUS_ALPA,
             ], true)
-            || ! preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $waktu)) {
+            || ! preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $waktu)
+            || ($untukGuru && $status === Absensi::STATUS_TERLAMBAT)) {
             return false;
         }
 
-        if (Absensi::entry($tanggal, $mode, $siswa->id, null)->exists()) {
+        if (Absensi::entry($tanggal, $mode, $siswa?->id, $guru?->id)->exists()) {
             return false;
         }
 
         Absensi::create([
             'tanggal' => $tanggal,
-            'student_id' => $siswa->id,
+            'student_id' => $siswa?->id,
+            'user_id' => $guru?->id,
             'mode' => $mode,
             'waktu' => $tanggal.' '.$waktu,
             'status' => $status,

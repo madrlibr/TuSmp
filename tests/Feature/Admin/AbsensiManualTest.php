@@ -163,6 +163,8 @@ class AbsensiManualTest extends TestCase
             ->assertSee('name="tingkat_id"', false)
             ->assertSee('name="kelas_id"', false)
             ->assertSee('name="student_ids[]"', false)
+            ->assertSee('name="user_ids[]"', false)
+            ->assertSee('id="manual-daftar-guru"', false)
             ->assertSee('Tabel Absensi Real-time')
             ->assertSee('manual/data', false);
     }

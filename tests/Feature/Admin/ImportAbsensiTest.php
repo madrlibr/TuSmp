@@ -36,6 +36,27 @@ class ImportAbsensiTest extends TestCase
         $this->actingAs($siswa)->post(route('admin.absensi-import.store'), [])->assertForbidden();
     }
 
+    public function test_admin_bisa_mengimpor_absensi_guru(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $guru = User::factory()->withRole(User::ROLE_GURU)->create();
+
+        $file = $this->fileXlsx([
+            ['user_id', 'tanggal', 'mode', 'waktu', 'status', 'keterangan'],
+            [(string) $guru->id, '2026-12-07', 'masuk', '07:00', 'hadir', 'Impor guru'],
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.absensi-import.store'), ['jenis' => 'guru', 'file' => $file])
+            ->assertSessionHas('toast_success');
+
+        $this->assertDatabaseHas('absensi', [
+            'user_id' => $guru->id,
+            'status' => Absensi::STATUS_HADIR,
+            'sumber' => Absensi::SUMBER_IMPORT,
+        ]);
+    }
+
     public function test_admin_bisa_mengimpor_absensi_dan_log_hasil(): void
     {
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();

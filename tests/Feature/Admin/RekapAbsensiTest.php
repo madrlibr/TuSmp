@@ -77,6 +77,21 @@ class RekapAbsensiTest extends TestCase
             ->assertSee('0599999997');
     }
 
+    public function test_rekap_memiliki_pagination_terpisah_dan_tanpa_detail_absensi(): void
+    {
+        $this->seed();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekap.index'))
+            ->assertOk()
+            ->assertSee('data-pagination="kelas"', false)
+            ->assertSee('data-pagination="siswa"', false)
+            ->assertDontSee('Detail Absensi')
+            ->assertSee('Lihat Pratinjau Ekspor')
+            ->assertSee('Statistik Kehadiran');
+    }
+
     public function test_ekspor_pdf_dan_excel_per_bulan_tersedia(): void
     {
         $this->seed();

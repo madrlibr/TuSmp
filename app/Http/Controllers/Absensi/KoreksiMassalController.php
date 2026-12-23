@@ -89,6 +89,7 @@ class KoreksiMassalController extends Controller
             'tanggal_mulai',
             'tanggal_selesai',
             'status',
+            'mode',
         ]);
     }
 }
