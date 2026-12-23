@@ -142,6 +142,67 @@ class JadwalHarianCrudTest extends TestCase
             ->count());
     }
 
+    public function test_admin_bisa_menyimpan_jadwal_dengan_hari_libur_dicentang(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $tahun = $this->tahunTanpaJadwal();
+
+        $this->actingAs($admin)
+            ->get(route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $tahun->id]));
+
+        $jadwal = JadwalHarian::where('tahun_ajaran_id', $tahun->id)->orderBy('id')->get();
+        $data = $jadwal->map(fn (JadwalHarian $item): array => [
+            'id' => $item->id,
+            'jam_masuk' => $item->hari === 'selasa' ? '20:20' : '07:00',
+            'toleransi_terlambat' => 15,
+            'jam_auto_alpa' => $item->hari === 'selasa' ? '21:45' : '07:45',
+            'jam_mulai_pulang' => $item->hari === 'selasa' ? '23:04' : '15:00',
+            'durasi_pulang' => $item->hari === 'selasa' ? 5 : 30,
+            'is_libur' => in_array($item->hari, ['sabtu', 'minggu'], true) ? 1 : 0,
+            'catatan' => null,
+        ])->all();
+
+        $this->actingAs($admin)
+            ->put(route('admin.jadwal-harian.update-all'), [
+                'tahun_ajaran_id' => $tahun->id,
+                'jadwal' => $data,
+            ])
+            ->assertSessionHas('toast_success');
+    }
+
+    public function test_jam_kosong_pada_hari_libur_tetap_bisa_disimpan(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $tahun = $this->tahunTanpaJadwal();
+
+        $this->actingAs($admin)
+            ->get(route('admin.jadwal-harian.index', ['tahun_ajaran_id' => $tahun->id]));
+
+        $jadwal = JadwalHarian::where('tahun_ajaran_id', $tahun->id)->orderBy('id')->get();
+        $data = $jadwal->map(function (JadwalHarian $item): array {
+            $libur = $item->hari === 'minggu';
+
+            return [
+                'id' => $item->id,
+                'jam_masuk' => $libur ? '' : '07:00',
+                'toleransi_terlambat' => 15,
+                'jam_auto_alpa' => $libur ? '' : '07:45',
+                'jam_mulai_pulang' => $libur ? '' : '15:00',
+                'durasi_pulang' => 30,
+                'is_libur' => $libur ? 1 : 0,
+                'catatan' => null,
+            ];
+        })->all();
+
+        $this->actingAs($admin)
+            ->put(route('admin.jadwal-harian.update-all'), [
+                'tahun_ajaran_id' => $tahun->id,
+                'jadwal' => $data,
+            ])
+            ->assertSessionHas('toast_success')
+            ->assertSessionDoesntHaveErrors();
+    }
+
     public function test_admin_bisa_mengubah_jadwal_harian(): void
     {
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();

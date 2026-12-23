@@ -16,13 +16,13 @@
 
         <style>
             @keyframes tu-masuk {
-                from { opacity: 0; transform: translateY(8px); }
-                to { opacity: 1; transform: translateY(0); }
+                from { opacity: 0; }
+                to { opacity: 1; }
             }
             @keyframes tu-putar {
                 to { transform: rotate(360deg); }
             }
-            .tu-masuk { animation: tu-masuk 450ms ease-out both; }
+            .tu-masuk { animation: tu-masuk 400ms ease-out; }
             .tu-putar { animation: tu-putar 800ms linear infinite; }
 
             /* Sidebar siswa: latar putih, profil biru solid */

@@ -72,7 +72,30 @@ class JadwalHarianController extends Controller
     {
         $tahunAjaranId = (int) $request->input('tahun_ajaran_id');
 
-        $validator = Validator::make($request->all(), [
+        $data = $request->all();
+
+        // Pada hari libur, jam boleh dikosongkan; pertahankan nilai yang sudah ada.
+        foreach ((array) ($data['jadwal'] ?? []) as $kunci => $baris) {
+            if (! is_array($baris) || empty($baris['is_libur'])) {
+                continue;
+            }
+
+            $lama = ! empty($baris['id']) ? JadwalHarian::find($baris['id']) : null;
+
+            foreach (['jam_masuk', 'jam_auto_alpa', 'jam_mulai_pulang'] as $field) {
+                if (empty($data['jadwal'][$kunci][$field]) && $lama) {
+                    $data['jadwal'][$kunci][$field] = $lama->{$field};
+                }
+            }
+
+            foreach (['toleransi_terlambat', 'durasi_pulang'] as $field) {
+                if ((! isset($data['jadwal'][$kunci][$field]) || $data['jadwal'][$kunci][$field] === '') && $lama) {
+                    $data['jadwal'][$kunci][$field] = $lama->{$field};
+                }
+            }
+        }
+
+        $validator = Validator::make($data, [
             'tahun_ajaran_id' => ['required', 'integer', 'exists:tahun_ajaran,id'],
             'jadwal' => ['required', 'array', 'size:7'],
             'jadwal.*.id' => ['required', 'integer', 'exists:jadwal_harian,id'],
@@ -83,10 +106,25 @@ class JadwalHarianController extends Controller
             'jadwal.*.durasi_pulang' => ['required', 'integer', 'min:0'],
             'jadwal.*.is_libur' => ['nullable', 'boolean'],
             'jadwal.*.catatan' => ['nullable', 'string', 'max:255'],
+        ], [
+            'tahun_ajaran_id.required' => 'Tahun ajaran wajib dipilih.',
+            'jadwal.required' => 'Jadwal harian wajib diisi.',
+            'jadwal.size' => 'Jadwal harus terdiri dari tujuh hari.',
+            'jadwal.*.jam_masuk.required' => 'Jam masuk wajib diisi.',
+            'jadwal.*.jam_masuk.date_format' => 'Jam masuk harus berformat HH:MM.',
+            'jadwal.*.toleransi_terlambat.required' => 'Toleransi wajib diisi.',
+            'jadwal.*.toleransi_terlambat.integer' => 'Toleransi harus berupa angka.',
+            'jadwal.*.jam_auto_alpa.required' => 'Jam auto-alpa wajib diisi.',
+            'jadwal.*.jam_auto_alpa.date_format' => 'Jam auto-alpa harus berformat HH:MM.',
+            'jadwal.*.jam_mulai_pulang.required' => 'Jam mulai pulang wajib diisi.',
+            'jadwal.*.jam_mulai_pulang.date_format' => 'Jam mulai pulang harus berformat HH:MM.',
+            'jadwal.*.durasi_pulang.required' => 'Durasi pulang wajib diisi.',
+            'jadwal.*.durasi_pulang.integer' => 'Durasi pulang harus berupa angka.',
+            'jadwal.*.catatan.max' => 'Catatan maksimal 255 karakter.',
         ]);
 
-        $validator->after(function ($validator) use ($request): void {
-            foreach ((array) $request->input('jadwal', []) as $kunci => $baris) {
+        $validator->after(function ($validator) use ($data): void {
+            foreach ((array) ($data['jadwal'] ?? []) as $kunci => $baris) {
                 if (! is_array($baris) || empty($baris['jam_masuk']) || empty($baris['jam_auto_alpa']) || ! isset($baris['toleransi_terlambat'])) {
                     continue;
                 }

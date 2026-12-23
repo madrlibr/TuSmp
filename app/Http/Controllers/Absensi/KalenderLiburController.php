@@ -204,6 +204,28 @@ class KalenderLiburController extends Controller
     }
 
     /**
+     * Remove multiple selected calendar entries with their special schedules.
+     */
+    public function hapusBanyak(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:kalender_libur,id'],
+        ]);
+
+        $kalenderLiburs = KalenderLibur::whereIn('id', $validated['ids'])->get();
+
+        foreach ($kalenderLiburs as $kalenderLibur) {
+            $kalenderLibur->jadwalKhusus()->delete();
+            $kalenderLibur->delete();
+        }
+
+        return redirect()
+            ->route('admin.kalender-libur.index')
+            ->with('toast_success', $kalenderLiburs->count().' hari libur berhasil dihapus.');
+    }
+
+    /**
      * Remove a calendar entry together with its special schedule.
      */
     public function destroy(KalenderLibur $kalenderLibur): RedirectResponse

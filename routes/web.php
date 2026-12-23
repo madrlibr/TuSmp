@@ -144,6 +144,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->only(['index', 'update']);
         Route::put('jadwal-harian', [JadwalHarianController::class, 'updateAll'])->name('jadwal-harian.update-all');
 
+        Route::post('kalender-libur/hapus-banyak', [KalenderLiburController::class, 'hapusBanyak'])->name('kalender-libur.hapus-banyak');
         Route::get('kalender-libur/api', [KalenderLiburController::class, 'api'])->name('kalender-libur.api');
         Route::post('kalender-libur/api', [KalenderLiburController::class, 'simpanApi'])->name('kalender-libur.api.store');
         Route::resource('kalender-libur', KalenderLiburController::class)
@@ -161,6 +162,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('pengaturan-lokasi', [PengaturanLokasiController::class, 'index'])->name('pengaturan-lokasi.index');
         Route::put('pengaturan-lokasi', [PengaturanLokasiController::class, 'update'])->name('pengaturan-lokasi.update');
 
+        Route::get('students/{student}/kartu', [StudentController::class, 'kartu'])->name('students.kartu');
         Route::get('students/export', [StudentController::class, 'export'])->name('students.export');
         Route::get('students/import', [StudentController::class, 'importForm'])->name('students.import');
         Route::post('students/import', [StudentController::class, 'importStore'])->name('students.import.store');

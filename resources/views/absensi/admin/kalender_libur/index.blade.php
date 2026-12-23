@@ -227,11 +227,29 @@
         @endif
 
         <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 sm:px-5">
+                <p class="text-xs text-slate-500"><span id="jumlah-terpilih-libur">0</span> dipilih dari {{ $kalenderLiburs->total() }} hari libur</p>
+                <div class="flex gap-2">
+                    <button type="button" id="pilih-semua-libur" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Pilih Semua</button>
+                    <button type="button" id="kosongkan-pilihan-libur" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Kosongkan</button>
+                    <form method="POST" action="{{ route('admin.kalender-libur.hapus-banyak') }}" id="form-hapus-banyak-libur" onsubmit="return confirm('Hapus hari libur yang dipilih?')">
+                        @csrf
+                        <div id="ids-hapus-libur"></div>
+                        <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-medium text-red-700 transition-colors duration-150 hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                            Hapus Terpilih
+                        </button>
+                    </form>
+                </div>
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm whitespace-nowrap">
                     <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-600">
                         <tr>
-                            <th scope="col" class="py-3 pr-4 pl-4 sm:pl-5">Tanggal</th>
+                            <th scope="col" class="w-12 py-3 pl-4 sm:pl-5">
+                                <input type="checkbox" id="pilih-semua-checkbox" class="size-4 cursor-pointer rounded border-slate-300 text-blue-800 focus:ring-blue-800" aria-label="Pilih semua baris">
+                            </th>
+                            <th scope="col" class="py-3 pr-4">Tanggal</th>
                             <th scope="col" class="px-4 py-3">Jenis</th>
                             <th scope="col" class="px-4 py-3">Cakupan</th>
                             <th scope="col" class="px-4 py-3">Tipe</th>
@@ -243,7 +261,10 @@
                     <tbody class="divide-y divide-slate-200">
                         @forelse ($kalenderLiburs as $item)
                             <tr class="transition-colors duration-150 hover:bg-blue-50/40">
-                                <td class="py-3 pr-4 pl-4 text-slate-700 sm:pl-5">
+                                <td class="py-3 pl-4 sm:pl-5">
+                                    <input type="checkbox" name="ids[]" value="{{ $item->id }}" class="pilih-libur size-4 cursor-pointer rounded border-slate-300 text-blue-800 focus:ring-blue-800" aria-label="Pilih libur {{ $item->keterangan ?: $item->tanggal_mulai->translatedFormat('d F Y') }}">
+                                </td>
+                                <td class="py-3 pr-4 text-slate-700">
                                     {{ $item->tanggal_mulai->translatedFormat('d F Y') }}
                                     @if ($item->tanggal_selesai->toDateString() !== $item->tanggal_mulai->toDateString())
                                         <span class="block text-xs text-slate-500">s.d. {{ $item->tanggal_selesai->translatedFormat('d F Y') }}</span>
@@ -320,7 +341,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">
+                                <td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">
                                     Belum ada entri kalender libur. Gunakan form Tambah Hari Libur di samping untuk membuat data pertama.
                                 </td>
                             </tr>
@@ -480,5 +501,58 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const pilih = [...document.querySelectorAll('.pilih-libur')];
+            const master = document.getElementById('pilih-semua-checkbox');
+            const jumlah = document.getElementById('jumlah-terpilih-libur');
+            const wadahIds = document.getElementById('ids-hapus-libur');
+
+            function perbarui() {
+                const terpilih = pilih.filter(function (input) { return input.checked; });
+
+                if (jumlah) jumlah.textContent = terpilih.length;
+                if (master) master.checked = pilih.length > 0 && terpilih.length === pilih.length;
+
+                if (wadahIds) {
+                    wadahIds.innerHTML = '';
+                    terpilih.forEach(function (input) {
+                        const hidden = document.createElement('input');
+                        hidden.type = 'hidden';
+                        hidden.name = 'ids[]';
+                        hidden.value = input.value;
+                        wadahIds.appendChild(hidden);
+                    });
+                }
+            }
+
+            pilih.forEach(function (input) { input.addEventListener('change', perbarui); });
+
+            master?.addEventListener('change', function () {
+                pilih.forEach(function (input) { input.checked = master.checked; });
+                perbarui();
+            });
+
+            document.getElementById('pilih-semua-libur')?.addEventListener('click', function () {
+                pilih.forEach(function (input) { input.checked = true; });
+                perbarui();
+            });
+
+            document.getElementById('kosongkan-pilihan-libur')?.addEventListener('click', function () {
+                pilih.forEach(function (input) { input.checked = false; });
+                perbarui();
+            });
+
+            document.getElementById('form-hapus-banyak-libur')?.addEventListener('submit', function (event) {
+                if (! pilih.some(function (input) { return input.checked; })) {
+                    event.preventDefault();
+                    window.alert('Pilih minimal satu hari libur.');
+                }
+            });
+
+            perbarui();
+        });
+    </script>
 </x-app-layout>
 

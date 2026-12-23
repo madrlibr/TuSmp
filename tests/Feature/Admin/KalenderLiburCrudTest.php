@@ -222,6 +222,26 @@ class KalenderLiburCrudTest extends TestCase
         $this->assertSame(1, JadwalKhusus::count());
     }
 
+    public function test_admin_bisa_pilih_semua_dan_hapus_banyak_hari_libur(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $a = KalenderLibur::create($this->dataDasar());
+        $b = KalenderLibur::create(array_merge($this->dataDasar(), ['keterangan' => 'Libur Kedua', 'tanggal_mulai' => '2026-12-25', 'tanggal_selesai' => '2026-12-25']));
+
+        $this->actingAs($admin)
+            ->get(route('admin.kalender-libur.index'))
+            ->assertOk()
+            ->assertSee('Pilih Semua')
+            ->assertSee('Hapus Terpilih')
+            ->assertSee('name="ids[]"', false);
+
+        $this->actingAs($admin)
+            ->post(route('admin.kalender-libur.hapus-banyak'), ['ids' => [$a->id, $b->id]])
+            ->assertSessionHas('toast_success');
+
+        $this->assertSame(0, KalenderLibur::count());
+    }
+
     public function test_admin_bisa_menghapus_entri_beserta_jadwal_khususnya(): void
     {
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
