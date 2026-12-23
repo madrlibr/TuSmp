@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Absensi;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\TahunAjaranRequest;
 use App\Models\TahunAjaran;
+use App\Services\Akademik\AcademicYearService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TahunAjaranController extends Controller
 {
+    public function __construct(private readonly AcademicYearService $academicYear) {}
+
     /**
      * Display a paginated and searchable list of academic years.
      */
@@ -53,15 +57,25 @@ class TahunAjaranController extends Controller
     {
         $validated = $request->validated();
 
-        if (! empty($validated['is_active'])) {
-            TahunAjaran::where('is_active', true)->update(['is_active' => false]);
-        }
+        $tahunAjaran = DB::transaction(function () use ($validated): TahunAjaran {
+            if (! empty($validated['is_active'])) {
+                TahunAjaran::where('is_active', true)->update(['is_active' => false]);
+            }
 
-        TahunAjaran::create($validated);
+            $tahunAjaran = TahunAjaran::create($validated);
+
+            if ($tahunAjaran->is_active) {
+                $this->academicYear->syncProjection($tahunAjaran);
+            }
+
+            return $tahunAjaran;
+        });
 
         return redirect()
             ->route('admin.tahun-ajaran.index')
-            ->with('toast_success', 'Tahun ajaran baru berhasil ditambahkan.');
+            ->with('toast_success', $tahunAjaran->is_active
+                ? 'Tahun ajaran baru berhasil ditambahkan dan diaktifkan.'
+                : 'Tahun ajaran baru berhasil ditambahkan.');
     }
 
     /**
@@ -81,17 +95,25 @@ class TahunAjaranController extends Controller
     {
         $validated = $request->validated();
 
-        if (! empty($validated['is_active'])) {
-            TahunAjaran::where('is_active', true)
-                ->whereKeyNot($tahunAjaran->id)
-                ->update(['is_active' => false]);
-        }
+        DB::transaction(function () use ($validated, $tahunAjaran): void {
+            if (! empty($validated['is_active'])) {
+                TahunAjaran::where('is_active', true)
+                    ->whereKeyNot($tahunAjaran->id)
+                    ->update(['is_active' => false]);
+            }
 
-        $tahunAjaran->update($validated);
+            $tahunAjaran->update($validated);
+
+            if ($tahunAjaran->is_active) {
+                $this->academicYear->syncProjection($tahunAjaran);
+            }
+        });
 
         return redirect()
             ->route('admin.tahun-ajaran.index')
-            ->with('toast_success', 'Data tahun ajaran berhasil diperbarui.');
+            ->with('toast_success', $tahunAjaran->is_active
+                ? 'Data tahun ajaran berhasil diperbarui dan diaktifkan.'
+                : 'Data tahun ajaran berhasil diperbarui.');
     }
 
     /**
@@ -103,6 +125,12 @@ class TahunAjaranController extends Controller
             return redirect()
                 ->route('admin.tahun-ajaran.index')
                 ->with('toast_error', 'Tahun ajaran tidak dapat dihapus karena masih memiliki jadwal harian.');
+        }
+
+        if ($tahunAjaran->enrollments()->exists()) {
+            return redirect()
+                ->route('admin.tahun-ajaran.index')
+                ->with('toast_error', 'Tahun ajaran tidak dapat dihapus karena masih memiliki data siswa.');
         }
 
         $tahunAjaran->delete();

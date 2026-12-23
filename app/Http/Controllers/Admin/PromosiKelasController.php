@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Student;
+use App\Services\Akademik\AcademicYearService;
 use App\Services\Akademik\PromosiKelasService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,17 +12,24 @@ use Illuminate\View\View;
 
 class PromosiKelasController extends Controller
 {
-    public function __construct(private readonly PromosiKelasService $service) {}
+    public function __construct(
+        private readonly PromosiKelasService $service,
+        private readonly AcademicYearService $academicYear,
+    ) {}
 
     /**
      * Show the automatic rolling promotion page per tingkat.
      */
     public function index(): View
     {
+        $activeYear = $this->academicYear->active();
+
         return view('admin.naik_kelas.index', [
-            'rows' => $this->service->tingkatRows(),
-            'totalSiswaAktif' => Student::query()->count(),
-            'tahunDefault' => (int) now()->year,
+            'rows' => $this->service->tingkatRows($activeYear),
+            'totalSiswaAktif' => $this->academicYear->activeStudentCount(),
+            'activeYear' => $activeYear,
+            'nextYearLabel' => $activeYear ? $this->academicYear->nextYearLabel($activeYear) : null,
+            'tahunDefault' => $activeYear ? $activeYear->academicYearEnd() : (int) now()->year,
         ]);
     }
 
@@ -42,7 +49,8 @@ class PromosiKelasController extends Controller
             'tingkat_ids.*.exists' => 'Tingkat yang dipilih tidak ditemukan.',
         ]);
 
-        $tahunLulus = (int) ($validated['tahun_lulus'] ?? now()->year);
+        $activeYear = $this->academicYear->active();
+        $tahunLulus = (int) ($validated['tahun_lulus'] ?? $activeYear?->academicYearEnd() ?? now()->year);
         $tanggalLulus = $validated['tanggal_lulus'] ?? null;
 
         try {
@@ -54,9 +62,11 @@ class PromosiKelasController extends Controller
         }
 
         $bagian = [];
+
         if ($hasil['naik'] > 0) {
             $bagian[] = $hasil['naik'].' siswa naik kelas secara acak';
         }
+
         if ($hasil['alumni'] > 0) {
             $bagian[] = $hasil['alumni'].' siswa menjadi alumni';
         }
@@ -64,6 +74,10 @@ class PromosiKelasController extends Controller
         $pesan = $bagian === []
             ? 'Tidak ada siswa yang diproses.'
             : 'Naik kelas selesai: '.implode(' dan ', $bagian).'.';
+
+        if (! empty($hasil['tahun_ajaran'])) {
+            $pesan .= ' Tahun ajaran aktif sekarang '.$hasil['tahun_ajaran'].'.';
+        }
 
         return redirect()
             ->route('admin.naik-kelas.index')

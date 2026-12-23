@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Absensi;
 use App\Models\User;
+use App\Services\Akademik\AcademicYearService;
 use App\Services\StudentDataService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class DashboardController extends Controller
 
     public function __construct(
         private readonly StudentDataService $studentData,
+        private readonly AcademicYearService $academicYear,
     ) {}
 
     /**
@@ -38,7 +40,7 @@ class DashboardController extends Controller
             'cards' => [
                 $this->kartu('Total Pengguna', User::count(), '100%', 'semua role aktif', self::ICON_USERS),
                 $this->kartu('Data Guru', User::where('role', User::ROLE_GURU)->count(), 'Aktif', 'pendidik terdaftar', self::ICON_BOOK),
-                $this->kartu('Data Siswa', User::where('role', User::ROLE_SISWA)->count(), 'Aktif', 'peserta didik', self::ICON_CHECK),
+                $this->kartu('Data Siswa', $this->academicYear->activeStudentCount(), 'Aktif', 'peserta didik', self::ICON_CHECK),
                 $this->kartu('Absensi Hari Ini', $absensiHariIni, 'Hari ini', 'catatan kehadiran', self::ICON_FILE),
                 $this->kartu(
                     'Kehadiran',
@@ -68,7 +70,7 @@ class DashboardController extends Controller
             'roleTitle' => 'Dashboard Guru',
             'roleDescription' => 'Kelola materi pembelajaran, absensi, dan penilaian siswa.',
             'cards' => [
-                $this->kartu('Total Siswa', User::where('role', User::ROLE_SISWA)->count(), 'Aktif', 'siswa terdaftar', self::ICON_USERS),
+                $this->kartu('Total Siswa', $this->academicYear->activeStudentCount(), 'Aktif', 'siswa terdaftar', self::ICON_USERS),
                 $this->kartu('Hadir Hari Ini', $harian->where('status', Absensi::STATUS_HADIR)->count(), 'Hari ini', 'siswa hadir', self::ICON_CHECK),
                 $this->kartu('Terlambat Hari Ini', $harian->where('status', Absensi::STATUS_TERLAMBAT)->count(), 'Hari ini', 'siswa terlambat', self::ICON_BOOK),
                 $this->kartu('Alpa Hari Ini', $harian->where('status', Absensi::STATUS_ALPA)->count(), 'Hari ini', 'siswa alpa', self::ICON_FILE),

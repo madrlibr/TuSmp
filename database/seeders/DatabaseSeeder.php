@@ -100,6 +100,16 @@ class DatabaseSeeder extends Seeder
             );
         }
 
+        $tahunAjaran = TahunAjaran::updateOrCreate(
+            ['nama' => '2026/2027 - Ganjil'],
+            [
+                'semester' => 'ganjil',
+                'tanggal_mulai' => '2026-07-13',
+                'tanggal_selesai' => '2026-12-19',
+                'is_active' => true,
+            ]
+        );
+
         $documentRows = [
             [
                 'name' => 'Kartu Keluarga (KK)',
@@ -210,16 +220,6 @@ class DatabaseSeeder extends Seeder
                 );
             }
         }
-
-        $tahunAjaran = TahunAjaran::updateOrCreate(
-            ['nama' => '2026/2027 - Ganjil'],
-            [
-                'semester' => 'ganjil',
-                'tanggal_mulai' => '2026-07-13',
-                'tanggal_selesai' => '2026-12-19',
-                'is_active' => true,
-            ]
-        );
 
         $hariSekolah = [
             'jam_masuk' => '07:00',

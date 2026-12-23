@@ -21,6 +21,7 @@ class Alumni extends Model
     protected $fillable = [
         'student_id',
         'user_id',
+        'tahun_ajaran_id',
         'nama',
         'nisn',
         'nik',
@@ -48,8 +49,17 @@ class Alumni extends Model
             'tanggal_lahir' => 'date',
             'tanggal_lulus' => 'date',
             'tahun_lulus' => 'integer',
+            'tahun_ajaran_id' => 'integer',
             'data' => 'array',
         ];
+    }
+
+    /**
+     * Get the academic year in which this alumnus graduated.
+     */
+    public function tahunAjaran(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(TahunAjaran::class, 'tahun_ajaran_id');
     }
 
     /**

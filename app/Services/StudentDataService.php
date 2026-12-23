@@ -149,7 +149,7 @@ class StudentDataService
                         ->when($student?->user_id, fn ($q) => $q->where('id', '!=', $student->user_id))
                         ->first();
 
-                    if ($conflictUser && ($conflictUser->role !== User::ROLE_SISWA || $conflictUser->student()->exists())) {
+                    if ($conflictUser && ($conflictUser->role !== User::ROLE_SISWA || $conflictUser->student()->withoutGlobalScopes()->exists())) {
                         $fail('Email login '.$loginEmail.' sudah digunakan oleh pengguna lain.');
                     }
                 },
@@ -272,7 +272,7 @@ class StudentDataService
         $existingUnlinkedUser = User::query()
             ->where('email', $loginEmail)
             ->where('role', User::ROLE_SISWA)
-            ->whereDoesntHave('student')
+            ->whereDoesntHave('student', fn ($query) => $query->withoutGlobalScopes())
             ->first();
 
         if ($existingUnlinkedUser) {
@@ -382,6 +382,7 @@ class StudentDataService
             $prefixLength = strlen($prefix);
 
             $existingNipds = Student::query()
+                ->withoutGlobalScopes()
                 ->where('nipd', 'like', $prefix.'%')
                 ->lockForUpdate()
                 ->pluck('nipd');
@@ -398,7 +399,7 @@ class StudentDataService
             do {
                 $candidate = $prefix.str_pad((string) $nextSequence, 3, '0', STR_PAD_LEFT);
                 $nextSequence++;
-            } while (Student::query()->where('nipd', $candidate)->exists());
+            } while (Student::query()->withoutGlobalScopes()->where('nipd', $candidate)->exists());
 
             $student->update(['nipd' => $candidate]);
 
@@ -711,7 +712,7 @@ class StudentDataService
      */
     public function resolveForUser(User $user): Student
     {
-        $student = Student::firstOrCreate(
+        $student = Student::query()->withoutGlobalScopes()->firstOrCreate(
             ['user_id' => $user->id],
             ['kewarganegaraan' => 'Indonesia']
         );
@@ -1373,6 +1374,7 @@ class StudentDataService
 
         if ($nisns !== [] || $niks !== [] || $nipds !== []) {
             $existingRows = Student::query()
+                ->withoutGlobalScopes()
                 ->with('user:id,name')
                 ->select(['id', 'user_id', 'nisn', 'nik', 'nipd'])
                 ->where(function ($query) use ($nisns, $niks, $nipds) {
@@ -1409,7 +1411,7 @@ class StudentDataService
         if ($nisns !== []) {
             $loginEmails = array_map(fn (string $nisn) => self::buildLoginEmail($nisn), $nisns);
             $existingUsers = User::query()
-                ->with('student:id,user_id')
+                ->with(['student' => fn ($query) => $query->withoutGlobalScopes()->select(['id', 'user_id'])])
                 ->select(['id', 'name', 'email', 'role'])
                 ->whereIn('email', $loginEmails)
                 ->get();
@@ -1489,6 +1491,8 @@ class StudentDataService
 
         try {
             DB::transaction(function () use ($pendingInserts, $pendingKelasNames) {
+                $activeYear = app(\App\Services\Akademik\AcademicYearService::class)->active();
+
                 $neededNames = array_values(array_unique(array_filter(
                     $pendingKelasNames,
                     fn (string $name) => $name !== ''
@@ -1592,7 +1596,43 @@ class StudentDataService
                     $pendingInserts[$idx]['user_id'] = (int) $userIdByEmail[$email];
                 }
 
+                if ($activeYear) {
+                    foreach ($pendingInserts as $idx => $insertRow) {
+                        $pendingInserts[$idx]['tahun_ajaran_id'] = $activeYear->id;
+                    }
+                }
+
                 DB::table('students')->insert($pendingInserts);
+
+                if ($activeYear) {
+                    $insertedUserIds = array_values(array_unique(array_map(
+                        fn (array $row) => (int) $row['user_id'],
+                        $pendingInserts
+                    )));
+
+                    $insertedStudents = DB::table('students')
+                        ->whereIn('user_id', $insertedUserIds)
+                        ->get(['id', 'kelas_id']);
+
+                    $enrollmentRows = [];
+
+                    foreach ($insertedStudents as $insertedStudent) {
+                        $enrollmentRows[] = [
+                            'student_id' => $insertedStudent->id,
+                            'tahun_ajaran_id' => $activeYear->id,
+                            'kelas_id' => $insertedStudent->kelas_id,
+                            'status' => 'aktif',
+                            'tahun_lulus' => null,
+                            'tanggal_lulus' => null,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
+                    }
+
+                    foreach (array_chunk($enrollmentRows, 500) as $chunk) {
+                        DB::table('student_enrollments')->insert($chunk);
+                    }
+                }
 
                 foreach ($newlyCreatedCounts as $newKelasId => $studentCount) {
                     if ($studentCount > 0) {

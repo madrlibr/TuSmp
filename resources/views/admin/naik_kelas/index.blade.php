@@ -5,7 +5,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Naik Kelas</h1>
-                <p class="mt-1 text-sm text-slate-600">Siswa tiap tingkat di-rolling secara acak dan merata ke seluruh kelas tingkat berikutnya. Siswa kelas IX dipindahkan ke modul Alumni.</p>
+                <p class="mt-1 text-sm text-slate-600">Siswa tiap tingkat di-rolling secara acak dan merata ke seluruh kelas tingkat berikutnya. Proses ini otomatis mengaktifkan tahun ajaran berikutnya, dan riwayat tahun sebelumnya tetap tersimpan.</p>
             </div>
             <a
                 href="{{ route('admin.students.index') }}"
@@ -28,6 +28,27 @@
         </div>
     @endif
 
+    @if (! $activeYear)
+        <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p class="font-semibold">Tahun ajaran aktif belum ditentukan.</p>
+            <p class="mt-1">Aktifkan salah satu tahun ajaran terlebih dahulu agar data siswa terhubung ke tahun ajaran dan proses naik kelas dapat dijalankan.</p>
+            <a href="{{ route('admin.tahun-ajaran.index') }}" class="mt-3 inline-flex h-9 items-center rounded-lg border border-amber-300 bg-white px-3 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100">Kelola Tahun Ajaran</a>
+        </div>
+    @else
+        <div class="mb-4 grid gap-3 sm:grid-cols-2">
+            <div class="rounded-xl bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tahun Ajaran Aktif</p>
+                <p class="mt-1 text-base font-semibold text-slate-900">{{ $activeYear->nama }}</p>
+                <p class="mt-1 text-xs text-slate-500">Kelas asal yang ditampilkan di bawah mengikuti data tahun ajaran ini.</p>
+            </div>
+            <div class="rounded-xl bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tahun Ajaran Tujuan</p>
+                <p class="mt-1 text-base font-semibold text-blue-800">{{ $nextYearLabel }}</p>
+                <p class="mt-1 text-xs text-slate-500">Otomatis dibuat dan diaktifkan setelah proses naik kelas selesai.</p>
+            </div>
+        </div>
+    @endif
+
     @if ($rows->isEmpty())
         <div class="rounded-xl bg-white p-6 text-sm text-slate-600 shadow-xs ring-1 ring-slate-200/80">
             Belum ada tingkat 7, 8, atau 9 (VII, VIII, IX) yang dapat diproses. Pastikan data tingkat dan kelas sudah sesuai.
@@ -36,10 +57,11 @@
         @php
             $defaultTingkat = $rows->filter(fn ($row) => $row['bisa_diproses'])->pluck('tingkat.id')->all();
             $selectedTingkat = array_map('intval', (array) old('tingkat_ids', $defaultTingkat));
+            $tujuanLabel = $nextYearLabel ?? 'tahun ajaran berikutnya';
         @endphp
 
         <form method="POST" action="{{ route('admin.naik-kelas.store') }}" class="space-y-4"
-            onsubmit="return confirm('Proses naik kelas akan me-rolling siswa secara acak ke seluruh kelas tingkat berikutnya. Siswa kelas IX akan dipindahkan ke Alumni dan tidak dapat melakukan absensi lagi. Lanjutkan?');">
+            onsubmit="return confirm('Proses naik kelas akan me-rolling siswa secara acak ke seluruh kelas tingkat berikutnya dan mengaktifkan tahun ajaran {{ $tujuanLabel }}. Siswa kelas IX akan dipindahkan ke Alumni untuk tahun ajaran tujuan. Lanjutkan?');">
             @csrf
 
             <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
@@ -49,13 +71,12 @@
                         Total siswa aktif: <span class="font-semibold text-slate-800">{{ $totalSiswaAktif }}</span>
                     </p>
                 </div>
-
                 <div class="divide-y divide-slate-200">
                     @foreach ($rows as $row)
                         @php
                             $tingkat = $row['tingkat'];
                             $checked = in_array((int) $tingkat->id, $selectedTingkat, true) && $row['bisa_diproses'];
-                            $namaTingkat = trim(($tingkat->kode_tingkat ? 'Tingkat '.$tingkat->kode_tingkat : $tingkat->nama_tingkat).' — '.$tingkat->nama_tingkat);
+                            $namaTingkat = trim(($tingkat->kode_tingkat ? 'Tingkat '.$tingkat->kode_tingkat : $tingkat->nama_tingkat).' - '.$tingkat->nama_tingkat);
                         @endphp
                         <div @class([
                             'flex flex-col gap-4 p-4 sm:p-5',
@@ -81,7 +102,6 @@
                                     Rolling acak &amp; merata
                                 </span>
                             </div>
-
                             <div class="grid gap-3 sm:grid-cols-2">
                                 <div class="rounded-lg bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
                                     <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Kelas Asal</p>
@@ -96,7 +116,6 @@
                                         @endforelse
                                     </div>
                                 </div>
-
                                 <div class="rounded-lg bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
                                     <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tujuan</p>
                                     @if ($row['is_alumni'])
@@ -160,9 +179,8 @@
                     </div>
                 </div>
                 <p class="mt-3 text-xs text-slate-500">
-                    Siswa kelas IX yang dipindahkan ke Alumni akan dihapus dari Data Siswa beserta akun loginnya sehingga tidak dapat melakukan absensi lagi.
+                    Siswa kelas IX dipindahkan ke modul Alumni untuk tahun ajaran tujuan dan tidak dapat melakukan absensi lagi. Data siswa serta akun login tetap disimpan agar posisi kelas dapat dipulihkan dengan mengaktifkan kembali tahun ajaran sebelumnya.
                 </p>
-
                 <div class="mt-4 flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
                     <a
                         href="{{ route('admin.students.index') }}"
@@ -172,7 +190,8 @@
                     </a>
                     <button
                         type="submit"
-                        class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                        @disabled(! $activeYear)
+                        class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-blue-800 px-4 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>
                         <span>Proses Naik Kelas</span>

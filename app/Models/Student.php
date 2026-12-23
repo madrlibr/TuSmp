@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\AvatarImageHelper;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -88,6 +89,7 @@ class Student extends Model
     protected $fillable = [
         'user_id',
         'kelas_id',
+        'tahun_ajaran_id',
         'nisn',
         'nik',
         'no_kk',
@@ -194,6 +196,7 @@ class Student extends Model
         return [
             'user_id' => 'integer',
             'kelas_id' => 'integer',
+            'tahun_ajaran_id' => 'integer',
             'tanggal_lahir' => 'date',
             'tanggal_lulus_sd' => 'date',
             'tanggal_diterima' => 'date',
@@ -219,11 +222,86 @@ class Student extends Model
     }
 
     /**
-     * Clean up the linked siswa login account when a student profile is deleted.
+     * Limit student queries to those actively enrolled in the active academic
+     * year. When no academic year is active the legacy unscoped behaviour is
+     * preserved.
      */
     protected static function booted(): void
     {
+        static::addGlobalScope('active_tahun_ajaran', function (Builder $builder): void {
+            $activeId = TahunAjaran::active()?->id;
+
+            if (! $activeId) {
+                return;
+            }
+
+            $builder->whereExists(function ($query) use ($activeId): void {
+                $query->selectRaw('1')
+                    ->from('student_enrollments')
+                    ->whereColumn('student_enrollments.student_id', 'students.id')
+                    ->where('student_enrollments.tahun_ajaran_id', $activeId)
+                    ->where('student_enrollments.status', StudentEnrollment::STATUS_AKTIF);
+            });
+        });
+
+        static::created(function (Student $student): void {
+            $activeYear = TahunAjaran::active();
+
+            if (! $activeYear) {
+                return;
+            }
+
+            StudentEnrollment::query()->updateOrCreate(
+                [
+                    'student_id' => $student->id,
+                    'tahun_ajaran_id' => $activeYear->id,
+                ],
+                [
+                    'kelas_id' => $student->kelas_id,
+                    'status' => StudentEnrollment::STATUS_AKTIF,
+                    'tahun_lulus' => null,
+                    'tanggal_lulus' => null,
+                ]
+            );
+
+            if ((int) $student->tahun_ajaran_id !== (int) $activeYear->id) {
+                static::query()
+                    ->withoutGlobalScopes()
+                    ->whereKey($student->id)
+                    ->update(['tahun_ajaran_id' => $activeYear->id]);
+
+                $student->tahun_ajaran_id = $activeYear->id;
+            }
+        });
+
+        static::updated(function (Student $student): void {
+            if (! $student->wasChanged('kelas_id')) {
+                return;
+            }
+
+            $activeYear = TahunAjaran::active();
+
+            if (! $activeYear) {
+                return;
+            }
+
+            $enrollment = StudentEnrollment::query()
+                ->where('student_id', $student->id)
+                ->where('tahun_ajaran_id', $activeYear->id)
+                ->where('status', StudentEnrollment::STATUS_AKTIF)
+                ->first();
+
+            if ($enrollment) {
+                $enrollment->update(['kelas_id' => $student->kelas_id]);
+                app(\App\Services\Akademik\AcademicYearService::class)->syncKelasCounts();
+            }
+        });
+
         static::deleted(function (Student $student): void {
+            StudentEnrollment::query()
+                ->where('student_id', $student->id)
+                ->delete();
+
             if (! $student->user_id) {
                 return;
             }
@@ -264,6 +342,22 @@ class Student extends Model
     public function kelas(): BelongsTo
     {
         return $this->belongsTo(Kelas::class, 'kelas_id');
+    }
+
+    /**
+     * Get the active academic year projected onto this student.
+     */
+    public function tahunAjaran(): BelongsTo
+    {
+        return $this->belongsTo(TahunAjaran::class, 'tahun_ajaran_id');
+    }
+
+    /**
+     * Get the complete academic-year enrollment history for this student.
+     */
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(StudentEnrollment::class, 'student_id');
     }
 
     /**

@@ -105,6 +105,10 @@ class ScanController extends Controller
                     return $this->tolak('Siswa sudah lulus (alumni) dan tidak dapat melakukan absensi lagi.');
                 }
 
+                if (Student::query()->withoutGlobalScopes()->where('nisn', $nisn)->exists()) {
+                    return $this->tolak('Siswa tidak terdaftar pada tahun ajaran aktif.');
+                }
+
                 return $this->tolak('NISN tidak ditemukan dalam data siswa.');
             }
 

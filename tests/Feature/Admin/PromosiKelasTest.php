@@ -6,6 +6,8 @@ use App\Models\Absensi;
 use App\Models\Alumni;
 use App\Models\Kelas;
 use App\Models\Student;
+use App\Models\StudentEnrollment;
+use App\Models\TahunAjaran;
 use App\Models\Tingkat;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,6 +25,25 @@ class PromosiKelasTest extends TestCase
     private function tingkat(string $kode): Tingkat
     {
         return Tingkat::query()->where('kode_tingkat', $kode)->firstOrFail();
+    }
+
+    private function rawStudent(int $id): ?Student
+    {
+        return Student::query()->withoutGlobalScopes()->find($id);
+    }
+
+    private function switchActiveYear(User $admin, TahunAjaran $year): void
+    {
+        $this->actingAs($admin)
+            ->put(route('admin.tahun-ajaran.update', $year), [
+                'nama' => $year->nama,
+                'semester' => $year->semester,
+                'tanggal_mulai' => $year->tanggal_mulai->toDateString(),
+                'tanggal_selesai' => $year->tanggal_selesai->toDateString(),
+                'is_active' => 1,
+            ])
+            ->assertRedirect(route('admin.tahun-ajaran.index'))
+            ->assertSessionHas('toast_success');
     }
 
     public function test_guru_tidak_bisa_mengakses_naik_kelas_dan_alumni(): void
@@ -43,6 +64,8 @@ class PromosiKelasTest extends TestCase
             ->get(route('admin.naik-kelas.index'))
             ->assertOk()
             ->assertSee('Naik Kelas')
+            ->assertSee('2026/2027 - Ganjil')
+            ->assertSee('2027/2028')
             ->assertSee('Tingkat VII')
             ->assertSee('Tingkat VIII')
             ->assertSee('Tingkat IX')
@@ -120,6 +143,9 @@ class PromosiKelasTest extends TestCase
         $this->assertNotEmpty($tujuanTambahan8);
         $this->assertNotEmpty($tujuanTambahan9);
 
+        // Tahun ajaran aktif otomatis maju ke tahun berikutnya.
+        $this->assertSame('2027/2028 - Ganjil', TahunAjaran::active()?->nama);
+
         // Tingkat VIII diproses lebih dulu, lalu 12 siswa tingkat VII di-rolling ke 4 kelas kosong.
         $this->assertSame(
             12,
@@ -163,6 +189,7 @@ class PromosiKelasTest extends TestCase
     {
         $this->seed();
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $oldYear = TahunAjaran::active();
 
         $siswa9 = Student::factory()->withNama('Siswa Sembilan')->create([
             'nisn' => '1911111111',
@@ -179,14 +206,35 @@ class PromosiKelasTest extends TestCase
             ->assertRedirect(route('admin.naik-kelas.index'))
             ->assertSessionHas('toast_success');
 
-        $this->assertDatabaseMissing('students', ['id' => $siswa9->id]);
-        $this->assertDatabaseMissing('users', ['id' => $userId]);
-        $this->assertDatabaseCount('students', 1);
+        $newYear = TahunAjaran::active();
+
+        $this->assertNotNull($newYear);
+        $this->assertNotSame($oldYear->id, $newYear->id);
+        $this->assertSame('2027/2028 - Ganjil', $newYear->nama);
+        $this->assertFalse($oldYear->refresh()->is_active);
+
+        // Data siswa dan akun tetap disimpan agar bisa dipulihkan saat tahun ajaran dimundurkan.
+        $this->assertDatabaseHas('students', ['id' => $siswa9->id]);
+        $this->assertDatabaseHas('users', ['id' => $userId]);
         $this->assertDatabaseHas('alumni', [
+            'student_id' => $siswa9->id,
             'nama' => 'Siswa Sembilan',
             'nisn' => '1911111111',
             'kelas_terakhir' => 'IX A',
             'tahun_lulus' => 2027,
+            'tahun_ajaran_id' => $newYear->id,
+        ]);
+
+        $this->assertDatabaseHas('student_enrollments', [
+            'student_id' => $siswa9->id,
+            'tahun_ajaran_id' => $oldYear->id,
+            'kelas_id' => $this->kelas('IX A')->id,
+            'status' => StudentEnrollment::STATUS_AKTIF,
+        ]);
+        $this->assertDatabaseHas('student_enrollments', [
+            'student_id' => $siswa9->id,
+            'tahun_ajaran_id' => $newYear->id,
+            'status' => StudentEnrollment::STATUS_ALUMNI,
         ]);
 
         $alumni = Alumni::query()->where('nisn', '1911111111')->firstOrFail();
@@ -223,6 +271,155 @@ class PromosiKelasTest extends TestCase
             ->assertSessionHas('toast_error', 'Siswa sudah lulus (alumni) dan tidak dapat melakukan absensi lagi.');
 
         $this->assertDatabaseCount('absensi', 0);
+
+        // Mundur ke tahun ajaran sebelumnya: alumni kembali menjadi siswa kelas IX.
+        $this->switchActiveYear($admin, $oldYear);
+
+        $this->assertTrue($oldYear->refresh()->is_active);
+        $this->assertFalse($newYear->refresh()->is_active);
+        $this->assertSame($this->kelas('IX A')->id, $this->rawStudent($siswa9->id)?->kelas_id);
+
+        $this->actingAs($admin)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSee('Siswa Sembilan')
+            ->assertSee('1911111111');
+
+        $this->actingAs($admin)
+            ->get(route('admin.alumni.index'))
+            ->assertOk()
+            ->assertDontSee('Siswa Sembilan');
+
+        // Majukan lagi ke tahun tujuan: data alumni pulih dan siswa kembali tersembunyi.
+        $this->switchActiveYear($admin, $newYear);
+
+        $this->assertNull($this->rawStudent($siswa9->id)?->kelas_id);
+        $this->assertNull(Student::query()->find($siswa9->id));
+
+        $this->actingAs($admin)
+            ->get(route('admin.alumni.index'))
+            ->assertOk()
+            ->assertSee('Siswa Sembilan');
+    }
+
+    public function test_naik_kelas_mengaktifkan_tahun_berikutnya_dan_bisa_dikembalikan_penuh(): void
+    {
+        $this->seed();
+        Student::query()->withoutGlobalScopes()->get()->each->delete();
+
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $oldYear = TahunAjaran::active();
+
+        $siswa7 = Student::factory()->withNama('Siswa Tujuh')->create([
+            'nisn' => '1711111111',
+            'kelas_id' => $this->kelas('VII A')->id,
+        ]);
+        $siswa8 = Student::factory()->withNama('Siswa Delapan')->create([
+            'nisn' => '1811111111',
+            'kelas_id' => $this->kelas('VIII A')->id,
+        ]);
+        $siswa9 = Student::factory()->withNama('Siswa Sembilan')->create([
+            'nisn' => '1911111112',
+            'kelas_id' => $this->kelas('IX A')->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.naik-kelas.store'), [
+                'tingkat_ids' => [$this->tingkat('VII')->id, $this->tingkat('VIII')->id, $this->tingkat('IX')->id],
+                'tahun_lulus' => 2027,
+            ])
+            ->assertRedirect(route('admin.naik-kelas.index'))
+            ->assertSessionHas('toast_success');
+
+        $newYear = TahunAjaran::active();
+
+        $this->assertSame('2027/2028 - Ganjil', $newYear?->nama);
+
+        // Tahun baru: VII -> VIII, VIII -> IX, IX -> Alumni.
+        $this->assertSame('VIII', $this->rawStudent($siswa7->id)?->kelas?->tingkat?->kode_tingkat);
+        $this->assertSame('IX', $this->rawStudent($siswa8->id)?->kelas?->tingkat?->kode_tingkat);
+        $this->assertNull($this->rawStudent($siswa9->id)?->kelas_id);
+        $this->assertNull(Student::query()->find($siswa9->id));
+
+        // Kembali ke 2026/2027: semua posisi kelas dan status siswa dipulihkan.
+        $this->switchActiveYear($admin, $oldYear);
+
+        $this->assertSame($this->kelas('VII A')->id, $this->rawStudent($siswa7->id)?->kelas_id);
+        $this->assertSame($this->kelas('VIII A')->id, $this->rawStudent($siswa8->id)?->kelas_id);
+        $this->assertSame($this->kelas('IX A')->id, $this->rawStudent($siswa9->id)?->kelas_id);
+
+        $this->actingAs($admin)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSee('Siswa Tujuh')
+            ->assertSee('Siswa Delapan')
+            ->assertSee('Siswa Sembilan');
+
+        $this->actingAs($admin)
+            ->get(route('admin.alumni.index'))
+            ->assertOk()
+            ->assertDontSee('Siswa Sembilan');
+
+        // Maju lagi ke 2027/2028: hasil promosi tetap sama.
+        $this->switchActiveYear($admin, $newYear);
+
+        $this->assertSame('VIII', $this->rawStudent($siswa7->id)?->kelas?->tingkat?->kode_tingkat);
+        $this->assertSame('IX', $this->rawStudent($siswa8->id)?->kelas?->tingkat?->kode_tingkat);
+        $this->assertNull($this->rawStudent($siswa9->id)?->kelas_id);
+        $this->assertTrue(Alumni::query()->where('student_id', $siswa9->id)->exists());
+    }
+
+    public function test_siswa_yang_tidak_terdaftar_di_tahun_ajaran_aktif_tidak_muncul(): void
+    {
+        $this->seed();
+        Student::query()->withoutGlobalScopes()->get()->each->delete();
+
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+        $oldYear = TahunAjaran::active();
+
+        $siswa7 = Student::factory()->withNama('Siswa Ikut Naik')->create([
+            'nisn' => '1711111113',
+            'kelas_id' => $this->kelas('VII A')->id,
+        ]);
+        $siswa8 = Student::factory()->withNama('Siswa Tidak Ikut')->create([
+            'nisn' => '1811111113',
+            'kelas_id' => $this->kelas('VIII A')->id,
+        ]);
+
+        // Hanya tingkat VII yang diproses, sehingga siswa VIII tidak terdaftar di tahun baru.
+        $this->actingAs($admin)
+            ->post(route('admin.naik-kelas.store'), [
+                'tingkat_ids' => [$this->tingkat('VII')->id],
+                'tahun_lulus' => 2027,
+            ])
+            ->assertRedirect(route('admin.naik-kelas.index'))
+            ->assertSessionHas('toast_success');
+
+        $newYear = TahunAjaran::active();
+
+        $this->assertNotNull(Student::query()->find($siswa7->id));
+        $this->assertNull(Student::query()->find($siswa8->id));
+        $this->assertNotNull(Student::query()->withoutGlobalScopes()->find($siswa8->id));
+        $this->assertFalse(StudentEnrollment::query()
+            ->where('student_id', $siswa8->id)
+            ->where('tahun_ajaran_id', $newYear->id)
+            ->exists());
+
+        $this->actingAs($admin)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSee('Siswa Ikut Naik')
+            ->assertDontSee('Siswa Tidak Ikut');
+
+        // Saat tahun sebelumnya aktif kembali, siswa tersebut muncul lagi.
+        $this->switchActiveYear($admin, $oldYear);
+
+        $this->assertNotNull(Student::query()->find($siswa8->id));
+        $this->actingAs($admin)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSee('Siswa Ikut Naik')
+            ->assertSee('Siswa Tidak Ikut');
     }
 
     public function test_tidak_bisa_memproses_tingkat_tanpa_kelas_tujuan(): void
