@@ -19,7 +19,7 @@ class RekapPratinjauTest extends TestCase
         $this->seed();
 
         $kelas = Kelas::where('nama_kelas', 'VII A')->firstOrFail();
-        $siswa = Student::factory()->create(['nisn' => '0799999991', 'nama' => 'Siswa Uji', 'kelas_id' => $kelas->id]);
+        $siswa = Student::factory()->withNama('Siswa Uji')->create(['nisn' => '0799999991', 'kelas_id' => $kelas->id]);
 
         Absensi::create([
             'tanggal' => '2026-12-07',

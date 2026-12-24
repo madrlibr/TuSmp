@@ -14,9 +14,8 @@ class KartuSiswaAdminTest extends TestCase
     public function test_admin_bisa_melihat_kartu_siswa_dari_kelola_data_siswa(): void
     {
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
-        $siswa = Student::factory()->create([
+        $siswa = Student::factory()->withNama('Siswa Kartu Admin')->create([
             'nisn' => '1899999991',
-            'nama' => 'Siswa Kartu Admin',
         ]);
 
         $this->actingAs($admin)

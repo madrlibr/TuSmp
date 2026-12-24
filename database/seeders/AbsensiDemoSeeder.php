@@ -12,6 +12,7 @@ use App\Models\Kelas;
 use App\Models\NotifikasiKehadiranLog;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\StudentDataService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
@@ -56,12 +57,22 @@ class AbsensiDemoSeeder extends Seeder
         $siswas = [];
 
         foreach ($dataSiswa as $data) {
+            // Nama siswa kini disimpan di users.name; buat akun siswa tertaut bila belum ada.
+            $userId = $data['user_id'] ?? User::firstOrCreate(
+                ['email' => StudentDataService::buildLoginEmail($data['nisn'])],
+                [
+                    'name' => $data['nama'],
+                    'password' => 'password',
+                    'role' => User::ROLE_SISWA,
+                    'email_verified_at' => now(),
+                ]
+            )->id;
+
             $siswa = Student::firstOrCreate(
                 ['nisn' => $data['nisn']],
                 [
-                    'user_id' => $data['user_id'],
+                    'user_id' => $userId,
                     'kelas_id' => $data['kelas']->id,
-                    'nama' => $data['nama'],
                     'jenis_kelamin' => 'L',
                     'tempat_lahir' => 'Bandung Barat',
                     'tanggal_lahir' => '2013-05-14',

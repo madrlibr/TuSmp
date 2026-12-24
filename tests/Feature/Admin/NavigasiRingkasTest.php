@@ -27,4 +27,25 @@ class NavigasiRingkasTest extends TestCase
             ->assertDontSee('>Kalender Libur</span>', false)
             ->assertDontSee('>Pengaturan Lokasi</span>', false);
     }
+
+    public function test_sidebar_tidak_menampilkan_menu_ganda(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $responseAdmin = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+        $kontenAdmin = $responseAdmin->getContent();
+
+        foreach (['Kelola User', 'Data Siswa', 'Document Siswa', 'Tahun Ajaran'] as $label) {
+            $this->assertSame(1, substr_count($kontenAdmin, '>'.$label.'</span>'), "Menu {$label} tampil lebih dari sekali di sidebar admin.");
+        }
+
+        $guru = User::factory()->withRole(User::ROLE_GURU)->create();
+
+        $responseGuru = $this->actingAs($guru)->get(route('guru.dashboard'))->assertOk();
+        $kontenGuru = $responseGuru->getContent();
+
+        foreach (['Scan Absensi', 'Absensi Manual', 'Koreksi Absensi'] as $label) {
+            $this->assertSame(1, substr_count($kontenGuru, '>'.$label.'</span>'), "Menu {$label} tampil lebih dari sekali di sidebar guru.");
+        }
+    }
 }

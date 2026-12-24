@@ -49,7 +49,7 @@ class PortalAbsensiTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-14 07:10:00', 'Asia/Jakarta'));
         $user = User::where('email', 'siswa@tusmp.sch.id')->firstOrFail();
         $siswa = Student::where('user_id', $user->id)->firstOrFail();
-        $lain = Student::factory()->create(['nisn' => '0499999999', 'nama' => 'Siswa Lain']);
+        $lain = Student::factory()->withNama('Siswa Lain')->create(['nisn' => '0499999999']);
 
         Absensi::create([
             'tanggal' => '2026-12-10',

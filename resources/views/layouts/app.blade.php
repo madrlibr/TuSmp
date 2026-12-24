@@ -175,7 +175,7 @@
                                     @click="open = !open"
                                     :aria-expanded="open.toString()"
                                     aria-controls="sidebar-administrasi-dropdown"
-                                    class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:h-9 {{ request()->routeIs('admin.users.*', 'admin.students.*', 'siswa.data.*', 'siswa.berkas.*') ? 'bg-white/15 text-white' : 'text-blue-100' }}"
+                                    class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:h-9 {{ request()->routeIs('admin.users.*', 'admin.students.*') ? 'bg-white/15 text-white' : 'text-blue-100' }}"
                                 >
                                     <span class="flex min-w-0 items-center gap-2.5">
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M8 18v-1" /><path d="M12 18v-6" /><path d="M16 18v-3" /></svg>
@@ -208,7 +208,6 @@
                                     x-transition:leave-end="opacity-0 -translate-y-1"
                                     class="mt-1 space-y-1 pl-4"
                                 >
-                                    @if (Auth::user()->hasRole('admin'))
                                         <li>
                                             <a
                                                 href="{{ route('admin.users.index') }}"
@@ -229,38 +228,16 @@
                                                 <span class="truncate">Data Siswa</span>
                                             </a>
                                         </li>
-                                    @elseif (Auth::user()->hasRole('siswa'))
-                                        <li>
-                                            <a
-                                                href="{{ route('siswa.data.show') }}"
-                                                @if (request()->routeIs('siswa.data.*')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20a6 6 0 0 0-12 0" /><circle cx="12" cy="10" r="4" /><circle cx="12" cy="12" r="10" /></svg>
-                                                <span class="truncate">Data Siswa</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a
-                                                href="{{ route('siswa.berkas.index') }}"
-                                                @if (request()->routeIs('siswa.berkas.*')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M12 18v-6" /><path d="m9 15 3-3 3 3" /></svg>
-                                                <span class="truncate">Berkas Siswa</span>
-                                            </a>
-                                        </li>
-                                    @endif
                                 </ul>
                             </li>
 
-                            <li x-data="{ open: {{ request()->routeIs('admin.documents.*', 'siswa.berkas.*') ? 'true' : 'false' }} }">
+                            <li x-data="{ open: {{ request()->routeIs('admin.documents.*') ? 'true' : 'false' }} }">
                                 <button
                                     type="button"
                                     @click="open = !open"
                                     :aria-expanded="open.toString()"
                                     aria-controls="sidebar-arsip-dropdown"
-                                    class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:h-9 {{ request()->routeIs('admin.documents.*', 'siswa.berkas.*') ? 'bg-white/15 text-white' : 'text-blue-100' }}"
+                                    class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:h-9 {{ request()->routeIs('admin.documents.*') ? 'bg-white/15 text-white' : 'text-blue-100' }}"
                                 >
                                     <span class="flex min-w-0 items-center gap-2.5">
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
@@ -293,7 +270,6 @@
                                     x-transition:leave-end="opacity-0 -translate-y-1"
                                     class="mt-1 space-y-1 pl-4"
                                 >
-                                    @if (Auth::user()->hasRole('admin'))
                                         <li>
                                             <a
                                                 href="{{ route('admin.documents.index') }}"
@@ -304,30 +280,18 @@
                                                 <span class="truncate">Document Siswa</span>
                                             </a>
                                         </li>
-                                    @elseif (Auth::user()->hasRole('siswa'))
-                                        <li>
-                                            <a
-                                                href="{{ route('siswa.berkas.index') }}"
-                                                @if (request()->routeIs('siswa.berkas.*')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M12 18v-6" /><path d="m9 15 3-3 3 3" /></svg>
-                                                <span class="truncate">Berkas Siswa</span>
-                                            </a>
-                                        </li>
-                                    @endif
                                 </ul>
                             </li>
                         @endif
 
-                        @if (Auth::user()->hasRole(['admin', 'guru']))
-                            <li x-data="{ open: {{ request()->routeIs('admin.tahun-ajaran.*', 'admin.jadwal-harian.*', 'admin.kalender-libur.*', 'absensi.scan*', 'absensi.manual*') ? 'true' : 'false' }} }">
+                        @if (Auth::user()->hasRole('admin'))
+                            <li x-data="{ open: {{ request()->routeIs('admin.tahun-ajaran.*', 'admin.jadwal-harian.*', 'admin.kalender-libur.*') ? 'true' : 'false' }} }">
                                 <button
                                     type="button"
                                     @click="open = !open"
                                     :aria-expanded="open.toString()"
                                     aria-controls="sidebar-jadwal-dropdown"
-                                    class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:h-9 {{ request()->routeIs('admin.tahun-ajaran.*', 'admin.jadwal-harian.*', 'admin.kalender-libur.*', 'absensi.scan*', 'absensi.manual*', 'siswa.absensi*') ? 'bg-white/15 text-white' : 'text-blue-100' }}"
+                                    class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:h-9 {{ request()->routeIs('admin.tahun-ajaran.*', 'admin.jadwal-harian.*', 'admin.kalender-libur.*') ? 'bg-white/15 text-white' : 'text-blue-100' }}"
                                 >
                                     <span class="flex min-w-0 items-center gap-2.5">
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M16 2v4" /><path d="M8 2v4" /><path d="M3 10h18" /></svg>
@@ -360,7 +324,6 @@
                                     x-transition:leave-end="opacity-0 -translate-y-1"
                                     class="mt-1 space-y-1 pl-4"
                                 >
-                                    @if (Auth::user()->hasRole('admin'))
                                         <li>
                                             <a
                                                 href="{{ route('admin.tahun-ajaran.index') }}"
@@ -371,49 +334,6 @@
                                                 <span class="truncate">Tahun Ajaran</span>
                                             </a>
                                         </li>
-                                    @elseif (Auth::user()->hasRole('guru'))
-                                        <li>
-                                            <a
-                                                href="{{ route('absensi.scan') }}"
-                                                @if (request()->routeIs('absensi.scan*')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2" /><path d="M16 4h2a2 2 0 0 1 2 2v2" /><path d="M20 16v2a2 2 0 0 1-2 2h-2" /><path d="M8 20H6a2 2 0 0 1-2-2v-2" /><path d="M8 8v8" /><path d="M16 8v8" /></svg>
-                                                <span class="truncate">Scan Absensi</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a
-                                                href="{{ route('absensi.manual') }}"
-                                                @if (request()->routeIs('absensi.manual*')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-                                                <span class="truncate">Absensi Manual</span>
-                                            </a>
-                                        </li>
-                                    @elseif (Auth::user()->hasRole('siswa'))
-                                        <li>
-                                            <a
-                                                href="{{ route('siswa.absensi') }}"
-                                                @if (request()->routeIs('siswa.absensi')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="m9 16 2 2 4-4" /></svg>
-                                                <span class="truncate">Absensi Saya</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a
-                                                href="{{ route('siswa.absensi.riwayat') }}"
-                                                @if (request()->routeIs('siswa.absensi.riwayat')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                                                <span class="truncate">Riwayat Absensi</span>
-                                            </a>
-                                        </li>
-                                    @endif
                                 </ul>
                             </li>
                         @endif
@@ -422,23 +342,6 @@
                     @if (Auth::user()->hasRole('admin'))
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
-                        <div>
-                            <span id="sidebar-user-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
-                                User
-                            </span>
-                            <ul aria-labelledby="sidebar-user-section" class="flex flex-col gap-1">
-                                <li>
-                                    <a
-                                        href="{{ route('admin.users.index') }}"
-                                        @if (request()->routeIs('admin.users.*')) aria-current="page" @endif
-                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
-                                    >
-                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg>
-                                        <span class="truncate">Kelola User</span>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
 
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
@@ -609,16 +512,6 @@
                                         <span class="truncate">Cetak Kartu Siswa</span>
                                     </a>
                                 </li>
-                                <li>
-                                    <a
-                                        href="{{ route('admin.students.index') }}"
-                                        @if (request()->routeIs('admin.students.*')) aria-current="page" @endif
-                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
-                                    >
-                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20a6 6 0 0 0-12 0" /><circle cx="12" cy="10" r="4" /><circle cx="12" cy="12" r="10" /></svg>
-                                        <span class="truncate">Data Siswa</span>
-                                    </a>
-                                </li>
 
                                 <li>
                                     <a
@@ -642,16 +535,6 @@
                                     </a>
                                 </li>
 
-                                <li>
-                                    <a
-                                        href="{{ route('admin.documents.index') }}"
-                                        @if (request()->routeIs('admin.documents.*')) aria-current="page" @endif
-                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
-                                    >
-                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 13H8" /><path d="M16 17H8" /><path d="M16 13h-2" /></svg>
-                                        <span class="truncate">Document Siswa</span>
-                                    </a>
-                                </li>
                             </ul>
                         </div>
 
@@ -755,16 +638,6 @@
                                             </a>
                                         </li>
                                     </ul>
-                                </li>
-                                <li>
-                                    <a
-                                        href="{{ route('admin.tahun-ajaran.index') }}"
-                                        @if (request()->routeIs('admin.tahun-ajaran.*')) aria-current="page" @endif
-                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
-                                    >
-                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
-                                        <span class="truncate">Tahun Ajaran</span>
-                                    </a>
                                 </li>
                                 <li data-menu="pengaturan">
                                     <a

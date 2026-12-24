@@ -65,8 +65,8 @@ class KoreksiAbsensiTest extends TestCase
         $kelasA = Kelas::factory()->create(['tingkat_id' => $tingkatA->id, 'nama_kelas' => 'VII A']);
         $kelasB = Kelas::factory()->create(['tingkat_id' => $tingkatB->id, 'nama_kelas' => 'VIII A']);
 
-        $siswaA = Student::factory()->create(['nisn' => '0111111111', 'nama' => 'Siswa Alfa', 'kelas_id' => $kelasA->id]);
-        $siswaB = Student::factory()->create(['nisn' => '0222222222', 'nama' => 'Siswa Beta', 'kelas_id' => $kelasB->id]);
+        $siswaA = Student::factory()->withNama('Siswa Alfa')->create(['nisn' => '0111111111', 'kelas_id' => $kelasA->id]);
+        $siswaB = Student::factory()->withNama('Siswa Beta')->create(['nisn' => '0222222222', 'kelas_id' => $kelasB->id]);
 
         $this->absensiSiswa($siswaA);
         $this->absensiSiswa($siswaB);

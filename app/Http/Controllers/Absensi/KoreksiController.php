@@ -47,8 +47,8 @@ class KoreksiController extends Controller
                 $cari = '%'.$q.'%';
                 $query->where(function ($query) use ($cari): void {
                     $query->whereHas('student', fn ($sub) => $sub
-                        ->where('nama', 'like', $cari)
-                        ->orWhere('nisn', 'like', $cari))
+                        ->where('nisn', 'like', $cari)
+                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', $cari)))
                         ->orWhereHas('guru', fn ($sub) => $sub->where('name', 'like', $cari));
                 });
             })

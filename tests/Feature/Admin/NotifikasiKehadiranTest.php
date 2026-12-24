@@ -39,9 +39,8 @@ class NotifikasiKehadiranTest extends TestCase
         Mail::fake();
         Carbon::setTestNow(Carbon::parse('2026-12-14 16:00:00', 'Asia/Jakarta'));
 
-        $siswa = Student::factory()->create([
+        $siswa = Student::factory()->withNama('Siswa Berulang')->create([
             'nisn' => '1099999991',
-            'nama' => 'Siswa Berulang',
             'email' => 'ortu@example.test',
         ]);
 

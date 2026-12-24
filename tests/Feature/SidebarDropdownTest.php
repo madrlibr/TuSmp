@@ -25,14 +25,15 @@ class SidebarDropdownTest extends TestCase
             ->assertDontSee('href="#jadwal-akademik"', false);
     }
 
-    public function test_sidebar_guru_hanya_menampilkan_dropdown_jadwal(): void
+    public function test_sidebar_guru_hanya_menampilkan_menu_absensi(): void
     {
         $guru = User::factory()->withRole(User::ROLE_GURU)->create();
 
         $this->actingAs($guru)
             ->get(route('guru.dashboard'))
             ->assertOk()
-            ->assertSee('sidebar-jadwal-dropdown', false)
+            ->assertSee('sidebar-guru-absensi-section', false)
+            ->assertDontSee('sidebar-jadwal-dropdown', false)
             ->assertDontSee('sidebar-administrasi-dropdown', false)
             ->assertDontSee('href="#jadwal-akademik"', false);
     }

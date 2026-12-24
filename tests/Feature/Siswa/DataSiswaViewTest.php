@@ -39,7 +39,6 @@ class DataSiswaViewTest extends TestCase
         Student::factory()->create([
             'user_id' => $user->id,
             'nisn' => '1799999991',
-            'nama' => 'Siswa Biodata',
         ]);
 
         $this->actingAs($user)

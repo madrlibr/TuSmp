@@ -63,8 +63,8 @@ class RekapAbsensiTest extends TestCase
         $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
         $kelasA = Kelas::where('nama_kelas', 'VII A')->firstOrFail();
 
-        $siswa1 = Student::factory()->create(['nisn' => '0599999996', 'nama' => 'Siswa Pertama', 'kelas_id' => $kelasA->id]);
-        $siswa2 = Student::factory()->create(['nisn' => '0599999997', 'nama' => 'Siswa Kedua', 'kelas_id' => $kelasA->id]);
+        $siswa1 = Student::factory()->withNama('Siswa Pertama')->create(['nisn' => '0599999996', 'kelas_id' => $kelasA->id]);
+        $siswa2 = Student::factory()->withNama('Siswa Kedua')->create(['nisn' => '0599999997', 'kelas_id' => $kelasA->id]);
 
         $this->beriAbsensi($siswa1, '2026-12-07', Absensi::STATUS_HADIR);
         $this->beriAbsensi($siswa2, '2026-12-07', Absensi::STATUS_ALPA);
