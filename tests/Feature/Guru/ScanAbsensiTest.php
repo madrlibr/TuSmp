@@ -117,9 +117,23 @@ class ScanAbsensiTest extends TestCase
         $this->assertSame(0, Absensi::count());
     }
 
+    public function test_scan_pulang_ditolak_bila_belum_absen_masuk(): void
+    {
+        $this->seed();
+
+        $this->waktu('15:10:00');
+        $this->scan(['mode' => Absensi::MODE_PULANG])
+            ->assertSessionHas('toast_error', 'Absensi pulang ditolak. Siswa belum melakukan absen masuk hari ini.');
+
+        $this->assertSame(0, Absensi::count());
+    }
+
     public function test_jendela_pulang_diterapkan(): void
     {
         $this->seed();
+
+        $this->waktu('07:05:00');
+        $this->scan()->assertSessionHas('toast_success');
 
         $this->waktu('15:10:00');
         $this->scan(['mode' => Absensi::MODE_PULANG])->assertSessionHas('toast_success');

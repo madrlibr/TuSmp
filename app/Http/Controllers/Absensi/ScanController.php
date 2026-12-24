@@ -38,17 +38,33 @@ class ScanController extends Controller
      */
     public function index(): View
     {
+        $waktu = Carbon::now('Asia/Jakarta');
+        $jadwal = $this->jadwalResolver->resolve($waktu, null, null);
+
         $terakhir = Absensi::query()
-            ->with('student.kelas')
-            ->whereDate('tanggal', Carbon::now('Asia/Jakarta')->toDateString())
+            ->with(['student.kelas', 'student.user'])
+            ->whereDate('tanggal', $waktu->toDateString())
             ->whereNotNull('student_id')
             ->orderByDesc('id')
             ->limit(8)
             ->get();
 
+        $toleransiSelesai = $jadwal->jam_masuk !== null && $jadwal->toleransi_terlambat !== null
+            ? Carbon::createFromFormat('H:i', $jadwal->jam_masuk, 'Asia/Jakarta')
+                ->addMinutes($jadwal->toleransi_terlambat)
+                ->toIso8601String()
+            : null;
+
+        $pulangMulai = $jadwal->jam_mulai_pulang !== null
+            ? Carbon::createFromFormat('H:i', $jadwal->jam_mulai_pulang, 'Asia/Jakarta')->toIso8601String()
+            : null;
+
         return view('absensi.guru.scan', [
             'pengaturan' => PengaturanAbsensi::current(),
             'terakhir' => $terakhir,
+            'jadwal' => $jadwal,
+            'toleransiSelesai' => $toleransiSelesai,
+            'pulangMulai' => $pulangMulai,
         ]);
     }
 
@@ -151,6 +167,11 @@ class ScanController extends Controller
             return $this->tolak('Scan ditolak. Lokasi Anda di luar radius sekolah.');
         }
 
+        if ($mode === Absensi::MODE_PULANG && $siswa !== null
+            && ! Absensi::entry($tanggal, Absensi::MODE_MASUK, $siswa->id, null)->exists()) {
+            return $this->tolak('Absensi pulang ditolak. Siswa belum melakukan absen masuk hari ini.');
+        }
+
         $status = $this->tentukanStatus($waktu, $jadwal, $mode, $bolehOverride, $siswa !== null);
 
         if ($status === null) {
@@ -194,10 +215,15 @@ class ScanController extends Controller
             ]);
         }
 
-        return back()->with(
-            'toast_success',
-            'Absensi '.$mode.' tercatat: '.$status.' pukul '.$waktu->format('H:i').'.'
-        );
+        return back()
+            ->with('toast_success', 'Absensi '.$mode.' tercatat: '.$status.' pukul '.$waktu->format('H:i').'.')
+            ->with('scan_berhasil', [
+                'nama' => $siswa?->nama ?? $guru?->name ?? '-',
+                'nisn' => $siswa?->nisn ?? 'Guru',
+                'status' => $status,
+                'mode' => $mode,
+                'foto' => $siswa?->avatarThumbUrl(),
+            ]);
     }
 
     /**

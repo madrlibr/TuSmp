@@ -243,7 +243,7 @@
                                 <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ $item->student?->nisn ?? '-' }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ $item->student?->kelas?->nama_kelas ?? '-' }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->mode) }}</td>
-                                <td class="px-4 py-3"><span class="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800">{{ ucfirst($item->status) }}</span></td>
+                                <td class="px-4 py-3"><x-status-badge :status="$item->status" /></td>
                                 <td class="px-4 py-3 tabular-nums text-slate-600">{{ $item->waktu?->format('H:i') ?? '-' }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->sumber) }}</td>
                             </tr>
@@ -306,6 +306,16 @@
                 });
             }
 
+            function warnaStatus(status) {
+                return {
+                    hadir: 'bg-emerald-50 text-emerald-800',
+                    terlambat: 'bg-orange-50 text-orange-800',
+                    sakit: 'bg-amber-50 text-amber-800',
+                    izin: 'bg-blue-50 text-blue-800',
+                    alpa: 'bg-red-50 text-red-800',
+                }[status] || 'bg-blue-50 text-blue-800';
+            }
+
             function aman(nilai) {
                 return String(nilai ?? '').replace(/[&<>"']/g, function (karakter) {
                     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[karakter];
@@ -339,7 +349,7 @@
                             '<td class="px-4 py-3 font-mono text-xs text-slate-600">' + aman(item.nisn) + '</td>' +
                             '<td class="px-4 py-3 text-slate-600">' + aman(item.kelas) + '</td>' +
                             '<td class="px-4 py-3 text-slate-600">' + aman(item.mode) + '</td>' +
-                            '<td class="px-4 py-3"><span class="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800">' + aman(item.status) + '</span></td>' +
+                            '<td class="px-4 py-3"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ' + warnaStatus(item.status) + '">' + aman(item.status) + '</span></td>' +
                             '<td class="px-4 py-3 tabular-nums text-slate-600">' + aman(item.waktu) + '</td>' +
                             '<td class="px-4 py-3 text-slate-600">' + aman(item.sumber) + '</td>';
                         badanData.appendChild(tr);

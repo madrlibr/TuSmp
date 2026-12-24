@@ -116,7 +116,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->mode) }}</td>
                                 <td class="px-4 py-3">
-                                    <span class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800 ring-1 ring-inset ring-blue-800/20">{{ ucfirst($item->status) }}</span>
+                                    <x-status-badge :status="$item->status" />
                                 </td>
                                 <td class="px-4 py-3 text-slate-600 tabular-nums">{{ $item->waktu->format('H:i') }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->sumber) }}</td>

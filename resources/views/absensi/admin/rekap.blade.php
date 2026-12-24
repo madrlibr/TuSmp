@@ -210,7 +210,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="text-sm font-semibold text-slate-900">Statistik per Rombel</p>
                 <div class="flex flex-wrap gap-3 text-xs text-slate-600">
-                    @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-amber-500', 'sakit' => 'bg-sky-500', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
+                    @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-orange-500', 'sakit' => 'bg-yellow-400', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
                         <span class="inline-flex items-center gap-1.5">
                             <span class="size-2.5 rounded-xs {{ $warna }}" aria-hidden="true"></span>
                             {{ strtoupper(substr($status, 0, 1)) }}
@@ -228,7 +228,7 @@
                             <span class="text-slate-600 tabular-nums">{{ $item['persentase'] }}% · {{ $item['total'] }} catatan</span>
                         </div>
                         <div class="mt-1.5 flex h-3 w-full overflow-hidden rounded-xs bg-slate-100" role="img" aria-label="Komposisi status {{ $item['nama'] }}">
-                            @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-amber-500', 'sakit' => 'bg-sky-500', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
+                            @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-orange-500', 'sakit' => 'bg-yellow-400', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
                                 @php
                                     $lebar = $item['total'] > 0 ? round($item['counts'][$status] / $item['total'] * 100, 1) : 0;
                                 @endphp
@@ -249,7 +249,7 @@
                     <span class="text-slate-600 tabular-nums">{{ $rekap['sekolah']['persentase'] }}% · {{ $rekap['sekolah']['total'] }} catatan</span>
                 </div>
                 <div class="mt-1.5 flex h-3 w-full overflow-hidden rounded-xs bg-slate-100" role="img" aria-label="Komposisi status seluruh sekolah">
-                    @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-amber-500', 'sakit' => 'bg-sky-500', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
+                    @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-orange-500', 'sakit' => 'bg-yellow-400', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
                         @php
                             $lebar = $rekap['sekolah']['total'] > 0 ? round($rekap['sekolah']['counts'][$status] / $rekap['sekolah']['total'] * 100, 1) : 0;
                         @endphp
@@ -268,7 +268,7 @@
                     <p class="mt-0.5 text-xs text-slate-500">Komposisi status dan tren 14 hari terakhir yang sesuai filter.</p>
                 </div>
                 <div class="flex flex-wrap gap-3 text-xs text-slate-600">
-                    @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-amber-500', 'sakit' => 'bg-sky-500', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
+                    @foreach (['hadir' => 'bg-emerald-500', 'terlambat' => 'bg-orange-500', 'sakit' => 'bg-yellow-400', 'izin' => 'bg-blue-500', 'alpa' => 'bg-red-500'] as $status => $warna)
                         <span class="inline-flex items-center gap-1.5">
                             <span class="size-2.5 rounded-xs {{ $warna }}" aria-hidden="true"></span>
                             {{ strtoupper(substr($status, 0, 1)) }}

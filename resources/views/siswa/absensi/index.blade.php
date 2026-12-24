@@ -33,7 +33,7 @@
                 @forelse ($absensiHariIni as $item)
                     <div class="mt-2 flex items-center justify-between gap-3 text-sm">
                         <span class="text-slate-600">{{ ucfirst($item->mode) }}</span>
-                        <span class="font-semibold text-slate-900">{{ ucfirst($item->status) }} <span class="font-normal tabular-nums">{{ $item->waktu?->format('H:i') }}</span></span>
+                        <span class="flex items-center gap-2"><x-status-badge :status="$item->status" /> <span class="tabular-nums text-slate-500">{{ $item->waktu?->format('H:i') }}</span></span>
                     </div>
                 @empty
                     <p class="mt-2 text-sm text-slate-600">Belum ada catatan kehadiran hari ini.</p>
@@ -72,7 +72,7 @@
                             <tr>
                                 <td class="px-4 py-3 text-slate-600">{{ $item->tanggal->translatedFormat('d F Y') }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->mode) }}</td>
-                                <td class="px-4 py-3 font-medium text-slate-900">{{ ucfirst($item->status) }}</td>
+                                <td class="px-4 py-3"><x-status-badge :status="$item->status" /></td>
                                 <td class="px-4 py-3 text-slate-600 tabular-nums">{{ $item->waktu?->format('H:i') }}</td>
                             </tr>
                         @empty

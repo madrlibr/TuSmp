@@ -207,3 +207,14 @@
 ### Checkpoint P
 
 - [x] `php artisan test` hijau (248 test), `npm run build` hijau, pint hijau, verifikasi browser overlay modal & halaman baru
+
+## Perbaikan Absensi 24 Des 2026
+
+- [x] **Q1** Scan pulang ditolak bila siswa belum absen masuk hari ini
+- [x] **Q2** UI Scan: countdown menuju jam pulang, sisa toleransi, dan durasi scan pulang
+- [x] **Q3** Pop-up kartu siswa (foto, nama, NISN, status) 2,5 detik setelah scan berhasil
+- [x] **Q4** Warna badge status: Hadir hijau, Terlambat oranye, Sakit kuning, Izin biru, Alpa merah (komponen `x-status-badge`)
+
+### Checkpoint Q
+
+- [x] `php artisan test` hijau (264 test), `npm run build` hijau, pint hijau

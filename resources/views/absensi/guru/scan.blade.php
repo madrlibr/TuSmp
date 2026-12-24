@@ -148,6 +148,21 @@
             <div class="rounded-xl bg-white p-5 text-center shadow-xs ring-1 ring-slate-200/80">
                 <p id="scan-jam" class="text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">--:--:--</p>
                 <p id="scan-tanggal" class="mt-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">{{ now('Asia/Jakarta')->translatedFormat('l, d F Y') }}</p>
+
+                <div class="mt-4 grid gap-2 border-t border-slate-200 pt-4 text-left">
+                    <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+                        <span class="text-[11px] font-semibold text-slate-500 uppercase">Menuju Jam Pulang</span>
+                        <span id="hitung-pulang" class="text-sm font-bold text-blue-800 tabular-nums" data-target="{{ $pulangMulai ?? '' }}">--:--:--</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+                        <span class="text-[11px] font-semibold text-slate-500 uppercase">Toleransi Habis</span>
+                        <span id="hitung-toleransi" class="text-sm font-bold text-orange-800 tabular-nums" data-target="{{ $toleransiSelesai ?? '' }}">--:--:--</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+                        <span class="text-[11px] font-semibold text-slate-500 uppercase">Durasi Scan Pulang</span>
+                        <span class="text-sm font-bold text-slate-900 tabular-nums">{{ $jadwal->durasi_pulang ?? '-' }} menit</span>
+                    </div>
+                </div>
             </div>
 
             <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
@@ -161,7 +176,7 @@
                                 <p class="truncate text-sm font-semibold text-slate-900">{{ $item->student?->nama ?? '-' }}</p>
                                 <p class="truncate text-[11px] text-slate-500">{{ $item->student?->kelas?->nama_kelas ?? '-' }} · {{ $item->waktu?->format('H:i') }}</p>
                             </div>
-                            <span class="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-800">{{ ucfirst($item->status) }}</span>
+                            <x-status-badge :status="$item->status" />
                         </div>
                     @empty
                         <p class="px-4 py-8 text-center text-xs text-slate-500">Belum ada scan hari ini.</p>
@@ -181,12 +196,70 @@
         </aside>
     </div>
 
+    @if (session('scan_berhasil'))
+        @php $hasilScan = session('scan_berhasil'); @endphp
+        <div
+            x-data="{ tampil: true }"
+            x-init="window.setTimeout(function () { tampil = false; }, 2500)"
+            x-show="tampil"
+            x-cloak
+            x-transition:enter="transition duration-200 ease-out"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition duration-200 ease-in"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95"
+            class="pointer-events-none fixed inset-0 z-[110] flex items-center justify-center p-4"
+            role="status"
+            aria-live="polite"
+        >
+            <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl ring-1 ring-slate-200">
+                <div class="mx-auto flex size-24 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-2xl font-bold text-slate-500 ring-4 ring-blue-50">
+                    @if (! empty($hasilScan['foto']))
+                        <img src="{{ $hasilScan['foto'] }}" alt="{{ $hasilScan['nama'] }}" class="size-full object-cover">
+                    @else
+                        {{ strtoupper(mb_substr((string) $hasilScan['nama'], 0, 2)) }}
+                    @endif
+                </div>
+                <p class="mt-3 text-lg font-bold text-slate-900">{{ $hasilScan['nama'] }}</p>
+                <p class="mt-0.5 font-mono text-xs text-slate-500">{{ $hasilScan['nisn'] }}</p>
+                <div class="mt-3 flex items-center justify-center gap-2">
+                    <x-status-badge :status="$hasilScan['status']" />
+                    <span class="text-xs font-medium text-slate-500 uppercase">{{ $hasilScan['mode'] }}</span>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const form = document.getElementById('scan-form');
             const jam = document.getElementById('scan-jam');
             const tanggal = document.getElementById('scan-tanggal');
             const peringatan = document.getElementById('scan-kamera-peringatan');
+
+            function perbaruiHitungMundur(elemen) {
+                if (! elemen) return;
+                if (! elemen.dataset.target) {
+                    elemen.textContent = '-';
+                    return;
+                }
+
+                const selisih = new Date(elemen.dataset.target).getTime() - Date.now();
+
+                if (selisih <= 0) {
+                    elemen.textContent = '00:00:00';
+                    return;
+                }
+
+                const jamSisa = Math.floor(selisih / 3600000);
+                const menitSisa = Math.floor((selisih % 3600000) / 60000);
+                const detikSisa = Math.floor((selisih % 60000) / 1000);
+
+                elemen.textContent = [jamSisa, menitSisa, detikSisa]
+                    .map(function (nilai) { return String(nilai).padStart(2, '0'); })
+                    .join(':');
+            }
 
             function perbaruiJam() {
                 const sekarang = new Date();
@@ -199,6 +272,8 @@
 
                 if (jam) jam.textContent = jakarta;
                 if (tanggal) tanggal.textContent = hari.toUpperCase();
+                perbaruiHitungMundur(document.getElementById('hitung-pulang'));
+                perbaruiHitungMundur(document.getElementById('hitung-toleransi'));
             }
 
             perbaruiJam();
