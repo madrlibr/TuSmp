@@ -196,6 +196,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('students/{student}/berkas', [StudentController::class, 'uploadDocument'])->name('students.documents.store');
         Route::get('students/{student}/berkas/{submission}', [StudentController::class, 'showDocumentFile'])->name('students.documents.file');
         Route::delete('students/{student}/berkas/{submission}', [StudentController::class, 'destroyDocument'])->name('students.documents.destroy');
+
+        require __DIR__.'/guru.php';
     });
 
     Route::get('/guru/dashboard', [DashboardController::class, 'guru'])

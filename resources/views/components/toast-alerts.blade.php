@@ -1,5 +1,5 @@
 @php
-    $toastSuccess = session('toast_success');
+    $toastSuccess = session('toast_success') ?: session('success');
     $status = session('status');
 
     if (! $toastSuccess && $status) {
@@ -11,7 +11,7 @@
         };
     }
 
-    $toastError = session('toast_error') ?: ($errors->any() ? $errors->first() : null);
+    $toastError = session('toast_error') ?: session('error') ?: ($errors->any() ? $errors->first() : null);
 @endphp
 
 @if ($toastSuccess || $toastError)
