@@ -29,7 +29,8 @@ final class NotifikasiKehadiranService
         $terkirim = 0;
 
         Student::query()
-            ->select(['id', 'nama', 'email'])
+            ->select(['id', 'user_id', 'email'])
+            ->with('user:id,name')
             ->whereNotNull('email')
             ->where('email', '!=', '')
             ->orderBy('id')

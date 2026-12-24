@@ -9,6 +9,7 @@ use App\Models\Kelas;
 use App\Models\Student;
 use App\Models\Tingkat;
 use App\Models\User;
+use App\Support\StudentNameQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,11 +26,11 @@ class ManualAbsensiController extends Controller
     {
         $tanggal = Carbon::now('Asia/Jakarta')->toDateString();
 
-        $siswas = Student::query()
-            ->select(['id', 'nama', 'nisn', 'kelas_id'])
-            ->with('kelas:id,nama_kelas,tingkat_id')
-            ->orderBy('nama')
-            ->get();
+        $siswas = StudentNameQuery::orderByNama(
+            Student::query()
+                ->select(['id', 'user_id', 'nisn', 'kelas_id'])
+                ->with(['user:id,name', 'kelas:id,nama_kelas,tingkat_id'])
+        )->get();
 
         $entri = $this->entriTanggal($tanggal);
 

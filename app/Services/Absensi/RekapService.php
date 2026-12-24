@@ -8,6 +8,7 @@ use App\Models\SchoolProfile;
 use App\Models\Student;
 use App\Models\TahunAjaran;
 use App\Models\User;
+use App\Support\StudentNameQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -125,7 +126,7 @@ final class RekapService
      */
     public function perSiswa(array $filters, int $perHalaman = 15): LengthAwarePaginator
     {
-        $query = Student::query()->with('kelas.tingkat');
+        $query = Student::query()->with(['user:id,name', 'kelas.tingkat']);
 
         if (! empty($filters['tingkat_id'])) {
             $query->whereHas('kelas', fn ($q) => $q->where('tingkat_id', (int) $filters['tingkat_id']));
@@ -161,7 +162,7 @@ final class RekapService
             $this->terapkanRentang($q, $filters);
         }]);
 
-        return $query->orderBy('nama')->paginate($perHalaman, ['*'], 'siswa_page')->withQueryString();
+        return StudentNameQuery::orderByNama($query)->paginate($perHalaman, ['*'], 'siswa_page')->withQueryString();
     }
 
     /**
@@ -221,11 +222,12 @@ final class RekapService
         $reports = [];
 
         foreach ($kelases as $kelas) {
-            $siswas = Student::query()
-                ->select(['id', 'nisn', 'nipd', 'nama', 'jenis_kelamin', 'kelas_id'])
-                ->where('kelas_id', $kelas->id)
-                ->orderBy('nama')
-                ->get();
+            $siswas = StudentNameQuery::orderByNama(
+                Student::query()
+                    ->select(['id', 'user_id', 'nisn', 'nipd', 'jenis_kelamin', 'kelas_id'])
+                    ->with('user:id,name')
+                    ->where('kelas_id', $kelas->id)
+            )->get();
 
             $rows = [];
             $ringkasan = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
@@ -374,11 +376,12 @@ final class RekapService
         $summaryGroups = [];
 
         foreach ($kelases as $kelas) {
-            $siswas = Student::query()
-                ->select(['id', 'nisn', 'nipd', 'nama', 'jenis_kelamin'])
-                ->where('kelas_id', $kelas->id)
-                ->orderBy('nama')
-                ->get();
+            $siswas = StudentNameQuery::orderByNama(
+                Student::query()
+                    ->select(['id', 'user_id', 'nisn', 'nipd', 'jenis_kelamin'])
+                    ->with('user:id,name')
+                    ->where('kelas_id', $kelas->id)
+            )->get();
 
             $rows = [];
             $rekapitulasi = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];

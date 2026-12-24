@@ -35,7 +35,7 @@ final class KartuSiswaService
     public function resolveSiswas(array $filter): Collection
     {
         $sumber = $filter['sumber'] ?? self::SUMBER_KELAS;
-        $query = Student::query()->with(['kelas.tingkat', 'user']);
+        $query = Student::query()->with(['kelas.tingkat', 'user:id,name']);
 
         switch ($sumber) {
             case self::SUMBER_TERTENTU:
