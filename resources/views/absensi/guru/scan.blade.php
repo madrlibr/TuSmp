@@ -159,8 +159,13 @@
                         <span id="hitung-toleransi" class="text-sm font-bold text-orange-800 tabular-nums" data-target="{{ $toleransiSelesai ?? '' }}">--:--:--</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
-                        <span class="text-[11px] font-semibold text-slate-500 uppercase">Durasi Scan Pulang</span>
-                        <span class="text-sm font-bold text-slate-900 tabular-nums">{{ $jadwal->durasi_pulang ?? '-' }} menit</span>
+                        <span class="text-[11px] font-semibold text-slate-500 uppercase">Sisa Durasi Scan Pulang ({{ $jadwal->durasi_pulang ?? 0 }} mnt)</span>
+                        <span
+                            id="hitung-durasi-pulang"
+                            class="text-sm font-bold text-slate-900 tabular-nums"
+                            data-target="{{ $pulangSelesai ?? '' }}"
+                            data-mulai="{{ $pulangMulai ?? '' }}"
+                        >--:--:--</span>
                     </div>
                 </div>
             </div>
@@ -261,6 +266,35 @@
                     .join(':');
             }
 
+            function formatHitung(selisih) {
+                const jamSisa = Math.floor(selisih / 3600000);
+                const menitSisa = Math.floor((selisih % 3600000) / 60000);
+                const detikSisa = Math.floor((selisih % 60000) / 1000);
+
+                return [jamSisa, menitSisa, detikSisa]
+                    .map(function (nilai) { return String(nilai).padStart(2, '0'); })
+                    .join(':');
+            }
+
+            function perbaruiDurasiPulang(elemen) {
+                if (! elemen) return;
+                if (! elemen.dataset.target || ! elemen.dataset.mulai) {
+                    elemen.textContent = '-';
+                    return;
+                }
+
+                const sekarang = Date.now();
+                const mulai = new Date(elemen.dataset.mulai).getTime();
+                const selesai = new Date(elemen.dataset.target).getTime();
+
+                if (sekarang < mulai) {
+                    elemen.textContent = '--:--:--';
+                    return;
+                }
+
+                elemen.textContent = selesai <= sekarang ? '00:00:00' : formatHitung(selesai - sekarang);
+            }
+
             function perbaruiJam() {
                 const sekarang = new Date();
                 const jakarta = new Intl.DateTimeFormat('id-ID', {
@@ -274,6 +308,7 @@
                 if (tanggal) tanggal.textContent = hari.toUpperCase();
                 perbaruiHitungMundur(document.getElementById('hitung-pulang'));
                 perbaruiHitungMundur(document.getElementById('hitung-toleransi'));
+                perbaruiDurasiPulang(document.getElementById('hitung-durasi-pulang'));
             }
 
             perbaruiJam();
@@ -289,6 +324,8 @@
             const manualCheckbox = document.getElementById('scan-koordinat-manual');
             const manualFields = document.getElementById('scan-manual-fields');
             const modeLabel = document.getElementById('scan-mode-label');
+            const inputAlasan = document.getElementById('scan-alasan');
+            const KUNCI_KOORDINAT = 'tu_scan_koordinat_manual';
 
             function setModeManual(aktif) {
                 if (! manualCheckbox || ! manualFields) return;
@@ -296,8 +333,37 @@
                 manualFields.disabled = ! aktif;
             }
 
+            function simpanKoordinat() {
+                try {
+                    localStorage.setItem(KUNCI_KOORDINAT, JSON.stringify({
+                        latitude: inputLat?.value || '',
+                        longitude: inputLon?.value || '',
+                        manual: !!(manualCheckbox && manualCheckbox.checked),
+                        alasan: inputAlasan?.value || '',
+                    }));
+                } catch (error) {
+                    // Abaikan bila penyimpanan lokal tidak tersedia.
+                }
+            }
+
+            function muatKoordinat() {
+                try {
+                    const tersimpan = JSON.parse(localStorage.getItem(KUNCI_KOORDINAT) || '{}');
+                    if (tersimpan.latitude && inputLat) inputLat.value = tersimpan.latitude;
+                    if (tersimpan.longitude && inputLon) inputLon.value = tersimpan.longitude;
+                    if (inputAlasan && tersimpan.alasan) inputAlasan.value = tersimpan.alasan;
+
+                    if (manualCheckbox) {
+                        setModeManual(!! tersimpan.manual || (inputLat.value !== '' && inputLon.value !== ''));
+                    }
+                } catch (error) {
+                    // Abaikan data tersimpan yang rusak.
+                }
+            }
+
             manualCheckbox?.addEventListener('change', function () {
                 manualFields.disabled = ! manualCheckbox.checked;
+                simpanKoordinat();
             });
 
             document.getElementById('scan-gunakan-gps')?.addEventListener('click', function () {
@@ -325,8 +391,13 @@
             [inputLat, inputLon].forEach(function (input) {
                 input?.addEventListener('input', function () {
                     if (inputLat.value !== '' || inputLon.value !== '') setModeManual(true);
+                    simpanKoordinat();
                 });
             });
+
+            inputAlasan?.addEventListener('input', simpanKoordinat);
+
+            muatKoordinat();
 
             document.querySelectorAll('input[name="mode"]').forEach(function (radio) {
                 radio.addEventListener('change', function () {

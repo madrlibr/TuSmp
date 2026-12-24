@@ -44,7 +44,7 @@ class ScanFormTest extends TestCase
             ->assertOk()
             ->assertSee('hitung-pulang', false)
             ->assertSee('hitung-toleransi', false)
-            ->assertSee('Durasi Scan Pulang');
+            ->assertSee('hitung-durasi-pulang', false);
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 07:05:00', 'Asia/Jakarta'));
 

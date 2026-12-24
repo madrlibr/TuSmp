@@ -56,15 +56,18 @@ class ScanController extends Controller
             : null;
 
         $pulangMulai = $jadwal->jam_mulai_pulang !== null
-            ? Carbon::createFromFormat('H:i', $jadwal->jam_mulai_pulang, 'Asia/Jakarta')->toIso8601String()
+            ? Carbon::createFromFormat('H:i', $jadwal->jam_mulai_pulang, 'Asia/Jakarta')
             : null;
+
+        $pulangSelesai = $pulangMulai?->copy()->addMinutes($jadwal->durasi_pulang ?? 0)->toIso8601String();
 
         return view('absensi.guru.scan', [
             'pengaturan' => PengaturanAbsensi::current(),
             'terakhir' => $terakhir,
             'jadwal' => $jadwal,
             'toleransiSelesai' => $toleransiSelesai,
-            'pulangMulai' => $pulangMulai,
+            'pulangMulai' => $pulangMulai?->toIso8601String(),
+            'pulangSelesai' => $pulangSelesai,
         ]);
     }
 
