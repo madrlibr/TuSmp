@@ -218,3 +218,12 @@
 ### Checkpoint Q
 
 - [x] `php artisan test` hijau (264 test), `npm run build` hijau, pint hijau
+
+## Modul Guru (26 Des 2026)
+
+- [x] **G1** Porting modul master guru dari referensi: migrasi (`agama`, `gurus`, dossier/DUK, `riwayat_wali_kelas`, `lokasi_arsips`, `berkas_gurus`), model, controller, service impor real-time, seeder, view, dan 24 test referensi yang disesuaikan
+- [x] **G2** Adaptasi ke proyek: `ProfilSekolah` adapter, `layouts/admin.blade.php` wrapper, helper spreadsheet existing (tanpa PhpSpreadsheet), `role:admin`, menu Kepegawaian di sidebar
+
+### Checkpoint R
+
+- [x] `php artisan test` hijau (288 test, 1960 assertions), `npm run build` hijau, pint hijau, verifikasi browser halaman guru/berkas/lokasi/duk
