@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class SchoolProfile extends Model
 {
     protected $fillable = [
+        'logo',
         'principal_name',
         'principal_title',
         'principal_photo',
@@ -121,6 +123,16 @@ class SchoolProfile extends Model
         }
 
         return 'https://wa.me/'.$digits;
+    }
+
+    /**
+     * Get the public URL of the school logo.
+     */
+    protected function logoUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->logo
+            ? asset('storage/'.ltrim($this->logo, '/'))
+            : null);
     }
 
     /**

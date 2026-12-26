@@ -27,6 +27,7 @@ class SchoolProfileController extends Controller
             'bannersCount' => SchoolBanner::query()->count(),
             'beritasCount' => Berita::query()->count(),
             'galerisCount' => GaleriSekolah::query()->count(),
+            'logoSet' => filled(SchoolProfile::current()?->logo),
         ]);
     }
 
@@ -127,6 +128,16 @@ class SchoolProfileController extends Controller
     public function cta(): View
     {
         return view('admin.profile_sekolah.cta', [
+            'profile' => $this->profileOrNew(),
+        ]);
+    }
+
+    /**
+     * School logo page.
+     */
+    public function logo(): View
+    {
+        return view('admin.profile_sekolah.logo', [
             'profile' => $this->profileOrNew(),
         ]);
     }
@@ -362,6 +373,39 @@ class SchoolProfileController extends Controller
         return redirect()
             ->route('admin.profile_sekolah.cta')
             ->with('toast_success', 'CTA & media sosial berhasil diperbarui.');
+    }
+
+    /**
+     * Update the official school logo shown on student cards and documents.
+     */
+    public function updateLogo(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_logo' => ['nullable', 'boolean'],
+        ]);
+
+        $profile = SchoolProfile::query()->firstOrCreate([], [
+            'principal_title' => 'Kepala Sekolah',
+        ]);
+
+        $payload = [];
+
+        if ($request->hasFile('logo')) {
+            $this->deleteStoredFile($profile->logo);
+            $payload['logo'] = $request->file('logo')->store('school/logo', 'public');
+        } elseif ($request->boolean('remove_logo')) {
+            $this->deleteStoredFile($profile->logo);
+            $payload['logo'] = null;
+        }
+
+        if ($payload !== []) {
+            $profile->update($payload);
+        }
+
+        return redirect()
+            ->route('admin.profile_sekolah.logo')
+            ->with('toast_success', 'Logo sekolah berhasil diperbarui.');
     }
 
     /**

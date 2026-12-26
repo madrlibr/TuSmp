@@ -239,7 +239,7 @@ class CetakKartuController extends Controller
         $profil = SchoolProfile::current();
 
         return (object) [
-            'logo_url' => null,
+            'logo_url' => $profil?->logo_url,
             'nama_sekolah' => config('school.name'),
             'alamat_lengkap' => config('school.address'),
             'visi' => $profil?->welcome_message ?: 'Terwujudnya insan beriman, berakhlak mulia, kompeten, dan berdaya saing global.',

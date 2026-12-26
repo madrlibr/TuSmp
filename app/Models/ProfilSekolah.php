@@ -31,11 +31,6 @@ class ProfilSekolah extends SchoolProfile
         return Attribute::get(fn (): string => (string) config('school.npsn'));
     }
 
-    protected function logoUrl(): Attribute
-    {
-        return Attribute::get(fn (): ?string => null);
-    }
-
     protected function website(): Attribute
     {
         return Attribute::get(fn (): string => (string) config('app.url'));

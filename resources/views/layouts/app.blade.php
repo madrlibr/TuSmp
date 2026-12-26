@@ -400,54 +400,39 @@
                                         x-transition:leave-end="opacity-0 -translate-y-1"
                                         class="mt-1 space-y-1 pl-4"
                                     >
-                                        <li>
-                                            <a
-                                                href="{{ route('admin.profile_sekolah.sambutan') }}"
-                                                @if (request()->routeIs('admin.profile_sekolah.sambutan')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-                                                <span class="truncate">Profil Sekolah</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a
-                                                href="{{ route('admin.profile_sekolah.banners.index') }}"
-                                                @if (request()->routeIs('admin.profile_sekolah.banners.index')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15l-5-5L5 21M14 10a2 2 0 1 1 4 0 2 2 0 0 1-4 0z" /></svg>
-                                                <span class="truncate">Banner</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a
-                                                href="{{ route('admin.profile_sekolah.kontak') }}"
-                                                @if (request()->routeIs('admin.profile_sekolah.kontak')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
-                                                <span class="truncate">Kontak &amp; Peta</span>
-                                            </a>
-                                        </li>
                                         @foreach ([
-                                            ['hero', 'Hero & Tagline', 'M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z'],
-                                            ['statistik', 'Statistik Sekolah', 'M3 3v16a2 2 0 0 0 2 2h16M7 15v-3M12 15V7M17 15v-6'],
-                                            ['berita', 'Berita & Pengumuman', 'M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9'],
-                                            ['agenda', 'Agenda', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
-                                            ['galeri', 'Galeri', 'M21 15l-5-5L5 21M14 10a2 2 0 1 1 4 0 2 2 0 0 1-4 0z'],
-                                            ['cta', 'CTA & Media Sosial', 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
-                                        ] as [$tab, $label, $path])
-                                            <li>
-                                                <a
-                                                    href="{{ route('admin.profile_sekolah.'.$tab) }}"
-                                                    @if (request()->routeIs('admin.profile_sekolah.'.$tab)) aria-current="page" @endif
-                                                    class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                                >
-                                                    <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}" /></svg>
-                                                    <span class="truncate">{{ $label }}</span>
-                                                </a>
-                                            </li>
+                                            'Umum' => [
+                                                ['sambutan', 'Profil & Sambutan', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'],
+                                                ['logo', 'Logo Sekolah', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z'],
+                                            ],
+                                            'Halaman Depan' => [
+                                                ['banners.index', 'Banner', 'M21 15l-5-5L5 21M14 10a2 2 0 1 1 4 0 2 2 0 0 1-4 0z'],
+                                                ['hero', 'Hero & Tagline', 'M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z'],
+                                                ['statistik', 'Statistik Sekolah', 'M3 3v16a2 2 0 0 0 2 2h16M7 15v-3M12 15V7M17 15v-6'],
+                                            ],
+                                            'Konten' => [
+                                                ['berita', 'Berita & Pengumuman', 'M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9'],
+                                                ['agenda', 'Agenda', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
+                                                ['galeri', 'Galeri', 'M21 15l-5-5L5 21M14 10a2 2 0 1 1 4 0 2 2 0 0 1-4 0z'],
+                                            ],
+                                            'Kontak & Tautan' => [
+                                                ['kontak', 'Kontak & Peta', 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z'],
+                                                ['cta', 'CTA & Media Sosial', 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
+                                            ],
+                                        ] as $groupLabel => $items)
+                                            <li aria-hidden="true" class="px-2.5 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-blue-200/80">{{ $groupLabel }}</li>
+                                            @foreach ($items as [$tab, $label, $path])
+                                                <li>
+                                                    <a
+                                                        href="{{ route('admin.profile_sekolah.'.$tab) }}"
+                                                        @if (request()->routeIs('admin.profile_sekolah.'.$tab)) aria-current="page" @endif
+                                                        class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
+                                                    >
+                                                        <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}" /></svg>
+                                                        <span class="truncate">{{ $label }}</span>
+                                                    </a>
+                                                </li>
+                                            @endforeach
                                         @endforeach
                                     </ul>
                                 </li>

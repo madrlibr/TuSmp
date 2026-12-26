@@ -21,6 +21,7 @@
     @php
         $profileMenus = [
             ['Profil & Sambutan', 'Foto kepala sekolah, jabatan, dan sambutan yang tampil di halaman utama.', route('admin.profile_sekolah.sambutan'), null, 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'],
+            ['Logo Sekolah', 'Logo resmi sekolah yang tampil pada kartu siswa dan dokumen sekolah.', route('admin.profile_sekolah.logo'), ($logoSet ?? false) ? 'Sudah diatur' : 'Belum diatur', 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z'],
             ['Banner', 'Foto yang tampil bergantian di bagian atas halaman utama.', route('admin.profile_sekolah.banners.index'), ($bannersCount ?? 0).' banner', 'M21 15l-5-5L5 21'],
             ['Hero & Tagline', 'Tagline yang tampil di bawah nama sekolah pada banner halaman utama.', route('admin.profile_sekolah.hero'), null, 'M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z'],
             ['Statistik / Data Sekolah', 'Angka yang tampil pada strip statistik halaman utama.', route('admin.profile_sekolah.statistik'), null, 'M3 3v16a2 2 0 0 0 2 2h16M7 15v-3M12 15V7M17 15v-6'],

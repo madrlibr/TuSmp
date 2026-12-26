@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\ProfilSekolah;
 use App\Models\SchoolBanner;
 use App\Models\SchoolProfile;
 use App\Models\User;
@@ -22,7 +23,7 @@ class SchoolProfileManagementTest extends TestCase
             ->get(route('admin.profile_sekolah.index'))
             ->assertForbidden();
 
-        foreach (['sambutan', 'banners.index', 'hero', 'statistik', 'kontak', 'berita', 'agenda', 'galeri', 'cta'] as $page) {
+        foreach (['sambutan', 'banners.index', 'hero', 'statistik', 'kontak', 'berita', 'agenda', 'galeri', 'cta', 'logo'] as $page) {
             $this->actingAs($tendik)
                 ->get(route('admin.profile_sekolah.'.$page))
                 ->assertForbidden();
@@ -41,6 +42,7 @@ class SchoolProfileManagementTest extends TestCase
             ->assertSee('Manajemen Profil')
             ->assertDontSee('<h1 class="text-2xl font-semibold tracking-tight text-slate-900">Profil Sekolah</h1>', false)
             ->assertSee('Profil &amp; Sambutan', false)
+            ->assertSee('Logo Sekolah')
             ->assertSee('Banner')
             ->assertSee('Kontak &amp; Peta', false)
             ->assertSee('Berita &amp; Pengumuman', false)
@@ -74,7 +76,7 @@ class SchoolProfileManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Tambah Galeri');
 
-        foreach (['hero' => 'Simpan Tagline', 'statistik' => 'Simpan Statistik', 'cta' => 'Simpan CTA &amp; Media Sosial', 'agenda' => 'Kelola Kalender Libur'] as $page => $text) {
+        foreach (['hero' => 'Simpan Tagline', 'statistik' => 'Simpan Statistik', 'cta' => 'Simpan CTA &amp; Media Sosial', 'agenda' => 'Kelola Kalender Libur', 'logo' => 'Simpan Logo'] as $page => $text) {
             $this->actingAs($admin)
                 ->get(route('admin.profile_sekolah.'.$page))
                 ->assertOk()
@@ -164,5 +166,51 @@ class SchoolProfileManagementTest extends TestCase
 
         $this->assertDatabaseMissing('school_banners', ['id' => $banner->id]);
         Storage::disk('public')->assertMissing($banner->image_path);
+    }
+
+    public function test_admin_can_upload_replace_and_remove_school_logo(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->put(route('admin.profile_sekolah.logo.update'), [
+                'logo' => UploadedFile::fake()->image('logo.png', 512, 512),
+            ])
+            ->assertRedirect(route('admin.profile_sekolah.logo'))
+            ->assertSessionHas('toast_success', 'Logo sekolah berhasil diperbarui.');
+
+        $profile = SchoolProfile::current();
+
+        $this->assertNotNull($profile?->logo);
+        Storage::disk('public')->assertExists($profile->logo);
+        $this->assertStringContainsString('storage/'.$profile->logo, $profile->logo_url);
+        $this->assertSame($profile->logo_url, ProfilSekolah::first()?->logo_url);
+
+        $firstLogoPath = $profile->logo;
+
+        $this->actingAs($admin)
+            ->put(route('admin.profile_sekolah.logo.update'), [
+                'logo' => UploadedFile::fake()->image('logo-baru.png', 512, 512),
+            ])
+            ->assertRedirect(route('admin.profile_sekolah.logo'));
+
+        $profile->refresh();
+        Storage::disk('public')->assertMissing($firstLogoPath);
+        Storage::disk('public')->assertExists($profile->logo);
+
+        $secondLogoPath = $profile->logo;
+
+        $this->actingAs($admin)
+            ->put(route('admin.profile_sekolah.logo.update'), [
+                'remove_logo' => '1',
+            ])
+            ->assertRedirect(route('admin.profile_sekolah.logo'));
+
+        $profile->refresh();
+        $this->assertNull($profile->logo);
+        $this->assertNull($profile->logo_url);
+        Storage::disk('public')->assertMissing($secondLogoPath);
     }
 }
