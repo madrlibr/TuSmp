@@ -391,8 +391,8 @@
                                     >
                                         <li>
                                             <a
-                                                href="{{ route('admin.profile_sekolah.index', ['tab' => 'sambutan']) }}#modul-sambutan"
-                                                @if (request()->routeIs('admin.profile_sekolah.*') && request()->query('tab', 'sambutan') === 'sambutan') aria-current="page" @endif
+                                                href="{{ route('admin.profile_sekolah.sambutan') }}"
+                                                @if (request()->routeIs('admin.profile_sekolah.sambutan')) aria-current="page" @endif
                                                 class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
                                             >
                                                 <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
@@ -401,8 +401,18 @@
                                         </li>
                                         <li>
                                             <a
-                                                href="{{ route('admin.profile_sekolah.index', ['tab' => 'kontak']) }}#modul-kontak"
-                                                @if (request()->query('tab') === 'kontak') aria-current="page" @endif
+                                                href="{{ route('admin.profile_sekolah.banners.index') }}"
+                                                @if (request()->routeIs('admin.profile_sekolah.banners.index')) aria-current="page" @endif
+                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
+                                            >
+                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15l-5-5L5 21M14 10a2 2 0 1 1 4 0 2 2 0 0 1-4 0z" /></svg>
+                                                <span class="truncate">Banner</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a
+                                                href="{{ route('admin.profile_sekolah.kontak') }}"
+                                                @if (request()->routeIs('admin.profile_sekolah.kontak')) aria-current="page" @endif
                                                 class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
                                             >
                                                 <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
@@ -419,8 +429,8 @@
                                         ] as [$tab, $label, $path])
                                             <li>
                                                 <a
-                                                    href="{{ route('admin.profile_sekolah.index', ['tab' => $tab]) }}#modul-{{ $tab }}"
-                                                    @if (request()->query('tab') === $tab) aria-current="page" @endif
+                                                    href="{{ route('admin.profile_sekolah.'.$tab) }}"
+                                                    @if (request()->routeIs('admin.profile_sekolah.'.$tab)) aria-current="page" @endif
                                                     class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
                                                 >
                                                     <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}" /></svg>

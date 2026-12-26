@@ -19,62 +19,156 @@ use Illuminate\View\View;
 class SchoolProfileController extends Controller
 {
     /**
-     * Show the school profile and banner management page.
+     * Show the school profile management hub (one card per sub-page).
      */
     public function index(): View
     {
-        $profile = SchoolProfile::current();
+        return view('admin.profile_sekolah.index', [
+            'bannersCount' => SchoolBanner::query()->count(),
+            'beritasCount' => Berita::query()->count(),
+            'galerisCount' => GaleriSekolah::query()->count(),
+        ]);
+    }
 
-        if (! $profile) {
-            $profile = new SchoolProfile([
-                'principal_title' => 'Kepala Sekolah',
-            ]);
-        }
+    /**
+     * Principal photo, name, title and welcome message page.
+     */
+    public function sambutan(): View
+    {
+        return view('admin.profile_sekolah.sambutan', [
+            'profile' => $this->profileOrNew(),
+        ]);
+    }
 
-        $banners = SchoolBanner::query()
-            ->ordered()
-            ->get();
+    /**
+     * Homepage banner upload and list page.
+     */
+    public function banners(): View
+    {
+        return view('admin.profile_sekolah.banner', [
+            'banners' => SchoolBanner::query()->ordered()->get(),
+        ]);
+    }
 
-        $beritas = Berita::query()
-            ->orderByDesc('tanggal_terbit')
-            ->orderByDesc('id')
-            ->get();
+    /**
+     * Hero tagline page.
+     */
+    public function hero(): View
+    {
+        return view('admin.profile_sekolah.hero', [
+            'profile' => $this->profileOrNew(),
+        ]);
+    }
 
-        $galeris = GaleriSekolah::query()
-            ->ordered()
-            ->get();
+    /**
+     * Homepage statistics page.
+     */
+    public function statistik(): View
+    {
+        $profile = $this->profileOrNew();
 
+        return view('admin.profile_sekolah.statistik', [
+            'profile' => $profile,
+            'stats' => $this->schoolStats($profile),
+        ]);
+    }
+
+    /**
+     * Contact & map page.
+     */
+    public function kontak(): View
+    {
+        return view('admin.profile_sekolah.kontak', [
+            'profile' => $this->profileOrNew(),
+        ]);
+    }
+
+    /**
+     * News/announcement page.
+     */
+    public function berita(): View
+    {
+        return view('admin.profile_sekolah.berita', [
+            'beritas' => Berita::query()
+                ->orderByDesc('tanggal_terbit')
+                ->orderByDesc('id')
+                ->get(),
+        ]);
+    }
+
+    /**
+     * Upcoming agenda preview page (managed via Kalender Libur).
+     */
+    public function agenda(): View
+    {
+        return view('admin.profile_sekolah.agenda', [
+            'agendas' => KalenderLibur::query()
+                ->where('cakupan', 'seluruh')
+                ->whereDate('tanggal_selesai', '>=', now()->toDateString())
+                ->orderBy('tanggal_mulai')
+                ->limit(5)
+                ->get(),
+        ]);
+    }
+
+    /**
+     * Gallery photo/video page.
+     */
+    public function galeri(): View
+    {
+        return view('admin.profile_sekolah.galeri', [
+            'galeris' => GaleriSekolah::query()->ordered()->get(),
+        ]);
+    }
+
+    /**
+     * CTA & social media links page.
+     */
+    public function cta(): View
+    {
+        return view('admin.profile_sekolah.cta', [
+            'profile' => $this->profileOrNew(),
+        ]);
+    }
+
+    /**
+     * The singleton school profile, or an unsaved instance for empty forms.
+     */
+    private function profileOrNew(): SchoolProfile
+    {
+        return SchoolProfile::current() ?? new SchoolProfile([
+            'principal_title' => 'Kepala Sekolah',
+        ]);
+    }
+
+    /**
+     * Homepage statistics: automatic counts plus the manual achievement total.
+     *
+     * @return array<string, int>
+     */
+    private function schoolStats(SchoolProfile $profile): array
+    {
         $prestasiTercatat = Student::query()
             ->where(function ($query) {
-                $query->where(function ($q) { $q->whereNotNull('prestasi_1')->where('prestasi_1', '!=', ''); })
-                    ->orWhere(function ($q) { $q->whereNotNull('prestasi_2')->where('prestasi_2', '!=', ''); })
-                    ->orWhere(function ($q) { $q->whereNotNull('prestasi_3')->where('prestasi_3', '!=', ''); });
+                $query->where(function ($q) {
+                    $q->whereNotNull('prestasi_1')->where('prestasi_1', '!=', '');
+                })
+                    ->orWhere(function ($q) {
+                        $q->whereNotNull('prestasi_2')->where('prestasi_2', '!=', '');
+                    })
+                    ->orWhere(function ($q) {
+                        $q->whereNotNull('prestasi_3')->where('prestasi_3', '!=', '');
+                    });
             })
             ->count();
 
-        $stats = [
+        return [
             'siswa' => Student::query()->count(),
             'rombel' => Kelas::query()->count(),
             'tingkat' => Tingkat::query()->count(),
             'prestasi_tercatat' => $prestasiTercatat,
             'prestasi_tampil' => $profile->achievement_count ?? $prestasiTercatat,
         ];
-
-        $agendas = KalenderLibur::query()
-            ->where('cakupan', 'seluruh')
-            ->whereDate('tanggal_selesai', '>=', now()->toDateString())
-            ->orderBy('tanggal_mulai')
-            ->limit(5)
-            ->get();
-
-        return view('admin.profile_sekolah.index', [
-            'profile' => $profile,
-            'banners' => $banners,
-            'beritas' => $beritas,
-            'galeris' => $galeris,
-            'stats' => $stats,
-            'agendas' => $agendas,
-        ]);
     }
 
     /**
@@ -134,7 +228,7 @@ class SchoolProfileController extends Controller
         $profile->update($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'sambutan'])
+            ->route('admin.profile_sekolah.sambutan')
             ->with('toast_success', 'Profil sekolah berhasil diperbarui.');
     }
 
@@ -185,7 +279,7 @@ class SchoolProfileController extends Controller
         $profile->update($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'kontak'])
+            ->route('admin.profile_sekolah.kontak')
             ->with('toast_success', 'Kontak & peta berhasil diperbarui.');
     }
 
@@ -209,7 +303,7 @@ class SchoolProfileController extends Controller
         ]);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'hero'])
+            ->route('admin.profile_sekolah.hero')
             ->with('toast_success', 'Tagline hero berhasil diperbarui.');
     }
 
@@ -234,7 +328,7 @@ class SchoolProfileController extends Controller
         ]);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'statistik'])
+            ->route('admin.profile_sekolah.statistik')
             ->with('toast_success', 'Statistik sekolah berhasil diperbarui.');
     }
 
@@ -266,7 +360,7 @@ class SchoolProfileController extends Controller
         $profile->update($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'cta'])
+            ->route('admin.profile_sekolah.cta')
             ->with('toast_success', 'CTA & media sosial berhasil diperbarui.');
     }
 
@@ -351,7 +445,7 @@ class SchoolProfileController extends Controller
         Berita::create($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'berita'])
+            ->route('admin.profile_sekolah.berita')
             ->with('toast_success', 'Berita berhasil ditambahkan.');
     }
 
@@ -372,7 +466,7 @@ class SchoolProfileController extends Controller
         $berita->update($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'berita'])
+            ->route('admin.profile_sekolah.berita')
             ->with('toast_success', 'Berita berhasil diperbarui.');
     }
 
@@ -382,7 +476,7 @@ class SchoolProfileController extends Controller
         $berita->delete();
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'berita'])
+            ->route('admin.profile_sekolah.berita')
             ->with('toast_success', 'Berita berhasil dihapus.');
     }
 
@@ -399,7 +493,7 @@ class SchoolProfileController extends Controller
         GaleriSekolah::create($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'galeri'])
+            ->route('admin.profile_sekolah.galeri')
             ->with('toast_success', 'Galeri berhasil ditambahkan.');
     }
 
@@ -420,7 +514,7 @@ class SchoolProfileController extends Controller
         $galeri->update($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'galeri'])
+            ->route('admin.profile_sekolah.galeri')
             ->with('toast_success', 'Galeri berhasil diperbarui.');
     }
 
@@ -430,7 +524,7 @@ class SchoolProfileController extends Controller
         $galeri->delete();
 
         return redirect()
-            ->route('admin.profile_sekolah.index', ['tab' => 'galeri'])
+            ->route('admin.profile_sekolah.galeri')
             ->with('toast_success', 'Galeri berhasil dihapus.');
     }
 
