@@ -1,6 +1,18 @@
 <?php
 
+use App\Http\Controllers\Absensi\CetakKartuController;
+use App\Http\Controllers\Absensi\ImportAbsensiController;
+use App\Http\Controllers\Absensi\JadwalHarianController;
+use App\Http\Controllers\Absensi\KalenderLiburController;
+use App\Http\Controllers\Absensi\KoreksiController;
+use App\Http\Controllers\Absensi\KoreksiMassalController;
+use App\Http\Controllers\Absensi\ManualAbsensiController;
+use App\Http\Controllers\Absensi\PengaturanLokasiController;
+use App\Http\Controllers\Absensi\RekapController;
+use App\Http\Controllers\Absensi\ScanController;
+use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\Admin\AlumniController;
+use App\Http\Controllers\Admin\HakAksesController;
 use App\Http\Controllers\Admin\KelasController;
 use App\Http\Controllers\Admin\PromosiKelasController;
 use App\Http\Controllers\Admin\SchoolProfileController;
@@ -8,17 +20,6 @@ use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentDocumentController;
 use App\Http\Controllers\Admin\TingkatController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Absensi\CetakKartuController;
-use App\Http\Controllers\Absensi\JadwalHarianController;
-use App\Http\Controllers\Absensi\KalenderLiburController;
-use App\Http\Controllers\Absensi\KoreksiController;
-use App\Http\Controllers\Absensi\ImportAbsensiController;
-use App\Http\Controllers\Absensi\KoreksiMassalController;
-use App\Http\Controllers\Absensi\ManualAbsensiController;
-use App\Http\Controllers\Absensi\PengaturanLokasiController;
-use App\Http\Controllers\Absensi\RekapController;
-use App\Http\Controllers\Absensi\ScanController;
-use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Siswa\PortalAbsensiController;
@@ -40,9 +41,15 @@ Route::get('/', function () {
 
     $prestasiTercatat = Student::query()
         ->where(function ($query) {
-            $query->where(function ($q) { $q->whereNotNull('prestasi_1')->where('prestasi_1', '!=', ''); })
-                ->orWhere(function ($q) { $q->whereNotNull('prestasi_2')->where('prestasi_2', '!=', ''); })
-                ->orWhere(function ($q) { $q->whereNotNull('prestasi_3')->where('prestasi_3', '!=', ''); });
+            $query->where(function ($q) {
+                $q->whereNotNull('prestasi_1')->where('prestasi_1', '!=', '');
+            })
+                ->orWhere(function ($q) {
+                    $q->whereNotNull('prestasi_2')->where('prestasi_2', '!=', '');
+                })
+                ->orWhere(function ($q) {
+                    $q->whereNotNull('prestasi_3')->where('prestasi_3', '!=', '');
+                });
         })
         ->count();
 
@@ -133,6 +140,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('profile_sekolah/galeri/{galeri}', [SchoolProfileController::class, 'destroyGaleri'])->name('profile_sekolah.galeri.destroy');
 
         Route::resource('users', UserController::class)->except(['show']);
+
+        Route::middleware('permission:hak_akses')->group(function () {
+            Route::get('hak-akses', [HakAksesController::class, 'index'])->name('hak-akses.index');
+            Route::get('hak-akses/{user}/atur', [HakAksesController::class, 'edit'])->name('hak-akses.edit');
+            Route::put('hak-akses/{user}', [HakAksesController::class, 'update'])->name('hak-akses.update');
+            Route::delete('hak-akses/{user}', [HakAksesController::class, 'destroy'])->name('hak-akses.destroy');
+        });
+
         Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);
         Route::patch('kelas/bulk-tingkat', [KelasController::class, 'bulkUpdateTingkat'])->name('kelas.bulk-tingkat');
         Route::delete('kelas/bulk-destroy', [KelasController::class, 'bulkDestroy'])->name('kelas.bulk-destroy');
