@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasModulePermission;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
@@ -16,6 +17,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
+            'permission' => EnsureUserHasModulePermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

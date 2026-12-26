@@ -3,7 +3,9 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\Rbac\HakAksesService;
 use App\Support\AvatarImageHelper;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -12,12 +14,15 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_GURU = 'guru';
+
     public const ROLE_TENDIK = 'tendik';
+
     public const ROLE_SISWA = 'siswa';
 
     public const ROLES = [
@@ -111,6 +116,22 @@ class User extends Authenticatable
     public function student(): HasOne
     {
         return $this->hasOne(Student::class, 'user_id');
+    }
+
+    /**
+     * Get the per-user RBAC permission overrides.
+     */
+    public function rbacPermissions(): HasMany
+    {
+        return $this->hasMany(RbacPermission::class);
+    }
+
+    /**
+     * Determine whether the user may perform an RBAC action on a module.
+     */
+    public function canAksesModul(string $kodeModul, string $aksi): bool
+    {
+        return app(HakAksesService::class)->can($this, $kodeModul, $aksi);
     }
 
     /**

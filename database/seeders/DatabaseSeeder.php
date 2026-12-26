@@ -8,8 +8,8 @@ use App\Models\PengaturanAbsensi;
 use App\Models\Student;
 use App\Models\StudentDocument;
 use App\Models\StudentDocumentSubmission;
-use App\Models\Tingkat;
 use App\Models\TahunAjaran;
+use App\Models\Tingkat;
 use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -243,11 +243,13 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $pengaturanAbsensi = PengaturanAbsensi::first() ?? new PengaturanAbsensi();
+        $pengaturanAbsensi = PengaturanAbsensi::first() ?? new PengaturanAbsensi;
         $pengaturanAbsensi->fill([
             'sekolah_latitude' => -6.8312345,
             'sekolah_longitude' => 107.4212345,
             'radius_izin_scan' => 150,
         ])->save();
+
+        $this->call(RbacSeeder::class);
     }
 }
