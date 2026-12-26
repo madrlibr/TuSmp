@@ -115,7 +115,9 @@ class Guru extends Model
      */
     public function kelasWali()
     {
-        return $this->hasMany(Kelas::class, 'guru_id');
+        return $this->belongsToMany(Kelas::class, 'riwayat_wali_kelas', 'guru_id', 'kelas_id')
+            ->wherePivot('status', 'aktif')
+            ->withPivot(['tahun_ajaran_id', 'tanggal_mulai', 'status']);
     }
 
     /**

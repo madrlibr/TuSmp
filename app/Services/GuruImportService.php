@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Agama;
 use App\Models\Guru;
-use App\Models\Kelas;
 use App\Models\User;
 use App\Services\GuruImport\GuruImportBatchStore;
 use App\Services\GuruImport\GuruImportTemplateBuilder;
@@ -373,10 +372,6 @@ class GuruImportService
 
                             $existing->update($updateData);
                             $this->registerGuruInCache($existing, $caches);
-
-                            Kelas::where('guru_id', $existing->id)->update([
-                                'wali_kelas' => $existing->nama_gelar,
-                            ]);
 
                             DB::commit();
                             $updated++;

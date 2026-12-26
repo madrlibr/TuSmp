@@ -436,6 +436,46 @@
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
                         <div>
+                            <span id="sidebar-kepegawaian-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                                Kepegawaian
+                            </span>
+                            <ul aria-labelledby="sidebar-kepegawaian-section" class="flex flex-col gap-1">
+                                <li>
+                                    <a
+                                        href="{{ route('admin.guru.index') }}"
+                                        @if (request()->routeIs('admin.guru.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                                        <span class="truncate">Data Guru</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
+                                        href="{{ route('admin.berkas-guru.index') }}"
+                                        @if (request()->routeIs('admin.berkas-guru.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+                                        <span class="truncate">Jenis Berkas Guru</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
+                                        href="{{ route('admin.lokasi-arsip.index') }}"
+                                        @if (request()->routeIs('admin.lokasi-arsip.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/></svg>
+                                        <span class="truncate">Lokasi Arsip</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
+
+                        <div>
                             <span id="sidebar-akademik-siswa-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
                                 Akademik Siswa
                             </span>

@@ -2,8 +2,8 @@
 
 namespace App\Services\GuruImport;
 
+use App\Support\StudentSpreadsheetHelper;
 use Illuminate\Http\UploadedFile;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use ZipArchive;
 
 class GuruSpreadsheetParser
@@ -136,31 +136,22 @@ class GuruSpreadsheetParser
             }
         }
 
+        if ($rows === []) {
+            return $this->parseWithPhpSpreadsheet($filePath);
+        }
+
         return $rows;
     }
 
     /**
-     * Baca berkas .xls atau fallback .xlsx menggunakan PhpSpreadsheet ReadDataOnly.
+     * Baca berkas .xls atau fallback .xlsx menggunakan helper spreadsheet.
      *
      * @return array<int, array<int, string>>
      */
     public function parseWithPhpSpreadsheet(string $filePath): array
     {
-        $reader = IOFactory::createReaderForFile($filePath);
-        if (method_exists($reader, 'setReadDataOnly')) {
-            $reader->setReadDataOnly(true);
-        }
-        if (method_exists($reader, 'setReadEmptyCells')) {
-            $reader->setReadEmptyCells(false);
-        }
-
-        $spreadsheet = $reader->load($filePath);
-        try {
-            $rawSheetRows = $spreadsheet->getActiveSheet()->toArray('', false, false, false);
-        } finally {
-            $spreadsheet->disconnectWorksheets();
-            unset($spreadsheet);
-        }
+        $extension = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        $rawSheetRows = StudentSpreadsheetHelper::readRows($filePath, $extension === 'csv' ? 'csv' : 'xlsx');
 
         $rows = [];
         foreach ($rawSheetRows as $row) {

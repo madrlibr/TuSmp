@@ -4,7 +4,7 @@
 <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Jenis Berkas Guru</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Master Jenis Berkas Arsip Guru</h1>
             <p class="mt-1 text-sm text-slate-600">Master kategori dokumen arsip kepegawaian guru.</p>
         </div>
         <a href="{{ route('admin.berkas-guru.create') }}" class="inline-flex h-11 items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Tambah Jenis Berkas</a>

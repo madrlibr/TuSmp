@@ -2,15 +2,9 @@
 
 namespace App\Services\GuruImport;
 
+use App\Models\ProfilSekolah;
 use App\Models\User;
-use App\Support\SchoolProfile;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use App\Support\StudentSpreadsheetHelper;
 
 class GuruImportTemplateBuilder
 {
@@ -23,77 +17,20 @@ class GuruImportTemplateBuilder
         $headers = GuruImportSchema::HEADERS;
         $sampleRow = GuruImportSchema::SAMPLE_ROW;
 
-        $spreadsheet = new Spreadsheet;
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Data Guru');
+        $rows = [
+            ['Daftar Guru & Tenaga Kependidikan'],
+            ['Sekolah', $meta['school_name']],
+            ['Alamat', $meta['school_address']],
+            ['Tanggal Unduh: '.$meta['download_date'], '', '', "Pengunduh: {$meta['downloader_name']} ({$meta['downloader_email']})"],
+            $headers,
+            $sampleRow,
+        ];
 
-        $sheet->setCellValue('A1', 'Daftar Guru & Tenaga Kependidikan');
-        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(11)->getColor()->setARGB('FF000000');
+        $path = StudentSpreadsheetHelper::createXlsxFile($rows, 4);
+        $finalPath = $path.'.xlsx';
+        rename($path, $finalPath);
 
-        $sheet->setCellValue('A2', 'Sekolah');
-        $sheet->setCellValue('B2', $meta['school_name']);
-        $sheet->getStyle('A2')->getFont()->setBold(true)->getColor()->setARGB('FF000000');
-
-        $sheet->setCellValue('A3', 'Alamat');
-        $sheet->setCellValue('B3', $meta['school_address']);
-
-        $sheet->setCellValue('A4', 'Tanggal Unduh: '.$meta['download_date']);
-        $sheet->setCellValue('D4', "Pengunduh: {$meta['downloader_name']} ({$meta['downloader_email']})");
-
-        $colCount = count($headers);
-
-        for ($c = 1; $c <= $colCount; $c++) {
-            $colLetter = Coordinate::stringFromColumnIndex($c);
-            $header = $headers[$c - 1];
-            $sample = $sampleRow[$c - 1] ?? '';
-
-            $sheet->setCellValue($colLetter.'5', $header);
-            $sheet->setCellValueExplicit($colLetter.'6', $sample, DataType::TYPE_STRING);
-
-            $maxLen = max(strlen($header), strlen($sample));
-            $sheet->getColumnDimension($colLetter)->setWidth(max(10, min(32, $maxLen + 4)));
-        }
-
-        $lastCol = Coordinate::stringFromColumnIndex($colCount);
-        $headerRange = "A5:{$lastCol}5";
-
-        $sheet->getStyle($headerRange)->getFont()->setBold(true)->setSize(10)->getColor()->setARGB('FF0F172A');
-        $sheet->getStyle($headerRange)->getFill()
-            ->setFillType(Fill::FILL_SOLID)
-            ->getStartColor()->setARGB('FFEEF3FF');
-        $sheet->getStyle($headerRange)->getAlignment()
-            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
-            ->setVertical(Alignment::VERTICAL_CENTER)
-            ->setWrapText(true);
-
-        $sheet->getStyle($headerRange)->getBorders()->getAllBorders()
-            ->setBorderStyle(Border::BORDER_THIN)
-            ->getColor()->setARGB('FF94A3B8');
-
-        $sheet->getStyle("A6:{$lastCol}6")->getBorders()->getAllBorders()
-            ->setBorderStyle(Border::BORDER_THIN)
-            ->getColor()->setARGB('FFCBD5E1');
-
-        $sheet->freezePane('A6');
-
-        $sheet->getRowDimension(1)->setRowHeight(22);
-        $sheet->getRowDimension(2)->setRowHeight(18);
-        $sheet->getRowDimension(3)->setRowHeight(18);
-        $sheet->getRowDimension(4)->setRowHeight(18);
-        $sheet->getRowDimension(5)->setRowHeight(26);
-        $sheet->getRowDimension(6)->setRowHeight(20);
-
-        $tempFile = tempnam(sys_get_temp_dir(), 'guru_template_').'.xlsx';
-        try {
-            $writer = new Xlsx($spreadsheet);
-            $writer->setPreCalculateFormulas(false);
-            $writer->save($tempFile);
-        } finally {
-            $spreadsheet->disconnectWorksheets();
-            unset($spreadsheet);
-        }
-
-        return $tempFile;
+        return $finalPath;
     }
 
     /**
@@ -125,7 +62,7 @@ class GuruImportTemplateBuilder
      */
     protected function resolveSchoolMetadata(?User $user = null): array
     {
-        $profil = SchoolProfile::get();
+        $profil = ProfilSekolah::first();
         $currentUser = $user ?? auth()->user();
 
         return [

@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Agama;
 use App\Models\Guru;
-use App\Models\Kejuruan;
 use App\Models\Kelas;
 use App\Models\PegawaiDokumen;
 use App\Models\Tingkat;
@@ -175,15 +174,10 @@ class GuruImportAndDestroyAllTest extends TestCase
             'file_path' => 'pegawai-dokumen/sk1.pdf',
         ]);
 
-        $tingkat = Tingkat::create(['kode' => 'X', 'nama' => 'Kelas X', 'urutan' => 1]);
-        $kejuruan = Kejuruan::create(['kode' => 'TKJ', 'nama' => 'TKJ', 'status' => true]);
-        $kelas = Kelas::create([
+        $tingkat = \App\Models\Tingkat::factory()->create(['nama_tingkat' => 'Kelas X']);
+        $kelas = Kelas::factory()->create([
             'tingkat_id' => $tingkat->id,
-            'kejuruan_id' => $kejuruan->id,
             'nama_kelas' => 'X TKJ 1',
-            'guru_id' => $guru1->id,
-            'wali_kelas' => $guru1->nama_lengkap,
-            'status' => true,
         ]);
 
         // 1. Gagal bila kata konfirmasi salah
@@ -224,9 +218,5 @@ class GuruImportAndDestroyAllTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $admin->id]);
         Storage::disk('public')->assertMissing('guru-photos/guru1.jpg');
         Storage::disk('public')->assertMissing('pegawai-dokumen/sk1.pdf');
-
-        $kelas->refresh();
-        $this->assertNull($kelas->guru_id);
-        $this->assertSame('-', $kelas->wali_kelas);
     }
 }

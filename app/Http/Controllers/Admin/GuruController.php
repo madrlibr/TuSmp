@@ -572,24 +572,6 @@ class GuruController extends Controller
      */
     protected function performDeleteGuru(Guru $guru, ?int $protectedUserId = null, bool $hasWaliKelasIdCol = false): void
     {
-        $kelasReset = [
-            'guru_id' => null,
-            'wali_kelas' => '-',
-        ];
-        if ($hasWaliKelasIdCol) {
-            $kelasReset['wali_kelas_id'] = null;
-            Kelas::withoutGlobalScopes()
-                ->where(function ($q) use ($guru) {
-                    $q->where('guru_id', $guru->id)
-                        ->orWhere('wali_kelas_id', $guru->id);
-                })
-                ->update($kelasReset);
-        } else {
-            Kelas::withoutGlobalScopes()
-                ->where('guru_id', $guru->id)
-                ->update($kelasReset);
-        }
-
         if ($guru->foto && Storage::disk('public')->exists($guru->foto)) {
             Storage::disk('public')->delete($guru->foto);
         }
