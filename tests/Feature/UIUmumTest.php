@@ -79,4 +79,17 @@ class UIUmumTest extends TestCase
             ->assertOk()
             ->assertSee('fixed inset-0 z-[100]', false);
     }
+
+    public function test_halaman_404_kustom_tampil_untuk_alamat_tidak_ditemukan(): void
+    {
+        $this->get('/halaman-yang-tidak-ada-xyz')
+            ->assertNotFound()
+            ->assertSee('Halaman Tidak Ditemukan')
+            ->assertSee('Kesalahan 404')
+            ->assertSee('Kembali ke Beranda')
+            ->assertSee('Hubungi Tata Usaha')
+            ->assertSee('noindex, nofollow', false)
+            ->assertSee('SMPN 3 Cipatat')
+            ->assertDontSee('Whoops, looks like something went wrong.');
+    }
 }

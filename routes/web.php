@@ -13,8 +13,11 @@ use App\Http\Controllers\Absensi\ScanController;
 use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\Admin\AlumniController;
 use App\Http\Controllers\Admin\HakAksesController;
+use App\Http\Controllers\Admin\JadwalPelajaranController;
+use App\Http\Controllers\Admin\JamPelajaranController;
 use App\Http\Controllers\Admin\KelasController;
 use App\Http\Controllers\Admin\ManajemenPasswordController;
+use App\Http\Controllers\Admin\MataPelajaranController;
 use App\Http\Controllers\Admin\PromosiKelasController;
 use App\Http\Controllers\Admin\SchoolProfileController;
 use App\Http\Controllers\Admin\StudentController;
@@ -175,6 +178,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
             });
 
         Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);
+
+        Route::prefix('mata-pelajaran')->name('mata-pelajaran.')->group(function () {
+            Route::get('export', [MataPelajaranController::class, 'export'])->name('export');
+            Route::get('export/download', [MataPelajaranController::class, 'exportDownload'])->name('export.download');
+            Route::get('import', [MataPelajaranController::class, 'importForm'])->name('import');
+            Route::post('import', [MataPelajaranController::class, 'importStore'])->name('import.store');
+            Route::get('import-template', [MataPelajaranController::class, 'importTemplate'])->name('import-template');
+        });
+        Route::resource('mata-pelajaran', MataPelajaranController::class)
+            ->parameters(['mata-pelajaran' => 'mataPelajaran'])
+            ->except(['show']);
+
+        Route::get('jam-pelajaran/data', [JamPelajaranController::class, 'data'])->name('jam-pelajaran.data');
+        Route::post('jam-pelajaran/{jamPelajaran}/geser', [JamPelajaranController::class, 'move'])->name('jam-pelajaran.move');
+        Route::resource('jam-pelajaran', JamPelajaranController::class)
+            ->parameters(['jam-pelajaran' => 'jamPelajaran'])
+            ->except(['show']);
+
+        Route::prefix('jadwal-pelajaran')->name('jadwal-pelajaran.')->group(function () {
+            Route::get('/', [JadwalPelajaranController::class, 'index'])->name('index');
+            Route::get('export', [JadwalPelajaranController::class, 'exportPage'])->name('export');
+            Route::get('export/pdf', [JadwalPelajaranController::class, 'exportPdf'])->name('export.pdf');
+            Route::get('export/excel', [JadwalPelajaranController::class, 'exportExcel'])->name('export.excel');
+            Route::get('sel', [JadwalPelajaranController::class, 'edit'])->name('edit');
+            Route::put('sel', [JadwalPelajaranController::class, 'update'])->name('cell.update');
+            Route::delete('baris', [JadwalPelajaranController::class, 'clearRow'])->name('row.clear');
+        });
+
         Route::patch('kelas/bulk-tingkat', [KelasController::class, 'bulkUpdateTingkat'])->name('kelas.bulk-tingkat');
         Route::delete('kelas/bulk-destroy', [KelasController::class, 'bulkDestroy'])->name('kelas.bulk-destroy');
         Route::delete('kelas/destroy-all', [KelasController::class, 'destroyAll'])->name('kelas.destroy-all');

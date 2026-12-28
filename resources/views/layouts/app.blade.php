@@ -75,7 +75,7 @@
                 kategoriMenu(href) {
                     const p = String(href || '').toLowerCase();
                     if (p.includes('/dashboard')) return 'Utama';
-                    if (p.includes('/admin/students') || p.includes('/admin/kelas') || p.includes('/admin/tingkat') || p.includes('/admin/naik-kelas') || p.includes('/admin/alumni') || p.includes('/admin/cetak-kartu-masal')) return 'Akademik';
+                    if (p.includes('/admin/students') || p.includes('/admin/kelas') || p.includes('/admin/tingkat') || p.includes('/admin/naik-kelas') || p.includes('/admin/alumni') || p.includes('/admin/cetak-kartu-masal') || p.includes('/admin/mata-pelajaran') || p.includes('/admin/jam-pelajaran') || p.includes('/admin/jadwal-pelajaran')) return 'Akademik';
                     if (p.includes('/absensi') || p.includes('/admin/rekap') || p.includes('/admin/koreksi-massal') || p.includes('/admin/absensi-import')) return 'Absensi';
                     if (p.includes('/admin/users') || p.includes('/admin/manajemen-password') || p.includes('/admin/hak-akses')) return 'Akun';
                     if (p.includes('/admin/documents') || p.includes('/admin/berkas-guru') || p.includes('/admin/lokasi-arsip')) return 'Arsip';
@@ -711,6 +711,39 @@
                                             </a>
                                         </li>
                                     </ul>
+                                </li>
+
+                                <li>
+                                    <a
+                                        href="{{ route('admin.mata-pelajaran.index') }}"
+                                        @if (request()->routeIs('admin.mata-pelajaran.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /></svg>
+                                        <span class="truncate">Mata Pelajaran</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a
+                                        href="{{ route('admin.jam-pelajaran.index') }}"
+                                        @if (request()->routeIs('admin.jam-pelajaran.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
+                                        <span class="truncate">Jam Pelajaran</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a
+                                        href="{{ route('admin.jadwal-pelajaran.index') }}"
+                                        @if (request()->routeIs('admin.jadwal-pelajaran.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M16 2v4" /><path d="M8 2v4" /><path d="M3 10h18" /></svg>
+                                        <span class="truncate">Jadwal Pelajaran</span>
+                                    </a>
                                 </li>
 
                                 <li>

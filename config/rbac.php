@@ -189,6 +189,27 @@ return [
             'deskripsi' => 'Ubah password siswa per kelas, ekspor, dan cetak akun siswa.',
             'urutan' => 26,
         ],
+        [
+            'kode' => 'mata_pelajaran',
+            'nama' => 'Mata Pelajaran',
+            'grup' => 'Administrasi TU',
+            'deskripsi' => 'Data mata pelajaran, kode, guru pengajar, dan statusnya.',
+            'urutan' => 27,
+        ],
+        [
+            'kode' => 'jam_pelajaran',
+            'nama' => 'Jam Pelajaran',
+            'grup' => 'Administrasi TU',
+            'deskripsi' => 'Slot waktu kegiatan belajar, istirahat, dan hari berlakunya.',
+            'urutan' => 28,
+        ],
+        [
+            'kode' => 'jadwal_pelajaran',
+            'nama' => 'Jadwal Pelajaran',
+            'grup' => 'Administrasi TU',
+            'deskripsi' => 'Penyusunan jadwal mata pelajaran per hari, kelas, dan jam.',
+            'urutan' => 29,
+        ],
     ],
 
     /*
