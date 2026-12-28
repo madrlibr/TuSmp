@@ -84,6 +84,27 @@ class CetakKartuTest extends TestCase
             ->assertSee('card-kts-front', false);
     }
 
+    public function test_pratinjau_muat_alpine_lokal_dan_kontrol_sisi_serta_tata_letak(): void
+    {
+        $siswa = $this->siswa();
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.cetak-kartu-masal.preview', [
+                'siswa_ids' => [$siswa->id], 'format' => 'back', 'layout' => 'pair',
+            ]))
+            ->assertOk()
+            ->assertSee('build/assets/app-', false)
+            ->assertSee('Hanya Depan')
+            ->assertSee('Depan & Belakang', false)
+            ->assertSee('Hanya Belakang')
+            ->assertSee("layout = 'grid2x5'", false)
+            ->assertSee("layout = 'grid3x4'", false)
+            ->assertSee("layout = 'pair'", false)
+            ->assertDontSee('cdn.jsdelivr.net/npm/alpinejs', false)
+            ->assertDontSee('cdn.tailwindcss.com', false);
+    }
+
     public function test_ajax_kelas_dan_semua_siswa(): void
     {
         $siswa = $this->siswa();

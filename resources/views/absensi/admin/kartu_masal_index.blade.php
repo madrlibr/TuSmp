@@ -75,6 +75,14 @@
         }
     },
 
+    selectKelas(kelasId) {
+        if (!this.selectedKelasIds.includes(kelasId)) {
+            this.selectedKelasIds.push(kelasId);
+        }
+        this.quickViewModal = false;
+        this.applySelection();
+    },
+
     daftarSiswaTerpilih() {
         return [...new Set([...this.selectedSiswaIds, ...this.individualSiswaIds])];
     },
@@ -320,7 +328,7 @@
                             {{-- Tombol Pilih Kelas --}}
                             <button 
                                 type="button" 
-                                @click="toggleKelas({{ $kelas->id }})"
+                                @click.stop="toggleKelas({{ $kelas->id }})"
                                 :class="selectedKelasIds.includes({{ $kelas->id }}) ? 'bg-blue-700 text-white' : 'bg-white text-blue-700 border border-blue-200 hover:bg-blue-50'"
                                 class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition shadow-xs"
                             >

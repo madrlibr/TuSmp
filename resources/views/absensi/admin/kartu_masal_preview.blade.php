@@ -4,13 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pratinjau Cetak Masal Kartu Siswa - {{ $kelasLabel }} ({{ $siswas->count() }} Siswa)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
     <style>
         * {
@@ -237,7 +236,7 @@
                 </div>
 
                 {{-- Tata Letak Selector --}}
-                <div class="hidden md:flex items-center rounded-lg bg-slate-100 p-1 text-[11px] font-semibold text-slate-600">
+                <div class="flex flex-wrap items-center rounded-lg bg-slate-100 p-1 text-[11px] font-semibold text-slate-600">
                     <button 
                         type="button" 
                         @click="layout = 'grid2x5'"
@@ -892,9 +891,16 @@
             const element = document.getElementById('print-document');
             const btn = document.getElementById('btn-download-pdf');
             const originalContent = btn.innerHTML;
-            const currentLayout = (window.Alpine && document.body._x_dataStack) ? document.body._x_dataStack[0].layout : 'grid2x5';
+            const state = document.body._x_dataStack?.[0] ?? {};
+            const currentFormat = state.format ?? 'front';
+            const currentLayout = state.layout ?? 'grid2x5';
+            const tampilDepan = currentFormat === 'both' || currentFormat === 'front';
+            const tampilBelakang = currentFormat === 'both' || currentFormat === 'back';
             const layoutTag = currentLayout === 'grid2x5' ? 'Standar_KTS_85x54_' : (currentLayout === 'grid3x4' ? '3x4_12_Lembar_' : '2_Kolom_');
             const baseName = 'Kartu_Siswa_Kelas_{{ Str::slug($kelasLabel ?? "Semua", "_") }}_' + layoutTag + '{{ date("Ymd_His") }}';
+
+            const sheets = [...document.querySelectorAll('.sheet-side-front, .sheet-side-back')];
+            const displayAwal = new Map(sheets.map((el) => [el, el.style.display]));
 
             btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-xs"></i><span>Membuat PDF Masal...</span>';
             btn.disabled = true;
@@ -916,20 +922,21 @@
 
             try {
                 if (outputMode === 'pisah') {
-                    aturTampil('.sheet-side-front', true);
-                    aturTampil('.sheet-side-back', false);
-                    await makePdf(baseName + '_depan.pdf');
-                    await new Promise((resolve) => setTimeout(resolve, 600));
-
-                    aturTampil('.sheet-side-front', false);
-                    aturTampil('.sheet-side-back', true);
-                    await makePdf(baseName + '_belakang.pdf');
-
-                    aturTampil('.sheet-side-front', true);
+                    if (tampilDepan) {
+                        aturTampil('.sheet-side-front', true);
+                        aturTampil('.sheet-side-back', false);
+                        await makePdf(baseName + '_depan.pdf');
+                    }
+                    if (tampilBelakang) {
+                        await new Promise((resolve) => setTimeout(resolve, 600));
+                        aturTampil('.sheet-side-front', false);
+                        aturTampil('.sheet-side-back', true);
+                        await makePdf(baseName + '_belakang.pdf');
+                    }
                 } else {
-                    aturTampil('.sheet-side-front', true);
-                    aturTampil('.sheet-side-back', true);
-                    await makePdf(baseName + '.pdf');
+                    aturTampil('.sheet-side-front', tampilDepan);
+                    aturTampil('.sheet-side-back', tampilBelakang);
+                    await makePdf(baseName + (currentFormat === 'both' ? '.pdf' : '_' + currentFormat + '.pdf'));
                 }
 
                 btn.innerHTML = '<i class="fa-solid fa-check text-xs"></i><span>Berhasil Diunduh!</span>';
@@ -938,6 +945,9 @@
                 alert('Gagal membuat PDF otomatis. Mengalihkan ke dialog cetak browser...');
                 window.print();
             } finally {
+                sheets.forEach((el) => {
+                    el.style.display = displayAwal.get(el);
+                });
                 setTimeout(() => {
                     btn.innerHTML = originalContent;
                     btn.disabled = false;
