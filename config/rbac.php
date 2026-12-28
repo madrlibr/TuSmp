@@ -182,6 +182,13 @@ return [
             'deskripsi' => 'Pengelolaan hak akses CRUD per user per modul.',
             'urutan' => 25,
         ],
+        [
+            'kode' => 'manajemen_password',
+            'nama' => 'Manajemen Password',
+            'grup' => 'Administrasi TU',
+            'deskripsi' => 'Ubah password siswa per kelas, ekspor, dan cetak akun siswa.',
+            'urutan' => 26,
+        ],
     ],
 
     /*

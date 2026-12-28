@@ -14,6 +14,7 @@ use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\Admin\AlumniController;
 use App\Http\Controllers\Admin\HakAksesController;
 use App\Http\Controllers\Admin\KelasController;
+use App\Http\Controllers\Admin\ManajemenPasswordController;
 use App\Http\Controllers\Admin\PromosiKelasController;
 use App\Http\Controllers\Admin\SchoolProfileController;
 use App\Http\Controllers\Admin\StudentController;
@@ -158,6 +159,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('hak-akses/{user}', [HakAksesController::class, 'update'])->name('hak-akses.update');
             Route::delete('hak-akses/{user}', [HakAksesController::class, 'destroy'])->name('hak-akses.destroy');
         });
+
+        Route::middleware('permission:manajemen_password')
+            ->prefix('manajemen-password')
+            ->name('manajemen-password.')
+            ->group(function () {
+                Route::get('/', [ManajemenPasswordController::class, 'index'])->name('index');
+                Route::get('atur', [ManajemenPasswordController::class, 'atur'])->name('atur');
+                Route::get('export', [ManajemenPasswordController::class, 'export'])->name('export');
+                Route::get('cetak', [ManajemenPasswordController::class, 'cetak'])->name('cetak');
+                Route::get('cetak/siswa/{student}', [ManajemenPasswordController::class, 'cetakSiswa'])->name('cetak-siswa');
+                Route::get('siswa/{student}/password', [ManajemenPasswordController::class, 'editSiswa'])->name('siswa.edit');
+                Route::post('siswa/{student}/password', [ManajemenPasswordController::class, 'updateSiswa'])->name('siswa.update');
+                Route::post('ubah', [ManajemenPasswordController::class, 'update'])->name('update');
+            });
 
         Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);
         Route::patch('kelas/bulk-tingkat', [KelasController::class, 'bulkUpdateTingkat'])->name('kelas.bulk-tingkat');

@@ -248,6 +248,7 @@ class StudentDataService
                         'email' => $loginEmail,
                         'role' => User::ROLE_SISWA,
                         'password' => Hash::make($rawPassword),
+                        'password_plain' => $rawPassword,
                     ]);
                 } else {
                     $user = $this->upsertSiswaUser($loginEmail, $nama, $rawPassword);
@@ -279,6 +280,7 @@ class StudentDataService
             $existingUnlinkedUser->update([
                 'name' => $nama,
                 'password' => Hash::make($rawPassword),
+                'password_plain' => $rawPassword,
                 'email_verified_at' => $existingUnlinkedUser->email_verified_at ?? now(),
             ]);
 
@@ -290,6 +292,7 @@ class StudentDataService
             'email' => $loginEmail,
             'role' => User::ROLE_SISWA,
             'password' => Hash::make($rawPassword),
+            'password_plain' => $rawPassword,
             'email_verified_at' => now(),
         ]);
     }

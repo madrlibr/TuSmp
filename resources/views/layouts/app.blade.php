@@ -58,28 +58,216 @@
                 cariMenu: '',
                 indeks: 0,
                 menuPalette: [],
+                aksesCepat: [],
+                hasil: [],
+                totalHasil: 0,
+                adaPencarian: false,
+                fokusSebelumPalette: null,
+                normalisasiTeks(teks) {
+                    return String(teks || '')
+                        .toLowerCase()
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '')
+                        .replace(/[^a-z0-9\s]+/g, ' ')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                },
+                kategoriMenu(href) {
+                    const p = String(href || '').toLowerCase();
+                    if (p.includes('/dashboard')) return 'Utama';
+                    if (p.includes('/admin/students') || p.includes('/admin/kelas') || p.includes('/admin/tingkat') || p.includes('/admin/naik-kelas') || p.includes('/admin/alumni') || p.includes('/admin/cetak-kartu-masal')) return 'Akademik';
+                    if (p.includes('/absensi') || p.includes('/admin/rekap') || p.includes('/admin/koreksi-massal') || p.includes('/admin/absensi-import')) return 'Absensi';
+                    if (p.includes('/admin/users') || p.includes('/admin/manajemen-password') || p.includes('/admin/hak-akses')) return 'Akun';
+                    if (p.includes('/admin/documents') || p.includes('/admin/berkas-guru') || p.includes('/admin/lokasi-arsip')) return 'Arsip';
+                    if (p.includes('/admin/guru')) return 'Kepegawaian';
+                    if (p.includes('/admin/profile_sekolah')) return 'Konten';
+                    if (p.includes('/admin/tahun-ajaran') || p.includes('/admin/jadwal-harian') || p.includes('/admin/kalender-libur')) return 'Jadwal';
+                    return 'Menu';
+                },
+                hrefAman(href) {
+                    try {
+                        const url = new URL(href, window.location.origin);
+                        if ((url.protocol === 'http:' || url.protocol === 'https:') && url.origin === window.location.origin) {
+                            return url.pathname + url.search + url.hash;
+                        }
+                    } catch (error) {
+                        return null;
+                    }
+
+                    return null;
+                },
                 bukaPalette() {
-                    this.menuPalette = [...document.querySelectorAll('#tu-sidebar a')]
-                        .map(function (a) { return { label: (a.textContent || '').trim(), href: a.getAttribute('href') }; })
-                        .filter(function (item) { return item.label && item.href; });
+                    if (this.palette) {
+                        this.$refs.cariMenu?.focus();
+                        return;
+                    }
+
+                    this.fokusSebelumPalette = document.activeElement;
+
+                    if (this.menuPalette.length === 0) {
+                        const terlihat = new Set();
+                        const daftar = [];
+
+                        document.querySelectorAll('#tu-sidebar a').forEach((a) => {
+                            const label = (a.textContent || '').trim();
+                            const href = this.hrefAman(a.getAttribute('href') || '');
+                            if (!label || !href || terlihat.has(href)) {
+                                return;
+                            }
+                            terlihat.add(href);
+
+                            const kategori = this.kategoriMenu(href);
+                            const cariLabel = this.normalisasiTeks(label);
+                            const cariKategori = this.normalisasiTeks(kategori);
+
+                            daftar.push({
+                                label: label,
+                                href: href,
+                                kategori: kategori,
+                                cariLabel: cariLabel,
+                                cariKategori: cariKategori,
+                                cari: cariLabel + ' ' + cariKategori,
+                            });
+                        });
+
+                        this.menuPalette = daftar;
+
+                        const prioritas = ['Data Siswa', 'Scan Absensi', 'Absensi Manual', 'Rekap Absensi', 'Manajemen Password', 'Kelola User'];
+                        const cepat = [];
+                        prioritas.forEach((nama) => {
+                            const cocok = daftar.find((item) => item.label.toLowerCase() === nama.toLowerCase());
+                            if (cocok && !cepat.includes(cocok)) {
+                                cepat.push(cocok);
+                            }
+                        });
+                        for (const item of daftar) {
+                            if (cepat.length >= 6) {
+                                break;
+                            }
+                            if (!cepat.includes(item)) {
+                                cepat.push(item);
+                            }
+                        }
+                        this.aksesCepat = cepat.slice(0, 6);
+                    }
+
                     this.palette = true;
                     this.cariMenu = '';
                     this.indeks = 0;
-                    this.$nextTick(function () { this.$refs.cariMenu?.focus(); }.bind(this));
+                    this.perbaruiHasil('');
+                    this.$nextTick(() => this.$refs.cariMenu?.focus());
                 },
-                menuTersaring() {
-                    const q = this.cariMenu.trim().toLowerCase();
+                tutupPalette() {
+                    this.palette = false;
+                    const target = this.fokusSebelumPalette;
+                    this.fokusSebelumPalette = null;
+                    if (target && typeof target.focus === 'function') {
+                        this.$nextTick(() => {
+                            if (document.contains(target)) {
+                                target.focus();
+                            }
+                        });
+                    }
+                },
+                perbaruiHasil(nilaiQuery) {
+                    const sumber = nilaiQuery !== undefined ? nilaiQuery : this.cariMenu;
+                    const q = this.normalisasiTeks(sumber).slice(0, 80);
+                    const tokens = q === '' ? [] : q.split(' ').filter(Boolean).slice(0, 6);
 
-                    return q === '' ? this.menuPalette : this.menuPalette.filter(function (item) {
-                        return item.label.toLowerCase().includes(q);
+                    this.indeks = 0;
+                    this.adaPencarian = tokens.length > 0;
+
+                    if (tokens.length === 0) {
+                        this.hasil = this.menuPalette.slice(0, 40);
+                        this.totalHasil = this.menuPalette.length;
+                        return;
+                    }
+
+                    const skor = [];
+                    for (const item of this.menuPalette) {
+                        if (!tokens.every((token) => item.cari.includes(token))) {
+                            continue;
+                        }
+
+                        let nilai = 0;
+                        if (item.cariLabel === q) {
+                            nilai += 1000;
+                        } else if (item.cariLabel.startsWith(q)) {
+                            nilai += 600;
+                        } else if (item.cariLabel.includes(q)) {
+                            nilai += 250;
+                        }
+
+                        const kataLabel = item.cariLabel.split(' ');
+                        if (tokens.every((token) => kataLabel.some((kata) => kata.startsWith(token)))) {
+                            nilai += 120;
+                        }
+
+                        if (item.cariKategori.includes(q)) {
+                            nilai += 30;
+                        }
+
+                        nilai -= Math.min(item.cariLabel.length, 60) * 0.1;
+                        skor.push({ item: item, nilai: nilai });
+                    }
+
+                    skor.sort((a, b) => b.nilai - a.nilai || a.item.label.localeCompare(b.item.label, 'id'));
+                    this.totalHasil = skor.length;
+                    this.hasil = skor.slice(0, 40).map((entri) => entri.item);
+                },
+                pindahPilihan(arah) {
+                    if (this.hasil.length === 0) {
+                        return;
+                    }
+
+                    const posisiBaru = Math.max(0, Math.min(this.indeks + arah, this.hasil.length - 1));
+                    this.indeks = posisiBaru;
+                    this.$nextTick(() => {
+                        const el = document.getElementById('palette-opsi-' + posisiBaru);
+                        if (el) {
+                            el.scrollIntoView({ block: 'nearest' });
+                        }
                     });
                 },
+                trapFokus(event) {
+                    const panel = this.$refs.palettePanel;
+                    if (!panel) {
+                        return;
+                    }
+
+                    const focusables = [...panel.querySelectorAll('button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex=\'-1\'])')]
+                        .filter((el) => el.offsetParent !== null);
+                    if (focusables.length === 0) {
+                        return;
+                    }
+
+                    const pertama = focusables[0];
+                    const terakhir = focusables[focusables.length - 1];
+                    if (event.shiftKey && document.activeElement === pertama) {
+                        event.preventDefault();
+                        terakhir.focus();
+                    } else if (!event.shiftKey && document.activeElement === terakhir) {
+                        event.preventDefault();
+                        pertama.focus();
+                    }
+                },
                 pilihMenu(item) {
-                    if (item && item.href) window.location.href = item.href;
+                    if (!item || !item.href) {
+                        return;
+                    }
+
+                    const href = this.hrefAman(item.href);
+                    if (!href) {
+                        return;
+                    }
+
+                    this.palette = false;
+                    this.fokusSebelumPalette = null;
+                    window.location.assign(href);
                 },
             }"
             x-init="window.setTimeout(function () { memuat = false; }, 400)"
-            @keydown.escape.window="sidebarOpen = false; accountOpen = false; palette = false"
+            @keydown.escape.window="sidebarOpen = false; accountOpen = false; if (palette) { tutupPalette(); }"
             @keydown.ctrl.k.window.prevent="bukaPalette()"
             @keydown.meta.k.window.prevent="bukaPalette()"
             class="flex min-h-screen bg-slate-50"
@@ -169,77 +357,43 @@
                         </li>
 
                         @if (Auth::user()->hasRole('admin'))
-                            <li x-data="{ open: {{ request()->routeIs('admin.users.*', 'admin.students.*') ? 'true' : 'false' }} }">
-                                <button
-                                    type="button"
-                                    @click="open = !open"
-                                    :aria-expanded="open.toString()"
-                                    aria-controls="sidebar-administrasi-dropdown"
-                                    class="flex h-10 w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white lg:h-9 {{ request()->routeIs('admin.users.*', 'admin.students.*') ? 'bg-white/15 text-white' : 'text-blue-100' }}"
-                                >
-                                    <span class="flex min-w-0 items-center gap-2.5">
-                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M8 18v-1" /><path d="M12 18v-6" /><path d="M16 18v-3" /></svg>
-                                        <span class="truncate">Administrasi TU</span>
-                                    </span>
-                                    <svg
-                                        class="size-4 shrink-0 transition-transform duration-200"
-                                        :class="{ 'rotate-180': open }"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="1.75"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        aria-hidden="true"
-                                    >
-                                        <path d="m6 9 6 6 6-6" />
-                                    </svg>
-                                </button>
-
-                                <ul
-                                    id="sidebar-administrasi-dropdown"
-                                    x-show="open"
-                                    x-cloak
-                                    x-transition:enter="transition ease-out duration-150"
-                                    x-transition:enter-start="opacity-0 -translate-y-1"
-                                    x-transition:enter-end="opacity-100 translate-y-0"
-                                    x-transition:leave="transition ease-in duration-100"
-                                    x-transition:leave-start="opacity-100 translate-y-0"
-                                    x-transition:leave-end="opacity-0 -translate-y-1"
-                                    class="mt-1 space-y-1 pl-4"
-                                >
-                                        <li>
-                                            <a
-                                                href="{{ route('admin.users.index') }}"
-                                                @if (request()->routeIs('admin.users.*')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg>
-                                                <span class="truncate">Kelola User</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a
-                                                href="{{ route('admin.students.index') }}"
-                                                @if (request()->routeIs('admin.students.*')) aria-current="page" @endif
-                                                class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs"
-                                            >
-                                                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20a6 6 0 0 0-12 0" /><circle cx="12" cy="10" r="4" /><circle cx="12" cy="12" r="10" /></svg>
-                                                <span class="truncate">Data Siswa</span>
-                                            </a>
-                                        </li>
-                                </ul>
-                            </li>
-
                             <li>
-                                <a
-                                    href="{{ route('admin.hak-akses.index') }}"
-                                    @if (request()->routeIs('admin.hak-akses.*')) aria-current="page" @endif
-                                    class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
-                                >
-                                    <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></svg>
-                                    <span class="truncate">Hak Akses</span>
-                                </a>
+                                <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
+                                <span id="sidebar-administrasi-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                                    Administrasi TU
+                                </span>
+                                <ul id="sidebar-administrasi-dropdown" aria-labelledby="sidebar-administrasi-section" class="flex flex-col gap-1">
+                                    <li>
+                                        <a
+                                            href="{{ route('admin.users.index') }}"
+                                            @if (request()->routeIs('admin.users.*')) aria-current="page" @endif
+                                            class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                        >
+                                            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg>
+                                            <span class="truncate">Kelola User</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a
+                                            href="{{ route('admin.manajemen-password.index') }}"
+                                            @if (request()->routeIs('admin.manajemen-password.*')) aria-current="page" @endif
+                                            class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                        >
+                                            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                                            <span class="truncate">Manajemen Password</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a
+                                            href="{{ route('admin.hak-akses.index') }}"
+                                            @if (request()->routeIs('admin.hak-akses.*')) aria-current="page" @endif
+                                            class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                        >
+                                            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></svg>
+                                            <span class="truncate">Hak Akses</span>
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
 
                             <li x-data="{ open: {{ request()->routeIs('admin.documents.*') ? 'true' : 'false' }} }">
@@ -486,6 +640,17 @@
                                 Akademik Siswa
                             </span>
                             <ul aria-labelledby="sidebar-akademik-siswa-section" class="flex flex-col gap-1">
+                                <li>
+                                    <a
+                                        href="{{ route('admin.students.index') }}"
+                                        @if (request()->routeIs('admin.students.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20a6 6 0 0 0-12 0" /><circle cx="12" cy="10" r="4" /><circle cx="12" cy="12" r="10" /></svg>
+                                        <span class="truncate">Data Siswa</span>
+                                    </a>
+                                </li>
+
                                 <li x-data="{ open: {{ request()->routeIs('admin.kelas.*', 'admin.tingkat.*') ? 'true' : 'false' }} }">
                                     <button
                                         type="button"
@@ -893,6 +1058,15 @@
                             type="button"
                             @click="bukaPalette()"
                             aria-label="Cari menu"
+                            class="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-blue-800 transition-colors duration-150 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800 md:hidden"
+                        >
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
+                        </button>
+
+                        <button
+                            type="button"
+                            @click="bukaPalette()"
+                            aria-label="Cari menu"
                             class="hidden h-9 w-56 cursor-pointer items-center gap-2 rounded-lg bg-slate-50 px-3 text-sm text-slate-500 ring-1 ring-inset ring-slate-200 transition-colors duration-150 hover:bg-white hover:ring-blue-300 md:inline-flex"
                         >
                             <svg class="size-4 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
@@ -978,61 +1152,136 @@
             </div>
 
             <!-- Command Palette -->
-        <div
-            x-show="palette"
-            x-cloak
-            @click.self="palette = false"
-            x-transition:enter="transition-opacity duration-150 ease-out"
-            x-transition:enter-start="opacity-0"
-            x-transition:enter-end="opacity-100"
-            class="fixed inset-0 z-[120] flex items-start justify-center bg-slate-950/60 px-4 pt-[12vh] backdrop-blur-sm"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Cari menu"
-        >
-            <div class="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 tu-masuk">
-                <div class="flex items-center gap-3 border-b border-slate-200 px-4">
-                    <svg class="size-5 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
-                    <input
-                        x-ref="cariMenu"
-                        x-model="cariMenu"
-                        @input="indeks = 0"
-                        @keydown.arrow-down.prevent="indeks = Math.min(indeks + 1, menuTersaring().length - 1)"
-                        @keydown.arrow-up.prevent="indeks = Math.max(indeks - 1, 0)"
-                        @keydown.enter.prevent="pilihMenu(menuTersaring()[indeks])"
-                        type="text"
-                        placeholder="Cari menu, halaman, atau fitur..."
-                        class="h-14 w-full border-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
-                    />
-                    <button type="button" @click="palette = false" class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800" aria-label="Tutup pencarian">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    </button>
-                </div>
+            <div
+                x-show="palette"
+                x-cloak
+                @click.self="tutupPalette()"
+                @keydown.tab="trapFokus($event)"
+                x-transition:enter="transition-opacity duration-150 ease-out"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+                x-transition:leave="transition-opacity duration-100 ease-in"
+                x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0"
+                class="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-xl sm:p-6"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Pencarian menu dan navigasi cepat"
+            >
+                <div
+                    x-ref="palettePanel"
+                    class="flex max-h-[min(82vh,40rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200/80"
+                >
+                    <div class="shrink-0 border-b border-slate-200 bg-slate-50/60 px-3 py-3 sm:px-4">
+                        <div class="flex items-center gap-2.5 rounded-xl bg-white px-3.5 ring-1 ring-inset ring-slate-200 transition duration-150 focus-within:ring-2 focus-within:ring-blue-800">
+                            <svg class="size-4 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+                            <input
+                                x-ref="cariMenu"
+                                id="palette-input"
+                                x-model="cariMenu"
+                                @input="cariMenu = $event.target.value; perbaruiHasil($event.target.value)"
+                                @keydown.arrow-down.prevent="pindahPilihan(1)"
+                                @keydown.arrow-up.prevent="pindahPilihan(-1)"
+                                @keydown.enter.prevent="pilihMenu(hasil[indeks])"
+                                type="text"
+                                role="combobox"
+                                aria-label="Cari menu"
+                                aria-controls="palette-hasil"
+                                aria-expanded="true"
+                                aria-autocomplete="list"
+                                :aria-activedescendant="hasil[indeks] ? 'palette-opsi-' + indeks : false"
+                                autocomplete="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                maxlength="100"
+                                placeholder="Cari menu, halaman, atau fitur..."
+                                class="h-12 w-full appearance-none border-0 bg-transparent p-0 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:outline-none focus:ring-0"
+                            />
+                            <button type="button" @click="tutupPalette()" class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800" aria-label="Tutup pencarian">
+                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
 
-                <div class="max-h-80 overflow-y-auto p-2" role="listbox">
-                    <template x-for="(item, i) in menuTersaring()" :key="item.href + i">
-                        <button
-                            type="button"
-                            @click="pilihMenu(item)"
-                            @mouseenter="indeks = i"
-                            :class="i === indeks ? 'bg-blue-50 text-blue-800' : 'text-slate-700 hover:bg-slate-50'"
-                            class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors duration-150"
-                            role="option"
-                        >
-                            <svg class="size-4 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                            <span class="min-w-0 flex-1 truncate" x-text="item.label"></span>
-                            <span class="text-[11px] font-normal text-slate-400">Enter</span>
-                        </button>
-                    </template>
-                    <p x-show="menuTersaring().length === 0" class="px-3 py-8 text-center text-sm text-slate-500">Menu tidak ditemukan.</p>
-                </div>
+                    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-3">
+                        <div x-show="! adaPencarian && aksesCepat.length > 0" class="mb-2.5">
+                            <p class="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Akses Cepat</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="item in aksesCepat" :key="'cepat-' + item.href">
+                                    <button
+                                        type="button"
+                                        @click="pilihMenu(item)"
+                                        class="group inline-flex h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-slate-50 px-2.5 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-200/80 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-800 hover:ring-blue-800/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                                    >
+                                        <svg class="size-3.5 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                                        <span class="truncate" x-text="item.label"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
 
-                <div class="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] text-slate-500">
-                    <span>Gunakan ↑ ↓ untuk navigasi · Enter untuk membuka</span>
-                    <span><kbd class="rounded border border-slate-200 bg-white px-1 font-mono">Ctrl</kbd> + <kbd class="rounded border border-slate-200 bg-white px-1 font-mono">K</kbd></span>
+                        <div x-show="hasil.length > 0">
+                            <div class="flex items-center justify-between px-1 pb-1.5">
+                                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400" x-text="adaPencarian ? 'Hasil Pencarian' : 'Semua Menu'"></p>
+                                <span class="text-[11px] tabular-nums text-slate-400" x-text="(totalHasil > hasil.length ? 'Menampilkan ' + hasil.length + ' dari ' + totalHasil : totalHasil + ' menu')"></span>
+                            </div>
+                            <div id="palette-hasil" role="listbox" aria-label="Daftar menu" class="space-y-0.5">
+                                <template x-for="(item, i) in hasil" :key="item.href">
+                                    <button
+                                        type="button"
+                                        :id="'palette-opsi-' + i"
+                                        tabindex="-1"
+                                        role="option"
+                                        :aria-selected="i === indeks ? 'true' : 'false'"
+                                        @click="pilihMenu(item)"
+                                        @mouseenter="indeks = i"
+                                        :class="i === indeks ? 'bg-blue-50 text-blue-800 ring-blue-800/15' : 'text-slate-700 hover:bg-slate-50 ring-transparent'"
+                                        class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium ring-1 ring-inset transition-colors duration-150"
+                                    >
+                                        <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-inset ring-slate-200/80 transition-colors duration-150" :class="i === indeks ? 'text-blue-800 ring-blue-800/15' : 'text-slate-500'">
+                                            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                                        </span>
+                                        <span class="min-w-0 flex-1 truncate" x-text="item.label"></span>
+                                        <span class="hidden shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 sm:inline-flex" x-text="item.kategori"></span>
+                                        <svg x-show="i === indeks" class="size-3.5 shrink-0 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div x-show="adaPencarian && hasil.length === 0" class="px-4 py-10 text-center">
+                            <div class="mx-auto flex size-11 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/><path d="M8 11h6"/></svg>
+                            </div>
+                            <p class="mt-3 text-sm font-medium text-slate-700">Menu tidak ditemukan</p>
+                            <p class="mt-1 text-xs text-slate-500">Coba kata kunci lain atau periksa ejaan pencarian.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] text-slate-500 sm:px-5">
+                        <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span class="inline-flex items-center gap-1">
+                                <kbd class="rounded border border-slate-200 bg-white px-1 font-mono">↑</kbd>
+                                <kbd class="rounded border border-slate-200 bg-white px-1 font-mono">↓</kbd>
+                                navigasi
+                            </span>
+                            <span class="inline-flex items-center gap-1">
+                                <kbd class="rounded border border-slate-200 bg-white px-1 font-mono">Enter</kbd>
+                                buka
+                            </span>
+                            <span class="hidden items-center gap-1 sm:inline-flex">
+                                <kbd class="rounded border border-slate-200 bg-white px-1 font-mono">Esc</kbd>
+                                tutup
+                            </span>
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                            <kbd class="rounded border border-slate-200 bg-white px-1 font-mono">Ctrl</kbd>
+                            <span>+</span>
+                            <kbd class="rounded border border-slate-200 bg-white px-1 font-mono">K</kbd>
+                        </span>
+                    </div>
                 </div>
             </div>
-        </div>
 
         </div>
 
