@@ -80,6 +80,7 @@ class UserController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
+            'password_plain' => $validated['role'] === User::ROLE_SISWA ? $validated['password'] : null,
             'role' => $validated['role'],
             'avatar' => $avatarPath,
             'email_verified_at' => now(),
@@ -124,6 +125,9 @@ class UserController extends Controller
 
         if (! empty($validated['password'])) {
             $payload['password'] = Hash::make($validated['password']);
+            $payload['password_plain'] = $validated['role'] === User::ROLE_SISWA ? $validated['password'] : null;
+        } elseif ($validated['role'] !== User::ROLE_SISWA) {
+            $payload['password_plain'] = null;
         }
 
         if ($request->hasFile('avatar')) {
