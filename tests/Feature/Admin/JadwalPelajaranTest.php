@@ -71,7 +71,7 @@ class JadwalPelajaranTest extends TestCase
             'tipe' => JamPelajaran::TIPE_PELAJARAN,
             'jam_mulai' => '09:00',
             'jam_selesai' => '10:00',
-            'kbm_menit' => 45,
+            'kbm_menit' => 60,
             'hari' => ['selasa'],
             'status' => JamPelajaran::STATUS_AKTIF,
         ]);
@@ -100,15 +100,135 @@ class JadwalPelajaranTest extends TestCase
             ->assertSee('07:00 - 08:30')
             ->assertSee('MTK')
             ->assertSee('Istirahat')
+            ->assertSee('bg-blue-600', false)
+            ->assertSee('bg-emerald-100', false)
+            ->assertSee('bg-emerald-700', false)
+            ->assertSee('data-jadwal-cell', false)
+            ->assertSee('data-jadwal-panel', false)
+            ->assertSee('jadwal-mapel-data')
+            ->assertSee('Hapus baris ini')
+            ->assertSee('Hapus mapel')
+            ->assertSee('data-mapel-nuptk', false)
+            ->assertSee('Guru Pengajar')
             ->assertDontSee('Hanya Selasa');
 
         $this->actingAs($admin)
             ->get(route('admin.jadwal-pelajaran.index', ['hari' => 'selasa']))
             ->assertOk()
             ->assertSee('09:00 - 10:00')
-            ->assertSee('KBM 45 Menit')
+            ->assertSee('KBM 1 Jam')
             ->assertDontSee('07:00 - 08:30')
             ->assertDontSee('>MTK<', false);
+    }
+
+    public function test_index_falls_back_to_first_day_with_slots_when_today_has_none(): void
+    {
+        Carbon::setTestNow('2026-12-27 08:00:00'); // Minggu
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $kelas = Kelas::factory()->create(['nama_kelas' => 'VIII B']);
+        JamPelajaran::create([
+            'urutan' => 1,
+            'nama_kegiatan' => 'Pelajaran Senin',
+            'tipe' => JamPelajaran::TIPE_PELAJARAN,
+            'jam_mulai' => '07:00',
+            'jam_selesai' => '08:00',
+            'kbm_menit' => 60,
+            'hari' => ['senin'],
+            'status' => JamPelajaran::STATUS_AKTIF,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.jadwal-pelajaran.index'))
+            ->assertOk()
+            ->assertSee('Senin')
+            ->assertSee('VIII B')
+            ->assertSee('07:00 - 08:00')
+            ->assertSee('Jam 1')
+            ->assertDontSee('Belum ada jam pelajaran aktif');
+
+        // Explicit day selection without slots still shows the day-specific empty state.
+        $this->actingAs($admin)
+            ->get(route('admin.jadwal-pelajaran.index', ['hari' => 'minggu']))
+            ->assertOk()
+            ->assertSee('Belum ada jam pelajaran aktif untuk hari Minggu');
+    }
+
+    public function test_admin_can_update_and_clear_cell_through_json_inline_picker(): void
+    {
+        Carbon::setTestNow('2026-12-28 08:00:00');
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $kelas = Kelas::factory()->create(['nama_kelas' => 'IX C']);
+        $jam = JamPelajaran::create([
+            'urutan' => 1,
+            'nama_kegiatan' => 'Pelajaran',
+            'tipe' => JamPelajaran::TIPE_PELAJARAN,
+            'jam_mulai' => '07:00',
+            'jam_selesai' => '08:00',
+            'kbm_menit' => 60,
+            'hari' => ['senin'],
+            'status' => JamPelajaran::STATUS_AKTIF,
+        ]);
+        $mapel = MataPelajaran::create([
+            'kode_pelajaran' => 'BIND',
+            'nama_mata_pelajaran' => 'Bahasa Indonesia',
+            'status' => MataPelajaran::STATUS_AKTIF,
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.jadwal-pelajaran.cell.update'), [
+                'hari' => 'senin',
+                'kelas_id' => $kelas->id,
+                'jam_pelajaran_id' => $jam->id,
+                'mata_pelajaran_id' => $mapel->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Jadwal pelajaran berhasil disimpan.')
+            ->assertJsonPath('mata_pelajaran.id', $mapel->id)
+            ->assertJsonPath('mata_pelajaran.kode', 'BIND')
+            ->assertJsonPath('mata_pelajaran.nama', 'Bahasa Indonesia');
+
+        $this->assertDatabaseHas('jadwal_pelajaran', [
+            'hari' => 'senin',
+            'kelas_id' => $kelas->id,
+            'jam_pelajaran_id' => $jam->id,
+            'mata_pelajaran_id' => $mapel->id,
+        ]);
+
+        $clearResponse = $this->actingAs($admin)
+            ->putJson(route('admin.jadwal-pelajaran.cell.update'), [
+                'hari' => 'senin',
+                'kelas_id' => $kelas->id,
+                'jam_pelajaran_id' => $jam->id,
+                'mata_pelajaran_id' => null,
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Mata pelajaran pada sel jadwal berhasil dikosongkan.');
+
+        $this->assertNull($clearResponse->json('mata_pelajaran'));
+        $this->assertDatabaseCount('jadwal_pelajaran', 0);
+
+        $istirahat = JamPelajaran::create([
+            'urutan' => 2,
+            'nama_kegiatan' => 'Istirahat',
+            'tipe' => JamPelajaran::TIPE_ISTIRAHAT,
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '08:30',
+            'kbm_menit' => 0,
+            'hari' => ['senin'],
+            'status' => JamPelajaran::STATUS_AKTIF,
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.jadwal-pelajaran.cell.update'), [
+                'hari' => 'senin',
+                'kelas_id' => $kelas->id,
+                'jam_pelajaran_id' => $istirahat->id,
+                'mata_pelajaran_id' => $mapel->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Baris istirahat tidak dapat diisi mata pelajaran.');
     }
 
     public function test_admin_can_assign_clear_single_cell_and_clear_row(): void

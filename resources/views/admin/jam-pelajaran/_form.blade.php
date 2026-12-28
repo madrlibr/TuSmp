@@ -2,11 +2,49 @@
     $isEdit = isset($jamPelajaran);
     $selectedHari = old('hari', $isEdit ? $jamPelajaran->hariList() : ['senin', 'selasa', 'rabu', 'kamis', 'jumat']);
     $selectedTipe = old('tipe', $jamPelajaran->tipe ?? \App\Models\JamPelajaran::TIPE_PELAJARAN);
-    $kbmJam = old('kbm_jam', $isEdit ? intdiv((int) $jamPelajaran->kbm_menit, 60) : 0);
-    $kbmMenit = old('kbm_menit', $isEdit ? (int) $jamPelajaran->kbm_menit % 60 : 0);
+    $jamMulai = old('jam_mulai', $jamPelajaran->jam_mulai ?? '');
+    $jamSelesai = old('jam_selesai', $jamPelajaran->jam_selesai ?? '');
+    $durasiKbmAwal = \App\Models\JamPelajaran::hitungKbmMenit($selectedTipe, $jamMulai, $jamSelesai);
 @endphp
 
-<div x-data="{ tipe: @js($selectedTipe) }" class="space-y-4">
+<div
+    x-data="{
+        tipe: @js($selectedTipe),
+        mulai: @js($jamMulai),
+        selesai: @js($jamSelesai),
+        get durasiKbmMenit() {
+            if (this.tipe === 'istirahat') {
+                return 0;
+            }
+            const toMinutes = (value) => {
+                if (!value || !/^\d{2}:\d{2}/.test(value)) {
+                    return null;
+                }
+                const parts = value.slice(0, 5).split(':').map(Number);
+                return parts[0] * 60 + parts[1];
+            };
+            const start = toMinutes(this.mulai);
+            const end = toMinutes(this.selesai);
+            if (start === null || end === null || end <= start) {
+                return 0;
+            }
+            return end - start;
+        },
+        get durasiKbmLabel() {
+            const total = this.durasiKbmMenit;
+            const hours = Math.floor(total / 60);
+            const minutes = total % 60;
+            if (hours > 0 && minutes > 0) {
+                return hours + ' Jam ' + minutes + ' Menit';
+            }
+            if (hours > 0) {
+                return hours + ' Jam';
+            }
+            return minutes + ' Menit';
+        },
+    }"
+    class="space-y-4"
+>
     <div class="grid gap-4 sm:grid-cols-2">
         <div>
             <label for="jam-pelajaran-urutan" class="mb-1.5 block text-sm font-medium text-slate-800">Urutan / Jam Ke</label>
@@ -71,7 +109,8 @@
                 id="jam-pelajaran-mulai"
                 name="jam_mulai"
                 type="time"
-                value="{{ old('jam_mulai', $jamPelajaran->jam_mulai ?? '') }}"
+                value="{{ $jamMulai }}"
+                x-model="mulai"
                 required
                 class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 tabular-nums ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
             />
@@ -86,7 +125,8 @@
                 id="jam-pelajaran-selesai"
                 name="jam_selesai"
                 type="time"
-                value="{{ old('jam_selesai', $jamPelajaran->jam_selesai ?? '') }}"
+                value="{{ $jamSelesai }}"
+                x-model="selesai"
                 required
                 class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 tabular-nums ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
             />
@@ -96,47 +136,14 @@
         </div>
     </div>
 
-    <div x-show="tipe !== 'istirahat'" x-cloak>
-        <div class="mb-2">
-            <span class="block text-sm font-medium text-slate-800">Durasi KBM</span>
-            <p class="mt-0.5 text-xs text-slate-500">Isi berapa jam dan berapa menit kegiatan belajar mengajar untuk slot ini. Kosongkan atau isi 0 untuk istirahat.</p>
-        </div>
-        <div class="grid max-w-md gap-4 sm:grid-cols-2">
-            <div>
-                <label for="jam-pelajaran-kbm-jam" class="mb-1.5 block text-sm font-medium text-slate-800">Jam</label>
-                <input
-                    id="jam-pelajaran-kbm-jam"
-                    name="kbm_jam"
-                    type="number"
-                    min="0"
-                    max="12"
-                    step="1"
-                    value="{{ $kbmJam }}"
-                    :disabled="tipe === 'istirahat'"
-                    class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 tabular-nums ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
-                />
-                @error('kbm_jam')
-                    <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="jam-pelajaran-kbm-menit" class="mb-1.5 block text-sm font-medium text-slate-800">Menit</label>
-                <input
-                    id="jam-pelajaran-kbm-menit"
-                    name="kbm_menit"
-                    type="number"
-                    min="0"
-                    max="59"
-                    step="1"
-                    value="{{ $kbmMenit }}"
-                    :disabled="tipe === 'istirahat'"
-                    class="block h-10 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 tabular-nums ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
-                />
-                @error('kbm_menit')
-                    <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
+    <div>
+        <span class="block text-sm font-medium text-slate-800">Durasi KBM</span>
+        <p class="mt-0.5 text-xs text-slate-500">Durasi KBM dihitung otomatis dari jam mulai dan jam selesai. Jika tipe kegiatan Istirahat, durasi KBM menjadi 0.</p>
+        <div class="mt-2">
+            <span
+                class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-sm font-medium text-blue-800 ring-1 ring-inset ring-blue-800/20 tabular-nums"
+                x-text="durasiKbmLabel"
+            >{{ \App\Models\JamPelajaran::formatMenit($durasiKbmAwal) }}</span>
         </div>
     </div>
 

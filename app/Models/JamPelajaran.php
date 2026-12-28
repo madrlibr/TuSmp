@@ -166,12 +166,45 @@ class JamPelajaran extends Model
     }
 
     /**
+     * Normalize kbm_menit from tipe and time range whenever the model is saved.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (JamPelajaran $jamPelajaran): void {
+            $jamPelajaran->kbm_menit = self::hitungKbmMenit(
+                (string) $jamPelajaran->tipe,
+                $jamPelajaran->jam_mulai,
+                $jamPelajaran->jam_selesai
+            );
+        });
+    }
+
+    /**
+     * Calculate KBM duration in minutes from the time range; break slots are always zero.
+     */
+    public static function hitungKbmMenit(string $tipe, ?string $jamMulai, ?string $jamSelesai): int
+    {
+        if ($tipe === self::TIPE_ISTIRAHAT) {
+            return 0;
+        }
+
+        $start = self::timeToMinutes($jamMulai);
+        $end = self::timeToMinutes($jamSelesai);
+
+        if ($start === null || $end === null) {
+            return 0;
+        }
+
+        return max(0, $end - $start);
+    }
+
+    /**
      * Duration of the time slot in minutes.
      */
     public function durasiSlotMenit(): int
     {
-        $start = $this->timeToMinutes($this->jam_mulai);
-        $end = $this->timeToMinutes($this->jam_selesai);
+        $start = self::timeToMinutes($this->jam_mulai);
+        $end = self::timeToMinutes($this->jam_selesai);
 
         if ($start === null || $end === null) {
             return 0;
@@ -213,7 +246,7 @@ class JamPelajaran extends Model
     /**
      * Convert a HH:MM(:SS) string into minutes since midnight.
      */
-    private function timeToMinutes(?string $time): ?int
+    private static function timeToMinutes(?string $time): ?int
     {
         if ($time === null || $time === '') {
             return null;
@@ -230,7 +263,7 @@ class JamPelajaran extends Model
     /**
      * Format a minute count into Indonesian hour/minute text.
      */
-    private static function formatMenit(int $minutes): string
+    public static function formatMenit(int $minutes): string
     {
         $minutes = max(0, $minutes);
         $hours = intdiv($minutes, 60);

@@ -100,8 +100,8 @@ class JamPelajaranCrudTest extends TestCase
                 'nama_kegiatan' => 'Pelajaran Pertama',
                 'tipe' => JamPelajaran::TIPE_PELAJARAN,
                 'jam_mulai' => '07:00',
-                'jam_selesai' => '08:30',
-                'kbm_jam' => 1,
+                'jam_selesai' => '08:15',
+                'kbm_jam' => 5,
                 'kbm_menit' => 30,
                 'hari' => ['senin', 'rabu'],
                 'status' => JamPelajaran::STATUS_AKTIF,
@@ -110,7 +110,7 @@ class JamPelajaranCrudTest extends TestCase
             ->assertSessionHas('toast_success');
 
         $jam = JamPelajaran::firstOrFail();
-        $this->assertSame(90, $jam->kbm_menit);
+        $this->assertSame(75, $jam->kbm_menit);
         $this->assertSame(['senin', 'rabu'], $jam->hariList());
 
         $this->actingAs($admin)

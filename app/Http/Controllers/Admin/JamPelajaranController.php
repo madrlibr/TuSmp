@@ -305,7 +305,6 @@ class JamPelajaranController extends Controller
     private function validatedData(Request $request): array
     {
         $tipe = (string) $request->input('tipe', '');
-        $isIstirahat = $tipe === JamPelajaran::TIPE_ISTIRAHAT;
 
         $hariInput = $request->input('hari', []);
         if (! is_array($hariInput)) {
@@ -318,8 +317,6 @@ class JamPelajaranController extends Controller
         $request->merge([
             'nama_kegiatan' => trim((string) $request->input('nama_kegiatan', '')),
             'hari' => $hari,
-            'kbm_jam' => $isIstirahat ? 0 : $request->input('kbm_jam', 0),
-            'kbm_menit' => $isIstirahat ? 0 : $request->input('kbm_menit', 0),
         ]);
 
         $validated = $request->validate([
@@ -328,8 +325,6 @@ class JamPelajaranController extends Controller
             'tipe' => ['required', Rule::in(array_keys(JamPelajaran::TIPE_OPTIONS))],
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
-            'kbm_jam' => ['nullable', 'integer', 'min:0', 'max:12'],
-            'kbm_menit' => ['nullable', 'integer', 'min:0', 'max:59'],
             'hari' => ['required', 'array', 'min:1'],
             'hari.*' => ['string', Rule::in(JamPelajaran::HARI_ORDER)],
             'status' => ['required', Rule::in(array_keys(JamPelajaran::STATUS_OPTIONS))],
@@ -347,12 +342,6 @@ class JamPelajaranController extends Controller
             'jam_selesai.required' => 'Jam selesai wajib diisi.',
             'jam_selesai.date_format' => 'Format jam selesai harus HH:MM.',
             'jam_selesai.after' => 'Jam selesai harus lebih lambat dari jam mulai.',
-            'kbm_jam.integer' => 'Jam KBM harus berupa angka bulat.',
-            'kbm_jam.min' => 'Jam KBM tidak boleh negatif.',
-            'kbm_jam.max' => 'Jam KBM maksimal 12 jam.',
-            'kbm_menit.integer' => 'Menit KBM harus berupa angka bulat.',
-            'kbm_menit.min' => 'Menit KBM tidak boleh negatif.',
-            'kbm_menit.max' => 'Menit KBM maksimal 59 menit.',
             'hari.required' => 'Pilih minimal satu hari berlaku.',
             'hari.min' => 'Pilih minimal satu hari berlaku.',
             'hari.*.in' => 'Hari berlaku yang dipilih tidak valid.',
@@ -360,8 +349,11 @@ class JamPelajaranController extends Controller
             'status.in' => 'Status harus Aktif atau Nonaktif.',
         ]);
 
-        $validated['kbm_menit'] = ((int) ($validated['kbm_jam'] ?? 0) * 60) + (int) ($validated['kbm_menit'] ?? 0);
-        unset($validated['kbm_jam']);
+        $validated['kbm_menit'] = JamPelajaran::hitungKbmMenit(
+            $validated['tipe'],
+            $validated['jam_mulai'],
+            $validated['jam_selesai']
+        );
 
         $validated['hari'] = array_values(array_intersect(
             JamPelajaran::HARI_ORDER,

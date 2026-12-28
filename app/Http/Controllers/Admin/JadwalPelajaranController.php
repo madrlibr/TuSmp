@@ -11,6 +11,7 @@ use App\Models\Tingkat;
 use App\Services\Akademik\JadwalPelajaranService;
 use App\Support\StudentSpreadsheetHelper;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,11 +30,31 @@ class JadwalPelajaranController extends Controller
      */
     public function index(Request $request): View
     {
-        $hari = $this->service->resolveHari($request->query('hari'));
+        $hari = $this->service->resolveIndexHari($request->query('hari'));
         $tingkatId = trim((string) $request->query('tingkat_id', ''));
         $kelasList = $this->service->kelasList($tingkatId);
         $jamList = $this->service->jamListForHari($hari);
         $scheduleMap = $this->service->scheduleMap($hari, $kelasList, $jamList);
+
+        $mapels = MataPelajaran::query()
+            ->select(['id', 'kode_pelajaran', 'nama_mata_pelajaran', 'guru_id', 'status'])
+            ->with(['guru:id,nama_lengkap,gelar,nuptk,nip'])
+            ->orderBy('nama_mata_pelajaran')
+            ->orderBy('id')
+            ->get();
+
+        $mapelPickerData = $mapels
+            ->map(static fn (MataPelajaran $mapel): array => [
+                'id' => (int) $mapel->id,
+                'kode' => (string) ($mapel->kode_pelajaran ?? ''),
+                'nama' => (string) ($mapel->nama_mata_pelajaran ?? ''),
+                'guru' => $mapel->guru?->nama_gelar ?? '',
+                'nuptk' => (string) ($mapel->guru?->nuptk ?? ''),
+                'nip' => (string) ($mapel->guru?->nip ?? ''),
+                'aktif' => $mapel->status === MataPelajaran::STATUS_AKTIF,
+            ])
+            ->values()
+            ->all();
 
         return view('admin.jadwal-pelajaran.index', [
             'hari' => $hari,
@@ -45,6 +66,7 @@ class JadwalPelajaranController extends Controller
             'kelasList' => $kelasList,
             'jamList' => $jamList,
             'scheduleMap' => $scheduleMap,
+            'mapelPickerData' => $mapelPickerData,
         ]);
     }
 
@@ -103,9 +125,9 @@ class JadwalPelajaranController extends Controller
     }
 
     /**
-     * Save or clear one timetable cell.
+     * Save or clear one timetable cell. Returns JSON for inline picker requests.
      */
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'hari' => ['required', Rule::in(JamPelajaran::HARI_ORDER)],
@@ -126,15 +148,27 @@ class JadwalPelajaranController extends Controller
         $jam = JamPelajaran::query()->findOrFail($validated['jam_pelajaran_id']);
 
         if ($jam->tipe === JamPelajaran::TIPE_ISTIRAHAT) {
+            $message = 'Baris istirahat tidak dapat diisi mata pelajaran.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
             return back()
                 ->withInput()
-                ->withErrors(['mata_pelajaran_id' => 'Baris istirahat tidak dapat diisi mata pelajaran.']);
+                ->withErrors(['mata_pelajaran_id' => $message]);
         }
 
         if (! in_array($validated['hari'], $jam->hariList(), true)) {
+            $message = 'Jam pelajaran ini tidak berlaku pada hari yang dipilih.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
             return back()
                 ->withInput()
-                ->withErrors(['hari' => 'Jam pelajaran ini tidak berlaku pada hari yang dipilih.']);
+                ->withErrors(['hari' => $message]);
         }
 
         $redirectParams = array_filter([
@@ -149,9 +183,18 @@ class JadwalPelajaranController extends Controller
                 ->where('jam_pelajaran_id', $validated['jam_pelajaran_id'])
                 ->delete();
 
+            $message = 'Mata pelajaran pada sel jadwal berhasil dikosongkan.';
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'mata_pelajaran' => null,
+                ]);
+            }
+
             return redirect()
                 ->route('admin.jadwal-pelajaran.index', $redirectParams)
-                ->with('toast_success', 'Mata pelajaran pada sel jadwal berhasil dikosongkan.');
+                ->with('toast_success', $message);
         }
 
         JadwalPelajaran::query()->updateOrCreate(
@@ -165,9 +208,29 @@ class JadwalPelajaranController extends Controller
             ]
         );
 
+        $message = 'Jadwal pelajaran berhasil disimpan.';
+
+        if ($request->expectsJson()) {
+            $mapel = MataPelajaran::query()
+                ->with(['guru:id,nama_lengkap,gelar,nuptk,nip'])
+                ->find($validated['mata_pelajaran_id']);
+
+            return response()->json([
+                'message' => $message,
+                'mata_pelajaran' => [
+                    'id' => (int) $mapel->id,
+                    'kode' => (string) ($mapel->kode_pelajaran ?? ''),
+                    'nama' => (string) ($mapel->nama_mata_pelajaran ?? ''),
+                    'guru' => $mapel->guru?->nama_gelar ?? '',
+                    'nuptk' => (string) ($mapel->guru?->nuptk ?? ''),
+                    'nip' => (string) ($mapel->guru?->nip ?? ''),
+                ],
+            ]);
+        }
+
         return redirect()
             ->route('admin.jadwal-pelajaran.index', $redirectParams)
-            ->with('toast_success', 'Jadwal pelajaran berhasil disimpan.');
+            ->with('toast_success', $message);
     }
 
     /**

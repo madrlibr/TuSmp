@@ -26,6 +26,45 @@ final class JadwalPelajaranService
     }
 
     /**
+     * Resolve the day to show on the timetable index. An explicit valid day wins;
+     * otherwise today is preferred when it has slots, falling back to the first
+     * day that has active slots.
+     */
+    public function resolveIndexHari(?string $hari): string
+    {
+        $normalized = strtolower(trim((string) $hari));
+
+        if (in_array($normalized, JamPelajaran::HARI_ORDER, true)) {
+            return $normalized;
+        }
+
+        $today = $this->todayHari();
+
+        if ($this->hasActiveJamForHari($today)) {
+            return $today;
+        }
+
+        foreach (JamPelajaran::HARI_ORDER as $day) {
+            if ($this->hasActiveJamForHari($day)) {
+                return $day;
+            }
+        }
+
+        return $today;
+    }
+
+    /**
+     * Check whether at least one active time slot applies to the given day.
+     */
+    private function hasActiveJamForHari(string $hari): bool
+    {
+        return JamPelajaran::query()
+            ->where('status', JamPelajaran::STATUS_AKTIF)
+            ->whereJsonContains('hari', $hari)
+            ->exists();
+    }
+
+    /**
      * Map the current weekday to the Indonesian day key.
      */
     public function todayHari(): string
@@ -108,7 +147,7 @@ final class JadwalPelajaranService
         }
 
         $query = JadwalPelajaran::query()
-            ->with(['mataPelajaran.guru:id,nama_lengkap,gelar'])
+            ->with(['mataPelajaran.guru:id,nama_lengkap,gelar,nuptk,nip'])
             ->where('hari', $hari)
             ->whereIn('kelas_id', $kelasIds);
 
