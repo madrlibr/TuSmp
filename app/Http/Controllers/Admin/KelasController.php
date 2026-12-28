@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
+use App\Models\SchoolProfile;
 use App\Models\Tingkat;
+use App\Services\Absensi\QrKelasService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,6 +14,10 @@ use Illuminate\View\View;
 
 class KelasController extends Controller
 {
+    public function __construct(
+        private readonly QrKelasService $qrKelas,
+    ) {}
+
     /**
      * Display a paginated, searchable, and filterable list of kelas.
      */
@@ -237,6 +243,33 @@ class KelasController extends Controller
         return redirect()
             ->route('admin.kelas.index')
             ->with('toast_success', 'Seluruh data kelas ('.$total.' kelas) berhasil dihapus.');
+    }
+
+    /**
+     * Show the printable QR code to be posted in this classroom.
+     */
+    public function qr(Kelas $kelas): View
+    {
+        $kelas->load('tingkat:id,nama_tingkat,kode_tingkat');
+
+        return view('admin.kelas.qr', [
+            'kelas' => $kelas,
+            'payload' => $this->qrKelas->payload($kelas),
+            'qrDataUri' => $this->qrKelas->qrDataUri($kelas),
+            'profilSekolah' => SchoolProfile::current(),
+        ]);
+    }
+
+    /**
+     * Rotate the classroom QR token so the previous printed QR becomes invalid.
+     */
+    public function resetQr(Kelas $kelas): RedirectResponse
+    {
+        $this->qrKelas->resetToken($kelas);
+
+        return redirect()
+            ->route('admin.kelas.qr', $kelas)
+            ->with('toast_success', 'QR kelas berhasil diperbarui. QR lama tidak lagi berlaku.');
     }
 
     /**

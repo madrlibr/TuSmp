@@ -209,6 +209,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('kelas/bulk-tingkat', [KelasController::class, 'bulkUpdateTingkat'])->name('kelas.bulk-tingkat');
         Route::delete('kelas/bulk-destroy', [KelasController::class, 'bulkDestroy'])->name('kelas.bulk-destroy');
         Route::delete('kelas/destroy-all', [KelasController::class, 'destroyAll'])->name('kelas.destroy-all');
+        Route::get('kelas/{kelas}/qr', [KelasController::class, 'qr'])->name('kelas.qr');
+        Route::post('kelas/{kelas}/qr/reset', [KelasController::class, 'resetQr'])->name('kelas.qr.reset');
         Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
         Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);
 

@@ -255,6 +255,13 @@
                             <td class="py-3 pr-4 pl-4 text-right sm:pr-5">
                                 <div class="inline-flex items-center gap-1.5">
                                     <a
+                                        href="{{ route('admin.kelas.qr', $kelas) }}"
+                                        class="inline-flex h-8 items-center rounded-md border border-blue-200 bg-blue-50 px-2.5 text-xs font-medium text-blue-800 transition-colors duration-150 hover:bg-blue-100"
+                                        title="Lihat dan cetak QR absen guru untuk kelas ini"
+                                    >
+                                        QR
+                                    </a>
+                                    <a
                                         href="{{ route('admin.kelas.edit', $editParams) }}"
                                         class="inline-flex h-8 items-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800"
                                     >

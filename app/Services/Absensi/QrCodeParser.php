@@ -41,6 +41,24 @@ final class QrCodeParser
     }
 
     /**
+     * Extract the QR token of a classroom from the `K:<token>` payload.
+     *
+     * @throws InvalidArgumentException when the payload is not a classroom QR
+     */
+    public function parseKelas(string $payload): string
+    {
+        $payload = trim($payload);
+
+        if (preg_match('/^K:([A-Za-z0-9]{8,32})$/', $payload, $matches) === 1) {
+            return $matches[1];
+        }
+
+        Log::warning('Format QR kelas tidak dikenali.', ['payload' => $payload]);
+
+        throw new InvalidArgumentException('Format QR kelas tidak dikenali. Lapor ke piket.');
+    }
+
+    /**
      * Extract a user id from a teacher card QR with the `G:<user_id>` format.
      *
      * @throws InvalidArgumentException when the payload is not a teacher QR
