@@ -22,7 +22,7 @@ class ImportAbsensiController extends Controller
      * Show the import form and recent import history.
      */
     public function index(): View
-    {
+    {   
         return view('absensi.admin.import', [
             'tahunAjarans' => TahunAjaran::query()->select(['id', 'nama'])->orderByDesc('tanggal_mulai')->get(),
         ]);
