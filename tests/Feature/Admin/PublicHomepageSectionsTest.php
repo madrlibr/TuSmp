@@ -36,13 +36,13 @@ class PublicHomepageSectionsTest extends TestCase
             ->put(route('admin.profile_sekolah.hero.update'), [
                 'tagline' => 'Belajar, Berkarakter, Berprestasi',
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'hero']));
+            ->assertRedirect(route('admin.profile_sekolah.hero'));
 
         $this->actingAs($admin)
             ->put(route('admin.profile_sekolah.statistik.update'), [
                 'achievement_count' => 12,
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'statistik']));
+            ->assertRedirect(route('admin.profile_sekolah.statistik'));
 
         $this->actingAs($admin)
             ->put(route('admin.profile_sekolah.cta.update'), [
@@ -50,20 +50,20 @@ class PublicHomepageSectionsTest extends TestCase
                 'ppdb_url' => 'https://ppdb.smps.example.id',
                 'elearning_url' => 'https://elearning.smps.example.id',
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'cta']));
+            ->assertRedirect(route('admin.profile_sekolah.cta'));
 
         // Form lama (Sambutan/Kontak) tidak boleh menghapus isian modul baru.
         $this->actingAs($admin)
             ->put(route('admin.profile_sekolah.update'), [
                 'principal_name' => 'Dra. Siti Aminah, M.Pd.',
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'sambutan']));
+            ->assertRedirect(route('admin.profile_sekolah.sambutan'));
 
         $this->actingAs($admin)
             ->put(route('admin.profile_sekolah.kontak.update'), [
                 'address' => 'Jl. Raya Cipatat No. 10',
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'kontak']));
+            ->assertRedirect(route('admin.profile_sekolah.kontak'));
 
         $profileAfterLegacyForms = SchoolProfile::current();
         $this->assertSame('Belajar, Berkarakter, Berprestasi', $profileAfterLegacyForms->tagline);
@@ -79,7 +79,7 @@ class PublicHomepageSectionsTest extends TestCase
                 'image' => UploadedFile::fake()->image('berita.jpg', 800, 500),
                 'is_active' => '1',
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'berita']));
+            ->assertRedirect(route('admin.profile_sekolah.berita'));
 
         $berita = Berita::query()->firstOrFail();
         $this->assertSame('Pengumuman PPDB Dibuka', $berita->judul);
@@ -99,7 +99,7 @@ class PublicHomepageSectionsTest extends TestCase
                 'video_url' => 'https://www.youtube.com/watch?v=abc123XYZ-_',
                 'is_active' => '1',
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'galeri']));
+            ->assertRedirect(route('admin.profile_sekolah.galeri'));
 
         $galeri = GaleriSekolah::query()->firstOrFail();
         $this->assertSame('https://www.youtube.com/embed/abc123XYZ-_', $galeri->youtubeEmbedUrl());
@@ -137,19 +137,19 @@ class PublicHomepageSectionsTest extends TestCase
                 'tanggal_terbit' => now()->toDateString(),
                 'is_active' => '1',
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'berita']));
+            ->assertRedirect(route('admin.profile_sekolah.berita'));
 
         $this->assertSame('Pengumuman PPDB Diperbarui', $berita->refresh()->judul);
 
         $this->actingAs($admin)
             ->delete(route('admin.profile_sekolah.berita.destroy', $berita))
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'berita']));
+            ->assertRedirect(route('admin.profile_sekolah.berita'));
 
         $this->assertDatabaseMissing('berita', ['id' => $berita->id]);
 
         $this->actingAs($admin)
             ->delete(route('admin.profile_sekolah.galeri.destroy', $galeri))
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'galeri']));
+            ->assertRedirect(route('admin.profile_sekolah.galeri'));
 
         $this->assertDatabaseMissing('galeri_sekolah', ['id' => $galeri->id]);
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\ProfilSekolah;
 use App\Models\SchoolBanner;
 use App\Models\SchoolProfile;
 use App\Models\User;
@@ -21,6 +22,12 @@ class SchoolProfileManagementTest extends TestCase
         $this->actingAs($tendik)
             ->get(route('admin.profile_sekolah.index'))
             ->assertForbidden();
+
+        foreach (['sambutan', 'banners.index', 'hero', 'statistik', 'kontak', 'berita', 'agenda', 'galeri', 'cta', 'logo'] as $page) {
+            $this->actingAs($tendik)
+                ->get(route('admin.profile_sekolah.'.$page))
+                ->assertForbidden();
+        }
     }
 
     public function test_admin_can_update_profile_and_manage_banners(): void
@@ -34,12 +41,47 @@ class SchoolProfileManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Manajemen Profil')
             ->assertDontSee('<h1 class="text-2xl font-semibold tracking-tight text-slate-900">Profil Sekolah</h1>', false)
-            ->assertSee('Profil, Sambutan &amp; Banner', false)
+            ->assertSee('Profil &amp; Sambutan', false)
+            ->assertSee('Logo Sekolah')
+            ->assertSee('Banner')
             ->assertSee('Kontak &amp; Peta', false)
-            ->assertSee('Simpan Kontak')
-            ->assertSee('Profil, Sambutan &amp; Banner', false)
+            ->assertSee('Berita &amp; Pengumuman', false)
+            ->assertSee('Galeri Foto &amp; Video', false);
+
+        // Halaman terpisah per bagian manajemen profil.
+        $this->actingAs($admin)
+            ->get(route('admin.profile_sekolah.sambutan'))
+            ->assertOk()
+            ->assertSee('Simpan Profil')
+            ->assertDontSee('Unggah Foto Banner');
+
+        $this->actingAs($admin)
+            ->get(route('admin.profile_sekolah.banners.index'))
+            ->assertOk()
             ->assertSee('Unggah Foto Banner')
             ->assertSee('Daftar Banner');
+
+        $this->actingAs($admin)
+            ->get(route('admin.profile_sekolah.kontak'))
+            ->assertOk()
+            ->assertSee('Simpan Kontak');
+
+        $this->actingAs($admin)
+            ->get(route('admin.profile_sekolah.berita'))
+            ->assertOk()
+            ->assertSee('Tambah Berita');
+
+        $this->actingAs($admin)
+            ->get(route('admin.profile_sekolah.galeri'))
+            ->assertOk()
+            ->assertSee('Tambah Galeri');
+
+        foreach (['hero' => 'Simpan Tagline', 'statistik' => 'Simpan Statistik', 'cta' => 'Simpan CTA &amp; Media Sosial', 'agenda' => 'Kelola Kalender Libur', 'logo' => 'Simpan Logo'] as $page => $text) {
+            $this->actingAs($admin)
+                ->get(route('admin.profile_sekolah.'.$page))
+                ->assertOk()
+                ->assertSee($text, false);
+        }
 
         $this->actingAs($admin)
             ->put(route('admin.profile_sekolah.update'), [
@@ -48,7 +90,7 @@ class SchoolProfileManagementTest extends TestCase
                 'welcome_message' => "Assalamu'alaikum.\n\nSelamat datang di sekolah kami.",
                 'principal_photo' => UploadedFile::fake()->image('principal.jpg', 480, 600),
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'sambutan']));
+            ->assertRedirect(route('admin.profile_sekolah.sambutan'));
 
         $this->actingAs($admin)
             ->put(route('admin.profile_sekolah.kontak.update'), [
@@ -60,7 +102,7 @@ class SchoolProfileManagementTest extends TestCase
                 'map_embed_url' => '<iframe src="https://www.google.com/maps?q=SMPN+3+Cipatat&amp;output=embed"></iframe>',
                 'map_url' => 'https://www.google.com/maps/search/?api=1&query=SMPN+3+Cipatat',
             ])
-            ->assertRedirect(route('admin.profile_sekolah.index', ['tab' => 'kontak']));
+            ->assertRedirect(route('admin.profile_sekolah.kontak'));
 
         $profile = SchoolProfile::current();
 
@@ -124,5 +166,51 @@ class SchoolProfileManagementTest extends TestCase
 
         $this->assertDatabaseMissing('school_banners', ['id' => $banner->id]);
         Storage::disk('public')->assertMissing($banner->image_path);
+    }
+
+    public function test_admin_can_upload_replace_and_remove_school_logo(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $this->actingAs($admin)
+            ->put(route('admin.profile_sekolah.logo.update'), [
+                'logo' => UploadedFile::fake()->image('logo.png', 512, 512),
+            ])
+            ->assertRedirect(route('admin.profile_sekolah.logo'))
+            ->assertSessionHas('toast_success', 'Logo sekolah berhasil diperbarui.');
+
+        $profile = SchoolProfile::current();
+
+        $this->assertNotNull($profile?->logo);
+        Storage::disk('public')->assertExists($profile->logo);
+        $this->assertStringContainsString('storage/'.$profile->logo, $profile->logo_url);
+        $this->assertSame($profile->logo_url, ProfilSekolah::first()?->logo_url);
+
+        $firstLogoPath = $profile->logo;
+
+        $this->actingAs($admin)
+            ->put(route('admin.profile_sekolah.logo.update'), [
+                'logo' => UploadedFile::fake()->image('logo-baru.png', 512, 512),
+            ])
+            ->assertRedirect(route('admin.profile_sekolah.logo'));
+
+        $profile->refresh();
+        Storage::disk('public')->assertMissing($firstLogoPath);
+        Storage::disk('public')->assertExists($profile->logo);
+
+        $secondLogoPath = $profile->logo;
+
+        $this->actingAs($admin)
+            ->put(route('admin.profile_sekolah.logo.update'), [
+                'remove_logo' => '1',
+            ])
+            ->assertRedirect(route('admin.profile_sekolah.logo'));
+
+        $profile->refresh();
+        $this->assertNull($profile->logo);
+        $this->assertNull($profile->logo_url);
+        Storage::disk('public')->assertMissing($secondLogoPath);
     }
 }

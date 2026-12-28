@@ -125,11 +125,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:'.User::ROLE_ADMIN)->prefix('admin')->name('admin.')->group(function () {
         Route::get('profile_sekolah', [SchoolProfileController::class, 'index'])->name('profile_sekolah.index');
+        Route::get('profile_sekolah/sambutan', [SchoolProfileController::class, 'sambutan'])->name('profile_sekolah.sambutan');
+        Route::get('profile_sekolah/banners', [SchoolProfileController::class, 'banners'])->name('profile_sekolah.banners.index');
+        Route::get('profile_sekolah/hero', [SchoolProfileController::class, 'hero'])->name('profile_sekolah.hero');
+        Route::get('profile_sekolah/statistik', [SchoolProfileController::class, 'statistik'])->name('profile_sekolah.statistik');
+        Route::get('profile_sekolah/kontak', [SchoolProfileController::class, 'kontak'])->name('profile_sekolah.kontak');
+        Route::get('profile_sekolah/berita', [SchoolProfileController::class, 'berita'])->name('profile_sekolah.berita');
+        Route::get('profile_sekolah/agenda', [SchoolProfileController::class, 'agenda'])->name('profile_sekolah.agenda');
+        Route::get('profile_sekolah/galeri', [SchoolProfileController::class, 'galeri'])->name('profile_sekolah.galeri');
+        Route::get('profile_sekolah/cta', [SchoolProfileController::class, 'cta'])->name('profile_sekolah.cta');
+        Route::get('profile_sekolah/logo', [SchoolProfileController::class, 'logo'])->name('profile_sekolah.logo');
         Route::put('profile_sekolah', [SchoolProfileController::class, 'update'])->name('profile_sekolah.update');
         Route::put('profile_sekolah/kontak', [SchoolProfileController::class, 'updateContact'])->name('profile_sekolah.kontak.update');
         Route::put('profile_sekolah/hero', [SchoolProfileController::class, 'updateHero'])->name('profile_sekolah.hero.update');
         Route::put('profile_sekolah/statistik', [SchoolProfileController::class, 'updateStatistik'])->name('profile_sekolah.statistik.update');
         Route::put('profile_sekolah/cta', [SchoolProfileController::class, 'updateCallToAction'])->name('profile_sekolah.cta.update');
+        Route::put('profile_sekolah/logo', [SchoolProfileController::class, 'updateLogo'])->name('profile_sekolah.logo.update');
         Route::post('profile_sekolah/banners', [SchoolProfileController::class, 'storeBanner'])->name('profile_sekolah.banners.store');
         Route::put('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'updateBanner'])->name('profile_sekolah.banners.update');
         Route::delete('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'destroyBanner'])->name('profile_sekolah.banners.destroy');
