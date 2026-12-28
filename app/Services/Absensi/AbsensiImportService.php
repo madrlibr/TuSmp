@@ -108,7 +108,7 @@ final class AbsensiImportService
                 Absensi::STATUS_ALPA,
             ], true)
             || ! preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $waktu)
-            || ($untukGuru && $status === Absensi::STATUS_TERLAMBAT)) {
+            || ($untukGuru && ! in_array($status, Absensi::STATUS_GURU, true))) {
             return false;
         }
 

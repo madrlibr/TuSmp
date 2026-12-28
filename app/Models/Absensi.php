@@ -88,6 +88,17 @@ class Absensi extends Model
     }
 
     /**
+     * Status allowed for teacher attendance rows (no late or absent status).
+     *
+     * @var list<string>
+     */
+    public const STATUS_GURU = [
+        self::STATUS_HADIR,
+        self::STATUS_SAKIT,
+        self::STATUS_IZIN,
+    ];
+
+    /**
      * Keep the attendance target and teacher status rules consistent on every write.
      */
     protected static function booted(): void
@@ -100,8 +111,8 @@ class Absensi extends Model
                 throw new InvalidArgumentException('Absensi harus memiliki satu target, siswa atau guru.');
             }
 
-            if ($untukGuru && $absensi->status === self::STATUS_TERLAMBAT) {
-                throw new InvalidArgumentException('Guru tidak mengenal status terlambat.');
+            if ($untukGuru && ! in_array($absensi->status, self::STATUS_GURU, true)) {
+                throw new InvalidArgumentException('Status guru hanya boleh hadir, sakit, atau izin.');
             }
         });
     }

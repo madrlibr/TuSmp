@@ -39,7 +39,7 @@ class KoreksiRequest extends FormRequest
     }
 
     /**
-     * Teachers do not have a late status, including after a correction.
+     * Teachers only have hadir, sakit, and izin statuses, including after a correction.
      *
      * @return array<int, callable>
      */
@@ -50,8 +50,8 @@ class KoreksiRequest extends FormRequest
                 $absensi = $this->route('absensi');
 
                 if ($absensi?->user_id !== null
-                    && $this->input('status') === Absensi::STATUS_TERLAMBAT) {
-                    $validator->errors()->add('status', 'Guru tidak mengenal status terlambat.');
+                    && ! in_array($this->input('status'), Absensi::STATUS_GURU, true)) {
+                    $validator->errors()->add('status', 'Status guru hanya boleh hadir, sakit, atau izin.');
                 }
             },
         ];

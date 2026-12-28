@@ -58,7 +58,7 @@ class ManualAbsensiRequest extends FormRequest
     }
 
     /**
-     * Teachers do not have a late status.
+     * Teachers only have hadir, sakit, and izin statuses.
      *
      * @return array<int, callable>
      */
@@ -67,8 +67,8 @@ class ManualAbsensiRequest extends FormRequest
         return [
             function (Validator $validator): void {
                 if ($this->input('jenis') === 'guru'
-                    && $this->input('status') === Absensi::STATUS_TERLAMBAT) {
-                    $validator->errors()->add('status', 'Guru tidak mengenal status terlambat.');
+                    && ! in_array($this->input('status'), Absensi::STATUS_GURU, true)) {
+                    $validator->errors()->add('status', 'Status guru hanya boleh hadir, sakit, atau izin.');
                 }
             },
         ];
