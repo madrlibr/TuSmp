@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Absensi;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\ScanRequest;
 use App\Models\Absensi;
+use App\Models\AbsensiGuruSlot;
 use App\Models\AbsensiKoordinatManualLog;
 use App\Models\Alumni;
 use App\Models\PengaturanAbsensi;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\Absensi\AbsensiGuruSlotService;
 use App\Services\Absensi\AbsensiToleransiService;
 use App\Services\Absensi\GeoLocationService;
 use App\Services\Absensi\JadwalEfektif;
@@ -31,6 +33,7 @@ class ScanController extends Controller
         private readonly JadwalResolver $jadwalResolver,
         private readonly AbsensiToleransiService $toleransi,
         private readonly GeoLocationService $geo,
+        private readonly AbsensiGuruSlotService $slotService,
     ) {}
 
     /**
@@ -80,7 +83,6 @@ class ScanController extends Controller
         $actor = $request->user();
         $waktu = Carbon::now();
         $tanggal = $waktu->toDateString();
-        $mode = $validated['mode'];
         $override = (bool) ($validated['piket_override'] ?? false);
         $bolehOverride = $override && $actor->hasRole(User::ROLE_ADMIN);
         $manual = (bool) ($validated['koordinat_manual'] ?? false);
@@ -101,48 +103,56 @@ class ScanController extends Controller
             $this->catatKoordinatManual($request, 'diterima');
         }
 
-        $siswa = null;
-        $guru = null;
-
         if ($validated['jenis'] === 'guru') {
             try {
-                $userId = $this->qr->parseGuru((string) $validated['kode_qr']);
+                $hasil = $this->slotService->scan(
+                    $actor,
+                    (string) $validated['kode_qr'],
+                    $waktu,
+                    $validated['latitude'] !== null ? (float) $validated['latitude'] : null,
+                    $validated['longitude'] !== null ? (float) $validated['longitude'] : null,
+                    $manual,
+                    $validated['alasan'] ?? null,
+                );
             } catch (InvalidArgumentException $exception) {
                 return $this->tolak($exception->getMessage());
             }
 
-            $guru = User::find($userId);
-
-            if (! $guru || ! $guru->hasRole([User::ROLE_ADMIN, User::ROLE_GURU])) {
-                return $this->tolak('QR guru tidak ditemukan atau bukan akun guru.');
-            }
-
-            $kelasId = null;
-            $tingkatId = null;
-        } else {
-            try {
-                $nisn = $this->qr->parse((string) $validated['kode_qr']);
-            } catch (InvalidArgumentException $exception) {
-                return $this->tolak($exception->getMessage());
-            }
-
-            $siswa = Student::with('kelas')->where('nisn', $nisn)->first();
-
-            if (! $siswa) {
-                if (Alumni::query()->where('nisn', $nisn)->exists()) {
-                    return $this->tolak('Siswa sudah lulus (alumni) dan tidak dapat melakukan absensi lagi.');
-                }
-
-                if (Student::query()->withoutGlobalScopes()->where('nisn', $nisn)->exists()) {
-                    return $this->tolak('Siswa tidak terdaftar pada tahun ajaran aktif.');
-                }
-
-                return $this->tolak('NISN tidak ditemukan dalam data siswa.');
-            }
-
-            $kelasId = $siswa->kelas_id;
-            $tingkatId = $siswa->kelas?->tingkat_id;
+            return back()
+                ->with('toast_success', $hasil['pesan'])
+                ->with('scan_berhasil', [
+                    'nama' => $actor->name,
+                    'nisn' => 'Guru',
+                    'status' => AbsensiGuruSlot::STATUS_HADIR,
+                    'mode' => $hasil['fase'],
+                    'foto' => null,
+                ]);
         }
+
+        try {
+            $nisn = $this->qr->parse((string) $validated['kode_qr']);
+        } catch (InvalidArgumentException $exception) {
+            return $this->tolak($exception->getMessage());
+        }
+
+        $siswa = Student::with('kelas')->where('nisn', $nisn)->first();
+
+        if (! $siswa) {
+            if (Alumni::query()->where('nisn', $nisn)->exists()) {
+                return $this->tolak('Siswa sudah lulus (alumni) dan tidak dapat melakukan absensi lagi.');
+            }
+
+            if (Student::query()->withoutGlobalScopes()->where('nisn', $nisn)->exists()) {
+                return $this->tolak('Siswa tidak terdaftar pada tahun ajaran aktif.');
+            }
+
+            return $this->tolak('NISN tidak ditemukan dalam data siswa.');
+        }
+
+        $guru = null;
+        $mode = $validated['mode'];
+        $kelasId = $siswa->kelas_id;
+        $tingkatId = $siswa->kelas?->tingkat_id;
 
         $jadwal = $this->jadwalResolver->resolve($waktu, $kelasId, $tingkatId);
 

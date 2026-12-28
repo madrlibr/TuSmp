@@ -19,7 +19,7 @@ final class JadwalPelajaranSlotResolver
      * schedule and the classroom QR. Rejects with Indonesian messages when
      * the teacher, class, or slot does not match.
      *
-     * @param  list<int>  $slotSelesaiIds
+     * @param  list<int>  $jamSelesaiIds  jam_pelajaran_id yang sudah selesai atau berstatus sakit/izin
      *
      * @throws InvalidArgumentException when the scan must be rejected
      */
@@ -27,8 +27,9 @@ final class JadwalPelajaranSlotResolver
         User $guru,
         Kelas $kelas,
         Carbon $waktu,
-        ?JadwalPelajaran $slotBerjalan = null,
-        array $slotSelesaiIds = [],
+        ?int $jamBerjalanId = null,
+        ?int $kelasBerjalanId = null,
+        array $jamSelesaiIds = [],
     ): JadwalPelajaran {
         $guruRecord = Guru::query()->where('user_id', $guru->id)->first();
 
@@ -36,30 +37,37 @@ final class JadwalPelajaranSlotResolver
             throw new InvalidArgumentException('Akun Anda belum terhubung dengan data guru.');
         }
 
-        if ($slotBerjalan) {
-            $slotBerjalan->loadMissing(['kelas:id,nama_kelas', 'mataPelajaran']);
-
-            if ($slotBerjalan->mataPelajaran?->guru_id !== $guruRecord->id) {
-                throw new InvalidArgumentException('Scan ditolak. Jadwal di kelas ini bukan milik Anda.');
-            }
-
-            if ($slotBerjalan->kelas_id !== $kelas->id) {
-                throw new InvalidArgumentException('Scan ditolak. Jadwal Anda saat ini di kelas '.($slotBerjalan->kelas?->nama_kelas ?? '-').'.');
-            }
-
-            return $slotBerjalan;
-        }
-
         $hari = JamPelajaran::HARI_ORDER[$waktu->dayOfWeekIso - 1] ?? 'senin';
 
         $slots = $this->slotsHariIni($hari);
+
+        if ($jamBerjalanId !== null) {
+            $berjalan = $slots->first(
+                fn (JadwalPelajaran $slot): bool => $slot->jam_pelajaran_id === $jamBerjalanId
+                    && $slot->mataPelajaran?->guru_id === $guruRecord->id
+            );
+
+            if (! $berjalan) {
+                throw new InvalidArgumentException('Scan ditolak. Jadwal di kelas ini bukan milik Anda.');
+            }
+
+            if ($kelasBerjalanId !== $kelas->id) {
+                $kelasBerjalan = $berjalan->kelas?->nama_kelas
+                    ?? Kelas::query()->where('id', $kelasBerjalanId)->value('nama_kelas')
+                    ?? '-';
+
+                throw new InvalidArgumentException('Scan ditolak. Jadwal Anda saat ini di kelas '.$kelasBerjalan.'.');
+            }
+
+            return $berjalan;
+        }
 
         $milikGuru = $slots->filter(
             fn (JadwalPelajaran $slot): bool => $slot->mataPelajaran?->guru_id === $guruRecord->id
         )->values();
 
         $tersisa = $milikGuru->filter(
-            fn (JadwalPelajaran $slot): bool => ! in_array($slot->id, $slotSelesaiIds, true)
+            fn (JadwalPelajaran $slot): bool => ! in_array($slot->jam_pelajaran_id, $jamSelesaiIds, true)
         )->values();
 
         if ($tersisa->isEmpty()) {

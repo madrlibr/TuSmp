@@ -92,7 +92,13 @@ class JadwalPelajaranSlotResolverTest extends TestCase
         );
         $this->assertSame(
             $d['slotA']->id,
-            $resolver->resolve($d['guruUser'], $d['kelasA'], Carbon::parse('2026-12-28 10:30:00'), $d['slotA'])->id
+            $resolver->resolve(
+                $d['guruUser'],
+                $d['kelasA'],
+                Carbon::parse('2026-12-28 10:30:00'),
+                $d['slotA']->jam_pelajaran_id,
+                $d['slotA']->kelas_id,
+            )->id
         );
     }
 
@@ -160,8 +166,7 @@ class JadwalPelajaranSlotResolverTest extends TestCase
             $d['guruUser'],
             $d['kelasA'],
             Carbon::parse('2026-12-28 09:30:00'),
-            null,
-            [$d['slotA']->id, $d['slotB']->id]
+            jamSelesaiIds: [$d['jam1']->id, $d['jam2']->id]
         );
     }
 

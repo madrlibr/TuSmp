@@ -3,9 +3,14 @@
 namespace Tests\Feature\Guru;
 
 use App\Models\Absensi;
+use App\Models\AbsensiGuruSlot;
 use App\Models\AbsensiKoreksiLog;
+use App\Models\Guru;
+use App\Models\JadwalPelajaran;
+use App\Models\JamPelajaran;
 use App\Models\KalenderLibur;
 use App\Models\Kelas;
+use App\Models\MataPelajaran;
 use App\Models\Student;
 use App\Models\Tingkat;
 use App\Models\User;
@@ -210,38 +215,54 @@ class ScanAbsensiTest extends TestCase
         $this->scan(['kode_qr' => 'CARD-123'])->assertSessionHas('toast_error', 'Format QR tidak dikenali. Lapor ke piket.');
     }
 
-    public function test_guru_scan_memakai_qr_tanpa_toleransi_dinyatakan_hadir(): void
+    public function test_guru_scan_qr_kelas_dua_kali_dinyatakan_hadir_tanpa_toleransi(): void
     {
         $this->seed();
-        $this->waktu('08:30:00');
-        $guru = User::factory()->withRole(User::ROLE_GURU)->create();
-
-        $this->scan([
-            'jenis' => 'guru',
-            'kode_qr' => 'G:'.$guru->id,
-        ], $guru)->assertSessionHas('toast_success');
-
-        $this->assertDatabaseHas('absensi', [
-            'user_id' => $guru->id,
-            'status' => Absensi::STATUS_HADIR,
-            'sumber' => Absensi::SUMBER_SCAN,
+        $this->waktu('08:30:00'); // Senin
+        $guruUser = User::factory()->withRole(User::ROLE_GURU)->create();
+        $guru = Guru::create(['user_id' => $guruUser->id, 'nama_lengkap' => 'Budi Santoso', 'status_aktif' => true]);
+        $kelas = Kelas::where('nama_kelas', 'VII A')->firstOrFail();
+        $jam = JamPelajaran::create([
+            'urutan' => 1, 'nama_kegiatan' => 'Jam 1', 'tipe' => JamPelajaran::TIPE_PELAJARAN,
+            'jam_mulai' => '08:00', 'jam_selesai' => '09:00', 'kbm_menit' => 60,
+            'hari' => ['senin'], 'status' => JamPelajaran::STATUS_AKTIF,
         ]);
+        $mapel = MataPelajaran::create([
+            'kode_pelajaran' => 'MTK', 'nama_mata_pelajaran' => 'Matematika',
+            'guru_id' => $guru->id, 'status' => MataPelajaran::STATUS_AKTIF,
+        ]);
+        JadwalPelajaran::create([
+            'hari' => 'senin', 'kelas_id' => $kelas->id,
+            'jam_pelajaran_id' => $jam->id, 'mata_pelajaran_id' => $mapel->id,
+        ]);
+
+        $payload = ['jenis' => 'guru', 'kode_qr' => $kelas->qrKelasPayload()];
+
+        $this->scan($payload, $guruUser)->assertSessionHas('toast_success');
+        $this->waktu('08:55:00');
+        $this->scan($payload, $guruUser)->assertSessionHas('toast_success');
+
+        $slot = AbsensiGuruSlot::firstOrFail();
+        $this->assertTrue($slot->isLengkap());
+        $this->assertSame(AbsensiGuruSlot::STATUS_HADIR, $slot->status);
+        $this->assertSame(0, Absensi::where('user_id', $guruUser->id)->count());
     }
 
-    public function test_qr_guru_tidak_ditemukan_ditolak(): void
+    public function test_qr_kelas_tidak_ditemukan_ditolak(): void
     {
         $this->seed();
         $this->waktu('08:30:00');
 
         $this->scan([
             'jenis' => 'guru',
-            'kode_qr' => 'G:99999',
-        ])->assertSessionHas('toast_error', 'QR guru tidak ditemukan atau bukan akun guru.');
+            'kode_qr' => 'K:AAAAAAAAAAAAAAAA',
+        ])->assertSessionHas('toast_error', 'Kode QR kelas tidak ditemukan. Lapor ke piket.');
 
         $this->assertSame(0, Absensi::count());
+        $this->assertSame(0, AbsensiGuruSlot::count());
     }
 
-    public function test_qr_guru_tidak_boleh_memakai_format_siswa(): void
+    public function test_scan_guru_tidak_boleh_memakai_qr_siswa(): void
     {
         $this->seed();
         $this->waktu('08:30:00');
@@ -249,6 +270,6 @@ class ScanAbsensiTest extends TestCase
         $this->scan([
             'jenis' => 'guru',
             'kode_qr' => 'S:0135482910',
-        ])->assertSessionHas('toast_error', 'Format QR tidak dikenali. Lapor ke piket.');
+        ])->assertSessionHas('toast_error', 'Format QR kelas tidak dikenali. Lapor ke piket.');
     }
 }

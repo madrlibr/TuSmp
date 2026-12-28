@@ -4,7 +4,7 @@
     <x-slot name="header">
         <div>
             <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Scan Absensi</h1>
-            <p class="mt-1 text-sm text-slate-600">Pindai kartu QR siswa atau absenkan diri sendiri sebagai guru.</p>
+            <p class="mt-1 text-sm text-slate-600">Pindai kartu QR siswa atau QR kelas sesuai jadwal mengajar sebagai guru.</p>
         </div>
     </x-slot>
 
@@ -13,6 +13,7 @@
             id="scan-form"
             method="POST"
             action="{{ route('absensi.scan.store') }}"
+            x-data="{ jenis: 'siswa' }"
             class="space-y-4"
         >
             @csrf
@@ -27,7 +28,7 @@
                 </div>
             @endif
 
-            <fieldset>
+            <fieldset x-show="jenis === 'siswa'">
                 <legend class="sr-only">Mode Scan</legend>
                 <div class="grid grid-cols-2 gap-2.5">
                     <label class="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-sm font-bold tracking-wide text-slate-700 uppercase transition-all duration-150 hover:border-blue-300 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-800 has-[:checked]:text-white has-[:checked]:shadow-sm focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
@@ -79,11 +80,11 @@
                     <legend class="mb-1.5 text-xs font-semibold text-slate-700">Jenis Absensi</legend>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 transition-colors duration-150 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-800">
-                            <input type="radio" name="jenis" value="siswa" checked class="size-4 accent-blue-800">
+                            <input type="radio" name="jenis" value="siswa" x-model="jenis" checked class="size-4 accent-blue-800">
                             <span>Siswa</span>
                         </label>
                         <label class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 transition-colors duration-150 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-800">
-                            <input type="radio" name="jenis" value="guru" class="size-4 accent-blue-800">
+                            <input type="radio" name="jenis" value="guru" x-model="jenis" class="size-4 accent-blue-800">
                             <span>Guru</span>
                         </label>
                     </div>
@@ -96,7 +97,7 @@
                         name="kode_qr"
                         type="text"
                         autocomplete="off"
-                        placeholder="MIS. 1234567890 (ATAU URL KARTU)"
+                        :placeholder="jenis === 'guru' ? 'MIS. K:AbCd1234EfGh5678' : 'MIS. 1234567890 (ATAU URL KARTU)'"
                         class="block h-11 min-w-0 flex-1 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
                     />
                     <button type="submit" class="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-blue-800 px-4 text-sm font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
@@ -104,7 +105,8 @@
                         Proses
                     </button>
                 </div>
-                <p class="text-[11px] text-slate-500">Siswa: S:&lt;NISN&gt; · Guru: G:&lt;ID user&gt; · Mode aktif: <span id="scan-mode-label" class="font-semibold text-blue-800">SCAN MASUK</span> — arahkan kamera ke QR kartu.</p>
+                <p class="text-[11px] text-slate-500" x-show="jenis === 'siswa'">Siswa: S:&lt;NISN&gt; · Mode aktif: <span id="scan-mode-label" class="font-semibold text-blue-800">SCAN MASUK</span> — arahkan kamera ke QR kartu.</p>
+                <p class="text-[11px] text-slate-500" x-show="jenis === 'guru'">Guru: K:&lt;token kelas&gt; · Pindai QR yang ditempel di kelas sesuai jadwal: <strong>scan pertama = masuk</strong>, <strong>scan kedua = selesai</strong>.</p>
 
                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -136,7 +138,7 @@
                 </div>
 
                 @if (Auth::user()->hasRole('admin'))
-                    <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 text-sm text-amber-900">
+                    <label x-show="jenis === 'siswa'" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 text-sm text-amber-900">
                         <input type="checkbox" name="piket_override" value="1" class="size-4 rounded border-amber-300 text-blue-800 focus:ring-blue-800">
                         <span>Mode Piket (paksa catat) — untuk siswa yang terlambat setelah batas auto-alpa. Status tetap tercatat sebagai terlambat.</span>
                     </label>
