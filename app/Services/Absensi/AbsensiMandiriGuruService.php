@@ -4,9 +4,10 @@ namespace App\Services\Absensi;
 
 use App\Models\Absensi;
 use App\Models\AbsensiGuruSlot;
-use App\Models\AbsensiKoreksiLog;
+use App\Models\JadwalPelajaran;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -23,24 +24,24 @@ final class AbsensiMandiriGuruService
     /**
      * Build the teacher self-attendance overview.
      *
-     * @return array{entri_harian: ?Absensi, slot_hari_ini: \Illuminate\Support\Collection<int, AbsensiGuruSlot>, jadwal_hari_ini: \Illuminate\Support\Collection<int, \App\Models\JadwalPelajaran>, riwayat: \Illuminate\Support\Collection<int, AbsensiGuruSlot>}
+     * @return array{entriHarian: ?Absensi, slotHariIni: Collection<int, AbsensiGuruSlot>, jadwalHariIni: Collection<int, JadwalPelajaran>, riwayat: Collection<int, AbsensiGuruSlot>}
      */
     public function ringkasan(User $guru, Carbon $waktu): array
     {
         $tanggal = $waktu->toDateString();
 
         return [
-            'entri_harian' => Absensi::query()
+            'entriHarian' => Absensi::query()
                 ->whereDate('tanggal', $tanggal)
                 ->where('user_id', $guru->id)
                 ->first(),
-            'slot_hari_ini' => AbsensiGuruSlot::query()
+            'slotHariIni' => AbsensiGuruSlot::query()
                 ->with(['kelas:id,nama_kelas', 'mataPelajaran:id,kode_pelajaran,nama_mata_pelajaran', 'jamPelajaran:id,urutan,jam_mulai,jam_selesai'])
                 ->untukTanggal($tanggal)
                 ->where('user_id', $guru->id)
                 ->orderBy('id')
                 ->get(),
-            'jadwal_hari_ini' => $this->slotResolver->slotsUntukGuru($guru, $waktu),
+            'jadwalHariIni' => $this->slotResolver->slotsUntukGuru($guru, $waktu),
             'riwayat' => AbsensiGuruSlot::query()
                 ->with(['kelas:id,nama_kelas', 'mataPelajaran:id,kode_pelajaran,nama_mata_pelajaran'])
                 ->where('user_id', $guru->id)
