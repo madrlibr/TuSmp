@@ -2,13 +2,30 @@
 
 @section('content')
 <div class="space-y-5" x-data="{
-    deleteModal: false,
     deleteUrl: '',
-    deleteName: '',
     openDelete(url, name) {
         this.deleteUrl = url;
-        this.deleteName = name;
-        this.deleteModal = true;
+        const pesan = 'Lokasi arsip ' + name + ' akan dihapus permanen. Berkas dan pegawai yang terikat akan dilepas (status unassigned).';
+
+        if (typeof window.Swal === 'function') {
+            window.Swal.fire({
+                title: 'Hapus Lokasi Arsip?',
+                text: pesan,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.$nextTick(() => this.$refs.deleteLokasiForm.submit());
+                }
+            });
+        } else if (window.confirm('Hapus lokasi arsip ' + name + '?')) {
+            this.$nextTick(() => this.$refs.deleteLokasiForm.submit());
+        }
     }
 }">
     {{-- Header & Breadcrumb --}}
@@ -52,16 +69,6 @@
             </a>
         </div>
     </div>
-
-    {{-- Flash Notifications --}}
-    @if(session('success'))
-        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800 text-xs font-medium flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
-                <span>{{ session('success') }}</span>
-            </div>
-        </div>
-    @endif
 
     {{-- Ringkasan Statistik --}}
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -382,49 +389,9 @@
         @endif
     </div>
 
-    {{-- Modal Konfirmasi Hapus --}}
-    <div
-        x-show="deleteModal"
-        x-cloak
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
-    >
-        <div
-            x-show="deleteModal"
-            @click.outside="deleteModal = false"
-            class="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl border border-slate-200"
-        >
-            <div class="flex items-center gap-3 text-rose-600 mb-3">
-                <div class="h-10 w-10 rounded-full bg-rose-50 flex items-center justify-center">
-                    <i class="fa-solid fa-triangle-exclamation text-base"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900">Hapus Lokasi Arsip?</h3>
-                    <p class="text-[11px] text-slate-500">Tindakan ini tidak dapat dibatalkan.</p>
-                </div>
-            </div>
-
-            <p class="text-xs text-slate-600 mb-4">
-                Apakah Anda yakin ingin menghapus lokasi arsip <b class="text-slate-900" x-text="deleteName"></b>? Berkas dan pegawai yang terikat akan dilepas (status unassigned).
-            </p>
-
-            <form method="POST" :action="deleteUrl" class="flex items-center justify-end gap-2">
-                @csrf
-                @method('DELETE')
-                <button
-                    type="button"
-                    @click="deleteModal = false"
-                    class="px-3.5 py-2 rounded-md border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                >
-                    Batal
-                </button>
-                <button
-                    type="submit"
-                    class="px-4 py-2 rounded-md bg-rose-600 text-xs font-semibold text-white hover:bg-rose-700 transition"
-                >
-                    Ya, Hapus
-                </button>
-            </form>
-        </div>
-    </div>
+    <form x-ref="deleteLokasiForm" method="POST" :action="deleteUrl" class="hidden">
+        @csrf
+        @method('DELETE')
+    </form>
 </div>
 @endsection

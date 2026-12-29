@@ -40,11 +40,11 @@ final class JadwalPelajaranSlotResolver
         $hari = JamPelajaran::HARI_ORDER[$waktu->dayOfWeekIso - 1] ?? 'senin';
 
         $slots = $this->slotsHariIni($hari);
+        $milikGuru = $this->filterGuru($slots, $guruRecord->id);
 
         if ($jamBerjalanId !== null) {
-            $berjalan = $slots->first(
+            $berjalan = $milikGuru->first(
                 fn (JadwalPelajaran $slot): bool => $slot->jam_pelajaran_id === $jamBerjalanId
-                    && $slot->mataPelajaran?->guru_id === $guruRecord->id
             );
 
             if (! $berjalan) {
@@ -61,10 +61,6 @@ final class JadwalPelajaranSlotResolver
 
             return $berjalan;
         }
-
-        $milikGuru = $slots->filter(
-            fn (JadwalPelajaran $slot): bool => $slot->mataPelajaran?->guru_id === $guruRecord->id
-        )->values();
 
         $tersisa = $milikGuru->filter(
             fn (JadwalPelajaran $slot): bool => ! in_array($slot->jam_pelajaran_id, $jamSelesaiIds, true)
@@ -110,6 +106,35 @@ final class JadwalPelajaranSlotResolver
         }
 
         return $diKelasQr;
+    }
+
+    /**
+     * Get active teaching slots assigned to this teacher on the given date.
+     *
+     * @return Collection<int, JadwalPelajaran>
+     */
+    public function slotsUntukGuru(User $guru, Carbon $waktu): Collection
+    {
+        $guruId = Guru::query()->where('user_id', $guru->id)->value('id');
+
+        if ($guruId === null) {
+            return collect();
+        }
+
+        $hari = JamPelajaran::HARI_ORDER[$waktu->dayOfWeekIso - 1] ?? 'senin';
+
+        return $this->filterGuru($this->slotsHariIni($hari), (int) $guruId);
+    }
+
+    /**
+     * @param  Collection<int, JadwalPelajaran>  $slots
+     * @return Collection<int, JadwalPelajaran>
+     */
+    private function filterGuru(Collection $slots, int $guruId): Collection
+    {
+        return $slots->filter(
+            fn (JadwalPelajaran $slot): bool => $slot->mataPelajaran?->guru_id === $guruId
+        )->values();
     }
 
     /**

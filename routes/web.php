@@ -12,6 +12,7 @@ use App\Http\Controllers\Absensi\RekapController;
 use App\Http\Controllers\Absensi\ScanController;
 use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\Admin\AlumniController;
+use App\Http\Controllers\Admin\BukuIndukController;
 use App\Http\Controllers\Admin\HakAksesController;
 use App\Http\Controllers\Admin\JadwalPelajaranController;
 use App\Http\Controllers\Admin\JamPelajaranController;
@@ -89,6 +90,65 @@ Route::get('/', function () {
     ]);
 });
 
+Route::get('/berita/{berita}', function (int $berita) {
+    $item = Berita::query()->active()->published()->findOrFail($berita);
+
+    return view('publik-detail', [
+        'profile' => SchoolProfile::current(),
+        'kicker' => $item->kategoriLabel(),
+        'title' => $item->judul,
+        'meta' => $item->tanggal_terbit->translatedFormat('l, d F Y'),
+        'imageUrl' => $item->imageUrl(),
+        'imageAlt' => $item->judul,
+        'videoEmbedUrl' => null,
+        'body' => $item->isi ?: $item->ringkasan,
+        'backUrl' => url('/#berita'),
+        'backLabel' => 'Berita & Pengumuman',
+    ]);
+})->name('publik.berita.show');
+
+Route::get('/agenda/{agenda}', function (int $agenda) {
+    $item = KalenderLibur::query()
+        ->where('cakupan', 'seluruh')
+        ->findOrFail($agenda);
+
+    $title = $item->keterangan ?: ($item->tipe === 'acara' ? 'Acara Sekolah' : 'Hari Libur');
+    $meta = $item->tanggal_mulai->translatedFormat('l, d F Y')
+        .($item->tanggal_selesai->ne($item->tanggal_mulai)
+            ? ' — '.$item->tanggal_selesai->translatedFormat('l, d F Y')
+            : '');
+
+    return view('publik-detail', [
+        'profile' => SchoolProfile::current(),
+        'kicker' => 'Agenda / Kalender Akademik',
+        'title' => $title,
+        'meta' => $meta.' · '.($item->tipe === 'acara' ? 'Acara' : 'Libur'),
+        'imageUrl' => null,
+        'imageAlt' => $title,
+        'videoEmbedUrl' => null,
+        'body' => null,
+        'backUrl' => url('/#agenda'),
+        'backLabel' => 'Agenda',
+    ]);
+})->name('publik.agenda.show');
+
+Route::get('/galeri/{galeri}', function (int $galeri) {
+    $item = GaleriSekolah::query()->active()->findOrFail($galeri);
+
+    return view('publik-detail', [
+        'profile' => SchoolProfile::current(),
+        'kicker' => 'Galeri',
+        'title' => $item->judul ?: ($item->alt_text ?: 'Galeri Sekolah'),
+        'meta' => $item->isVideo() ? 'Video kegiatan sekolah' : 'Foto kegiatan sekolah',
+        'imageUrl' => $item->isVideo() ? null : $item->imageUrl(),
+        'imageAlt' => $item->alt_text ?: $item->judul,
+        'videoEmbedUrl' => $item->isVideo() ? $item->youtubeEmbedUrl() : null,
+        'body' => $item->alt_text,
+        'backUrl' => url('/#galeri'),
+        'backLabel' => 'Galeri',
+    ]);
+})->name('publik.galeri.show');
+
 Route::get('/dashboard', function (Request $request) {
     return redirect()->route($request->user()->dashboardRouteName());
 })->middleware(['auth', 'verified'])->name('dashboard');
@@ -100,19 +160,31 @@ Route::middleware(['auth', 'verified'])->group(function () {
     $iconCheck = '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>';
 
     Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
-        ->middleware('role:'.User::ROLE_ADMIN)->name('admin.dashboard');
+        ->middleware(['role:'.User::ROLE_ADMIN, 'permission:dashboard,view'])->name('admin.dashboard');
 
-    Route::middleware(['role:'.User::ROLE_ADMIN.','.User::ROLE_GURU])->group(function () {
+    Route::middleware('permission:absensi_scan')->group(function () {
         Route::get('absensi/scan', [ScanController::class, 'index'])->name('absensi.scan');
         Route::post('absensi/scan', [ScanController::class, 'scan'])->name('absensi.scan.store');
+    });
+
+    Route::middleware('permission:absensi_manual')->group(function () {
         Route::get('absensi/manual', [ManualAbsensiController::class, 'index'])->name('absensi.manual');
         Route::post('absensi/manual', [ManualAbsensiController::class, 'store'])->name('absensi.manual.store');
         Route::get('absensi/manual/data', [ManualAbsensiController::class, 'data'])->name('absensi.manual.data');
+    });
+
+    Route::middleware('permission:absensi_koreksi')->group(function () {
         Route::get('absensi/koreksi', [KoreksiController::class, 'index'])->name('absensi.koreksi.index');
         Route::put('absensi/koreksi/{absensi}', [KoreksiController::class, 'update'])->name('absensi.koreksi.update');
+    });
+
+    Route::middleware('permission:absensi_koreksi_massal')->group(function () {
         Route::get('absensi/koreksi-massal', [KoreksiMassalController::class, 'index'])->name('admin.koreksi-massal.index');
         Route::post('absensi/koreksi-massal/pratinjau', [KoreksiMassalController::class, 'preview'])->name('admin.koreksi-massal.preview');
         Route::post('absensi/koreksi-massal', [KoreksiMassalController::class, 'apply'])->name('admin.koreksi-massal.apply');
+    });
+
+    Route::middleware('permission:absensi_rekap,view')->group(function () {
         Route::get('absensi/rekap', [RekapController::class, 'index'])->name('admin.rekap.index');
         Route::get('absensi/rekap/pratinjau', [RekapController::class, 'preview'])->name('admin.rekap.preview');
         Route::get('absensi/rekap/guru', [RekapController::class, 'indexGuru'])->name('admin.rekap.guru.index');
@@ -121,43 +193,53 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('absensi/rekap/guru/export-excel', [RekapController::class, 'exportExcelGuru'])->name('admin.rekap.guru.export-excel');
         Route::get('absensi/rekap/export-excel', [RekapController::class, 'exportExcel'])->name('admin.rekap.export-excel');
         Route::get('absensi/rekap/export-pdf', [RekapController::class, 'exportPdf'])->name('admin.rekap.export-pdf');
+    });
+
+    Route::middleware('permission:absensi_import')->group(function () {
         Route::get('absensi/import', [ImportAbsensiController::class, 'index'])->name('admin.absensi-import.index');
         Route::post('absensi/import', [ImportAbsensiController::class, 'store'])->name('admin.absensi-import.store');
         Route::get('absensi/import/template', [ImportAbsensiController::class, 'template'])->name('admin.absensi-import.template');
     });
 
-    Route::middleware('role:'.User::ROLE_ADMIN)->prefix('admin')->name('admin.')->group(function () {
-        Route::get('profile_sekolah', [SchoolProfileController::class, 'index'])->name('profile_sekolah.index');
-        Route::get('profile_sekolah/sambutan', [SchoolProfileController::class, 'sambutan'])->name('profile_sekolah.sambutan');
-        Route::get('profile_sekolah/banners', [SchoolProfileController::class, 'banners'])->name('profile_sekolah.banners.index');
-        Route::get('profile_sekolah/hero', [SchoolProfileController::class, 'hero'])->name('profile_sekolah.hero');
-        Route::get('profile_sekolah/statistik', [SchoolProfileController::class, 'statistik'])->name('profile_sekolah.statistik');
-        Route::get('profile_sekolah/kontak', [SchoolProfileController::class, 'kontak'])->name('profile_sekolah.kontak');
-        Route::get('profile_sekolah/berita', [SchoolProfileController::class, 'berita'])->name('profile_sekolah.berita');
-        Route::get('profile_sekolah/agenda', [SchoolProfileController::class, 'agenda'])->name('profile_sekolah.agenda');
-        Route::get('profile_sekolah/galeri', [SchoolProfileController::class, 'galeri'])->name('profile_sekolah.galeri');
-        Route::get('profile_sekolah/cta', [SchoolProfileController::class, 'cta'])->name('profile_sekolah.cta');
-        Route::get('profile_sekolah/logo', [SchoolProfileController::class, 'logo'])->name('profile_sekolah.logo');
-        Route::put('profile_sekolah', [SchoolProfileController::class, 'update'])->name('profile_sekolah.update');
-        Route::put('profile_sekolah/kontak', [SchoolProfileController::class, 'updateContact'])->name('profile_sekolah.kontak.update');
-        Route::put('profile_sekolah/hero', [SchoolProfileController::class, 'updateHero'])->name('profile_sekolah.hero.update');
-        Route::put('profile_sekolah/statistik', [SchoolProfileController::class, 'updateStatistik'])->name('profile_sekolah.statistik.update');
-        Route::put('profile_sekolah/cta', [SchoolProfileController::class, 'updateCallToAction'])->name('profile_sekolah.cta.update');
-        Route::put('profile_sekolah/logo', [SchoolProfileController::class, 'updateLogo'])->name('profile_sekolah.logo.update');
-        Route::post('profile_sekolah/banners', [SchoolProfileController::class, 'storeBanner'])->name('profile_sekolah.banners.store');
-        Route::put('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'updateBanner'])->name('profile_sekolah.banners.update');
-        Route::delete('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'destroyBanner'])->name('profile_sekolah.banners.destroy');
-        Route::post('profile_sekolah/berita', [SchoolProfileController::class, 'storeBerita'])->name('profile_sekolah.berita.store');
-        Route::put('profile_sekolah/berita/{berita}', [SchoolProfileController::class, 'updateBerita'])->name('profile_sekolah.berita.update');
-        Route::delete('profile_sekolah/berita/{berita}', [SchoolProfileController::class, 'destroyBerita'])->name('profile_sekolah.berita.destroy');
-        Route::post('profile_sekolah/galeri', [SchoolProfileController::class, 'storeGaleri'])->name('profile_sekolah.galeri.store');
-        Route::put('profile_sekolah/galeri/{galeri}', [SchoolProfileController::class, 'updateGaleri'])->name('profile_sekolah.galeri.update');
-        Route::delete('profile_sekolah/galeri/{galeri}', [SchoolProfileController::class, 'destroyGaleri'])->name('profile_sekolah.galeri.destroy');
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::middleware('permission:profile_sekolah')->group(function () {
+            Route::get('profile_sekolah', [SchoolProfileController::class, 'index'])->name('profile_sekolah.index');
+            Route::get('profile_sekolah/sambutan', [SchoolProfileController::class, 'sambutan'])->name('profile_sekolah.sambutan');
+            Route::get('profile_sekolah/banners', [SchoolProfileController::class, 'banners'])->name('profile_sekolah.banners.index');
+            Route::get('profile_sekolah/hero', [SchoolProfileController::class, 'hero'])->name('profile_sekolah.hero');
+            Route::get('profile_sekolah/statistik', [SchoolProfileController::class, 'statistik'])->name('profile_sekolah.statistik');
+            Route::get('profile_sekolah/kontak', [SchoolProfileController::class, 'kontak'])->name('profile_sekolah.kontak');
+            Route::get('profile_sekolah/berita', [SchoolProfileController::class, 'berita'])->name('profile_sekolah.berita');
+            Route::get('profile_sekolah/agenda', [SchoolProfileController::class, 'agenda'])->name('profile_sekolah.agenda');
+            Route::get('profile_sekolah/galeri', [SchoolProfileController::class, 'galeri'])->name('profile_sekolah.galeri');
+            Route::get('profile_sekolah/cta', [SchoolProfileController::class, 'cta'])->name('profile_sekolah.cta');
+            Route::get('profile_sekolah/logo', [SchoolProfileController::class, 'logo'])->name('profile_sekolah.logo');
+            Route::put('profile_sekolah', [SchoolProfileController::class, 'update'])->name('profile_sekolah.update');
+            Route::put('profile_sekolah/kontak', [SchoolProfileController::class, 'updateContact'])->name('profile_sekolah.kontak.update');
+            Route::put('profile_sekolah/hero', [SchoolProfileController::class, 'updateHero'])->name('profile_sekolah.hero.update');
+            Route::put('profile_sekolah/statistik', [SchoolProfileController::class, 'updateStatistik'])->name('profile_sekolah.statistik.update');
+            Route::put('profile_sekolah/cta', [SchoolProfileController::class, 'updateCallToAction'])->name('profile_sekolah.cta.update');
+            Route::put('profile_sekolah/logo', [SchoolProfileController::class, 'updateLogo'])->name('profile_sekolah.logo.update');
+            Route::post('profile_sekolah/banners', [SchoolProfileController::class, 'storeBanner'])->name('profile_sekolah.banners.store');
+            Route::put('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'updateBanner'])->name('profile_sekolah.banners.update');
+            Route::delete('profile_sekolah/banners/{banner}', [SchoolProfileController::class, 'destroyBanner'])->name('profile_sekolah.banners.destroy');
+            Route::post('profile_sekolah/berita', [SchoolProfileController::class, 'storeBerita'])->name('profile_sekolah.berita.store');
+            Route::put('profile_sekolah/berita/{berita}', [SchoolProfileController::class, 'updateBerita'])->name('profile_sekolah.berita.update');
+            Route::delete('profile_sekolah/berita/{berita}', [SchoolProfileController::class, 'destroyBerita'])->name('profile_sekolah.berita.destroy');
+            Route::post('profile_sekolah/galeri', [SchoolProfileController::class, 'storeGaleri'])->name('profile_sekolah.galeri.store');
+            Route::put('profile_sekolah/galeri/{galeri}', [SchoolProfileController::class, 'updateGaleri'])->name('profile_sekolah.galeri.update');
+            Route::delete('profile_sekolah/galeri/{galeri}', [SchoolProfileController::class, 'destroyGaleri'])->name('profile_sekolah.galeri.destroy');
+        });
 
-        Route::resource('users', UserController::class)->except(['show']);
+        Route::middleware('permission:users')->group(function () {
+            Route::resource('users', UserController::class)->except(['show']);
+        });
 
         Route::middleware('permission:hak_akses')->group(function () {
             Route::get('hak-akses', [HakAksesController::class, 'index'])->name('hak-akses.index');
+            Route::get('hak-akses/role/{role}', [HakAksesController::class, 'editRole'])->name('hak-akses.role.edit');
+            Route::put('hak-akses/role/{role}', [HakAksesController::class, 'updateRole'])->name('hak-akses.role.update');
+            Route::delete('hak-akses/role/{role}', [HakAksesController::class, 'destroyRole'])->name('hak-akses.role.destroy');
             Route::get('hak-akses/{user}/atur', [HakAksesController::class, 'edit'])->name('hak-akses.edit');
             Route::put('hak-akses/{user}', [HakAksesController::class, 'update'])->name('hak-akses.update');
             Route::delete('hak-akses/{user}', [HakAksesController::class, 'destroy'])->name('hak-akses.destroy');
@@ -177,26 +259,32 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::post('ubah', [ManajemenPasswordController::class, 'update'])->name('update');
             });
 
-        Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);
-
-        Route::prefix('mata-pelajaran')->name('mata-pelajaran.')->group(function () {
-            Route::get('export', [MataPelajaranController::class, 'export'])->name('export');
-            Route::get('export/download', [MataPelajaranController::class, 'exportDownload'])->name('export.download');
-            Route::get('import', [MataPelajaranController::class, 'importForm'])->name('import');
-            Route::post('import', [MataPelajaranController::class, 'importStore'])->name('import.store');
-            Route::get('import-template', [MataPelajaranController::class, 'importTemplate'])->name('import-template');
+        Route::middleware('permission:tingkat')->group(function () {
+            Route::resource('tingkat', TingkatController::class)->parameters(['tingkat' => 'tingkat'])->except(['show']);
         });
-        Route::resource('mata-pelajaran', MataPelajaranController::class)
-            ->parameters(['mata-pelajaran' => 'mataPelajaran'])
-            ->except(['show']);
 
-        Route::get('jam-pelajaran/data', [JamPelajaranController::class, 'data'])->name('jam-pelajaran.data');
-        Route::post('jam-pelajaran/{jamPelajaran}/geser', [JamPelajaranController::class, 'move'])->name('jam-pelajaran.move');
-        Route::resource('jam-pelajaran', JamPelajaranController::class)
-            ->parameters(['jam-pelajaran' => 'jamPelajaran'])
-            ->except(['show']);
+        Route::middleware('permission:mata_pelajaran')->group(function () {
+            Route::prefix('mata-pelajaran')->name('mata-pelajaran.')->group(function () {
+                Route::get('export', [MataPelajaranController::class, 'export'])->name('export');
+                Route::get('export/download', [MataPelajaranController::class, 'exportDownload'])->name('export.download');
+                Route::get('import', [MataPelajaranController::class, 'importForm'])->name('import');
+                Route::post('import', [MataPelajaranController::class, 'importStore'])->name('import.store');
+                Route::get('import-template', [MataPelajaranController::class, 'importTemplate'])->name('import-template');
+            });
+            Route::resource('mata-pelajaran', MataPelajaranController::class)
+                ->parameters(['mata-pelajaran' => 'mataPelajaran'])
+                ->except(['show']);
+        });
 
-        Route::prefix('jadwal-pelajaran')->name('jadwal-pelajaran.')->group(function () {
+        Route::middleware('permission:jam_pelajaran')->group(function () {
+            Route::get('jam-pelajaran/data', [JamPelajaranController::class, 'data'])->name('jam-pelajaran.data');
+            Route::post('jam-pelajaran/{jamPelajaran}/geser', [JamPelajaranController::class, 'move'])->middleware('permission:jam_pelajaran,update')->name('jam-pelajaran.move');
+            Route::resource('jam-pelajaran', JamPelajaranController::class)
+                ->parameters(['jam-pelajaran' => 'jamPelajaran'])
+                ->except(['show']);
+        });
+
+        Route::middleware('permission:jadwal_pelajaran')->prefix('jadwal-pelajaran')->name('jadwal-pelajaran.')->group(function () {
             Route::get('/', [JadwalPelajaranController::class, 'index'])->name('index');
             Route::get('export', [JadwalPelajaranController::class, 'exportPage'])->name('export');
             Route::get('export/pdf', [JadwalPelajaranController::class, 'exportPdf'])->name('export.pdf');
@@ -214,28 +302,43 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
         Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);
 
-        Route::get('naik-kelas', [PromosiKelasController::class, 'index'])->name('naik-kelas.index');
-        Route::post('naik-kelas', [PromosiKelasController::class, 'store'])->name('naik-kelas.store');
-        Route::get('alumni', [AlumniController::class, 'index'])->name('alumni.index');
-        Route::get('alumni/{alumni}', [AlumniController::class, 'show'])->name('alumni.show');
+        Route::middleware('permission:documents')->group(function () {
+            Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);
+        });
 
-        Route::resource('tahun-ajaran', TahunAjaranController::class)
-            ->parameters(['tahun-ajaran' => 'tahunAjaran'])
-            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+        Route::middleware('permission:naik_kelas')->group(function () {
+            Route::get('naik-kelas', [PromosiKelasController::class, 'index'])->name('naik-kelas.index');
+            Route::post('naik-kelas', [PromosiKelasController::class, 'store'])->name('naik-kelas.store');
+        });
 
-        Route::resource('jadwal-harian', JadwalHarianController::class)
-            ->parameters(['jadwal-harian' => 'jadwalHarian'])
-            ->only(['index', 'update']);
-        Route::put('jadwal-harian', [JadwalHarianController::class, 'updateAll'])->name('jadwal-harian.update-all');
+        Route::middleware('permission:alumni,view')->group(function () {
+            Route::get('alumni', [AlumniController::class, 'index'])->name('alumni.index');
+            Route::get('alumni/{alumni}', [AlumniController::class, 'show'])->name('alumni.show');
+        });
 
-        Route::post('kalender-libur/hapus-banyak', [KalenderLiburController::class, 'hapusBanyak'])->name('kalender-libur.hapus-banyak');
-        Route::get('kalender-libur/api', [KalenderLiburController::class, 'api'])->name('kalender-libur.api');
-        Route::post('kalender-libur/api', [KalenderLiburController::class, 'simpanApi'])->name('kalender-libur.api.store');
-        Route::resource('kalender-libur', KalenderLiburController::class)
-            ->parameters(['kalender-libur' => 'kalenderLibur'])
-            ->only(['index', 'store', 'update', 'destroy']);
+        Route::middleware('permission:tahun_ajaran')->group(function () {
+            Route::resource('tahun-ajaran', TahunAjaranController::class)
+                ->parameters(['tahun-ajaran' => 'tahunAjaran'])
+                ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+        });
 
-        Route::prefix('cetak-kartu-masal')->as('cetak-kartu-masal.')->group(function () {
+        Route::middleware('permission:jadwal_harian')->group(function () {
+            Route::resource('jadwal-harian', JadwalHarianController::class)
+                ->parameters(['jadwal-harian' => 'jadwalHarian'])
+                ->only(['index', 'update']);
+            Route::put('jadwal-harian', [JadwalHarianController::class, 'updateAll'])->name('jadwal-harian.update-all');
+        });
+
+        Route::middleware('permission:kalender_libur')->group(function () {
+            Route::post('kalender-libur/hapus-banyak', [KalenderLiburController::class, 'hapusBanyak'])->middleware('permission:kalender_libur,delete')->name('kalender-libur.hapus-banyak');
+            Route::get('kalender-libur/api', [KalenderLiburController::class, 'api'])->name('kalender-libur.api');
+            Route::post('kalender-libur/api', [KalenderLiburController::class, 'simpanApi'])->name('kalender-libur.api.store');
+            Route::resource('kalender-libur', KalenderLiburController::class)
+                ->parameters(['kalender-libur' => 'kalenderLibur'])
+                ->only(['index', 'store', 'update', 'destroy']);
+        });
+
+        Route::middleware('permission:cetak_kartu,view')->prefix('cetak-kartu-masal')->as('cetak-kartu-masal.')->group(function () {
             Route::get('/', [CetakKartuController::class, 'index'])->name('index');
             Route::match(['get', 'post'], 'preview', [CetakKartuController::class, 'preview'])->name('preview');
             Route::match(['get', 'post'], 'cetak', [CetakKartuController::class, 'cetak'])->name('cetak');
@@ -243,39 +346,50 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('semua-siswa', [CetakKartuController::class, 'getSemuaSiswa'])->name('semua-siswa');
         });
 
-        Route::get('pengaturan-lokasi', [PengaturanLokasiController::class, 'index'])->name('pengaturan-lokasi.index');
-        Route::put('pengaturan-lokasi', [PengaturanLokasiController::class, 'update'])->name('pengaturan-lokasi.update');
+        Route::middleware('permission:pengaturan_lokasi')->group(function () {
+            Route::get('pengaturan-lokasi', [PengaturanLokasiController::class, 'index'])->name('pengaturan-lokasi.index');
+            Route::put('pengaturan-lokasi', [PengaturanLokasiController::class, 'update'])->name('pengaturan-lokasi.update');
+        });
 
-        Route::get('students/{student}/kartu', [StudentController::class, 'kartu'])->name('students.kartu');
-        Route::get('students/export', [StudentController::class, 'export'])->name('students.export');
-        Route::get('students/import', [StudentController::class, 'importForm'])->name('students.import');
-        Route::post('students/import', [StudentController::class, 'importStore'])->name('students.import.store');
-        Route::post('students/import/prepare', [StudentController::class, 'importPrepare'])->name('students.import.prepare');
-        Route::post('students/import/process', [StudentController::class, 'importProcess'])->name('students.import.process');
-        Route::post('students/import/report', [StudentController::class, 'importReport'])->name('students.import.report');
-        Route::get('students/import-template', [StudentController::class, 'importTemplate'])->name('students.import-template');
-        Route::delete('students/destroy-all', [StudentController::class, 'destroyAll'])->name('students.destroy-all');
+        Route::middleware('permission:students')->group(function () {
+            Route::get('students/{student}/kartu', [StudentController::class, 'kartu'])->name('students.kartu');
+            Route::get('students/{student}/buku-induk', [StudentController::class, 'bukuInduk'])->name('students.buku-induk');
 
-        Route::resource('students', StudentController::class)->parameters(['students' => 'student'])->except(['show']);
-        Route::post('students/{student}/generate-nipd', [StudentController::class, 'generateNipd'])
-            ->middleware('throttle:generate-nipd')
-            ->name('students.generate-nipd');
-        Route::get('students/{student}/orang-tua', [StudentController::class, 'parents'])->name('students.parents');
-        Route::put('students/{student}/orang-tua', [StudentController::class, 'updateParents'])->name('students.parents.update');
-        Route::get('students/{student}/pendidikan', [StudentController::class, 'education'])->name('students.education');
-        Route::put('students/{student}/pendidikan', [StudentController::class, 'updateEducation'])->name('students.education.update');
-        Route::get('students/{student}/kegemaran', [StudentController::class, 'hobbies'])->name('students.hobbies');
-        Route::put('students/{student}/kegemaran', [StudentController::class, 'updateHobbies'])->name('students.hobbies.update');
-        Route::get('students/{student}/berkas', [StudentController::class, 'documents'])->name('students.documents');
-        Route::post('students/{student}/berkas', [StudentController::class, 'uploadDocument'])->name('students.documents.store');
-        Route::get('students/{student}/berkas/{submission}', [StudentController::class, 'showDocumentFile'])->name('students.documents.file');
-        Route::delete('students/{student}/berkas/{submission}', [StudentController::class, 'destroyDocument'])->name('students.documents.destroy');
+            Route::prefix('buku-induk')->name('buku-induk.')->group(function () {
+                Route::get('/', [BukuIndukController::class, 'index'])->name('index');
+                Route::get('kurikulum-merdeka', [BukuIndukController::class, 'kurikulumMerdeka'])->name('kurikulum-merdeka');
+                Route::get('kurikulum-merdeka/pdf', [BukuIndukController::class, 'downloadKurikulumMerdekaPdf'])->name('kurikulum-merdeka.pdf');
+            });
+            Route::get('students/export', [StudentController::class, 'export'])->name('students.export');
+            Route::get('students/import', [StudentController::class, 'importForm'])->name('students.import');
+            Route::post('students/import', [StudentController::class, 'importStore'])->name('students.import.store');
+            Route::post('students/import/prepare', [StudentController::class, 'importPrepare'])->name('students.import.prepare');
+            Route::post('students/import/process', [StudentController::class, 'importProcess'])->name('students.import.process');
+            Route::post('students/import/report', [StudentController::class, 'importReport'])->name('students.import.report');
+            Route::get('students/import-template', [StudentController::class, 'importTemplate'])->name('students.import-template');
+            Route::delete('students/destroy-all', [StudentController::class, 'destroyAll'])->name('students.destroy-all');
+
+            Route::resource('students', StudentController::class)->parameters(['students' => 'student'])->except(['show']);
+            Route::post('students/{student}/generate-nipd', [StudentController::class, 'generateNipd'])
+                ->middleware(['throttle:generate-nipd', 'permission:students,update'])
+                ->name('students.generate-nipd');
+            Route::get('students/{student}/orang-tua', [StudentController::class, 'parents'])->name('students.parents');
+            Route::put('students/{student}/orang-tua', [StudentController::class, 'updateParents'])->name('students.parents.update');
+            Route::get('students/{student}/pendidikan', [StudentController::class, 'education'])->name('students.education');
+            Route::put('students/{student}/pendidikan', [StudentController::class, 'updateEducation'])->name('students.education.update');
+            Route::get('students/{student}/kegemaran', [StudentController::class, 'hobbies'])->name('students.hobbies');
+            Route::put('students/{student}/kegemaran', [StudentController::class, 'updateHobbies'])->name('students.hobbies.update');
+            Route::get('students/{student}/berkas', [StudentController::class, 'documents'])->name('students.documents');
+            Route::post('students/{student}/berkas', [StudentController::class, 'uploadDocument'])->name('students.documents.store');
+            Route::get('students/{student}/berkas/{submission}', [StudentController::class, 'showDocumentFile'])->name('students.documents.file');
+            Route::delete('students/{student}/berkas/{submission}', [StudentController::class, 'destroyDocument'])->name('students.documents.destroy');
+        });
 
         require __DIR__.'/guru.php';
     });
 
     Route::get('/guru/dashboard', [DashboardController::class, 'guru'])
-        ->middleware('role:'.User::ROLE_GURU)->name('guru.dashboard');
+        ->middleware(['role:'.User::ROLE_GURU, 'permission:dashboard,view'])->name('guru.dashboard');
 
     Route::get('/tendik/dashboard', function () use ($iconUsers, $iconBook, $iconFile, $iconCheck) {
         return view('dashboard', [
@@ -316,12 +430,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ],
             ],
         ]);
-    })->middleware('role:'.User::ROLE_TENDIK)->name('tendik.dashboard');
+    })->middleware(['role:'.User::ROLE_TENDIK, 'permission:dashboard,view'])->name('tendik.dashboard');
 
     Route::get('/siswa/dashboard', [DashboardController::class, 'siswa'])
-        ->middleware('role:'.User::ROLE_SISWA)->name('siswa.dashboard');
+        ->middleware(['role:'.User::ROLE_SISWA, 'permission:dashboard,view'])->name('siswa.dashboard');
 
-    Route::middleware('role:'.User::ROLE_SISWA)->prefix('siswa')->name('siswa.')->group(function () {
+    Route::middleware(['role:'.User::ROLE_SISWA, 'permission:portal_siswa'])->prefix('siswa')->name('siswa.')->group(function () {
         Route::get('data', [StudentPortalController::class, 'show'])->name('data.show');
         Route::get('data/biodata', [StudentPortalController::class, 'biodata'])->name('data.biodata');
         Route::get('data/edit', [StudentPortalController::class, 'edit'])->name('data.edit');

@@ -84,7 +84,7 @@ class ScanController extends Controller
         $waktu = Carbon::now();
         $tanggal = $waktu->toDateString();
         $override = (bool) ($validated['piket_override'] ?? false);
-        $bolehOverride = $override && $actor->hasRole(User::ROLE_ADMIN);
+        $bolehOverride = $override && $actor->canAksesModul('absensi_scan', 'update');
         $manual = (bool) ($validated['koordinat_manual'] ?? false);
 
         $this->logKoordinat = null;

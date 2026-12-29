@@ -38,20 +38,18 @@
         </div>
     </div>
 
-    {{-- ALERT ERROR --}}
-    @if(session('error') || $errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50/90 p-4 text-rose-800 shadow-sm">
+    {{-- RINGKASAN VALIDASI FORM --}}
+    @if($errors->any())
+        <div class="rounded-lg border border-rose-200 bg-rose-50/90 p-4 text-rose-800 shadow-sm" role="alert">
             <div class="flex items-start gap-3">
                 <i class="fa-solid fa-circle-exclamation text-rose-500 text-base mt-0.5 shrink-0"></i>
                 <div>
-                    <h4 class="font-bold text-xs md:text-sm">{{ session('error') ?? 'Terdapat kesalahan pada inputan form:' }}</h4>
-                    @if($errors->any())
-                        <ul class="list-disc list-inside mt-1.5 space-y-1 text-xs text-rose-700">
-                            @foreach($errors->all() as $err)
-                                <li>{{ $err }}</li>
-                            @endforeach
-                        </ul>
-                    @endif
+                    <h4 class="font-bold text-xs md:text-sm">Terdapat kesalahan pada inputan form:</h4>
+                    <ul class="list-disc list-inside mt-1.5 space-y-1 text-xs text-rose-700">
+                        @foreach($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             </div>
         </div>

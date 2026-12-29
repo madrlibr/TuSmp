@@ -59,6 +59,8 @@ class SchoolProfileManagementTest extends TestCase
             ->get(route('admin.profile_sekolah.banners.index'))
             ->assertOk()
             ->assertSee('Unggah Foto Banner')
+            ->assertSee('multiple', false)
+            ->assertSee('foto akan diunggah sekaligus')
             ->assertSee('Daftar Banner');
 
         $this->actingAs($admin)
@@ -166,6 +168,28 @@ class SchoolProfileManagementTest extends TestCase
 
         $this->assertDatabaseMissing('school_banners', ['id' => $banner->id]);
         Storage::disk('public')->assertMissing($banner->image_path);
+    }
+
+    public function test_admin_can_upload_many_banner_photos_at_once(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        $images = [];
+
+        for ($i = 1; $i <= 12; $i++) {
+            $images[] = UploadedFile::fake()->image('banner-'.$i.'.jpg', 800, 450);
+        }
+
+        $this->actingAs($admin)
+            ->post(route('admin.profile_sekolah.banners.store'), [
+                'images' => $images,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('toast_success', '12 banner berhasil diunggah.');
+
+        $this->assertSame(12, SchoolBanner::query()->count());
     }
 
     public function test_admin_can_upload_replace_and_remove_school_logo(): void

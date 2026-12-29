@@ -526,16 +526,17 @@
                         text: 'File ' + docName + ' akan dihapus permanen.',
                         icon: 'warning',
                         showCancelButton: true,
-                        confirmButtonColor: '#1e40af',
+                        confirmButtonColor: '#dc2626',
                         cancelButtonColor: '#64748b',
                         confirmButtonText: 'Ya, hapus',
                         cancelButtonText: 'Batal',
+                        reverseButtons: true,
                     }).then(function (result) {
                         if (result.isConfirmed) {
                             form.submit();
                         }
                     });
-                } else {
+                } else if (window.confirm('Hapus berkas ' + docName + '?')) {
                     form.submit();
                 }
             });

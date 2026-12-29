@@ -247,16 +247,51 @@
                 badan.querySelectorAll('.km-pilih').forEach(function (checkbox) { checkbox.checked = false; });
             });
 
-            form.addEventListener('submit', function () {
+            form.addEventListener('submit', function (event) {
                 wadahIds.innerHTML = '';
 
-                badan.querySelectorAll('.km-pilih:checked').forEach(function (checkbox) {
+                const terpilih = [...badan.querySelectorAll('.km-pilih:checked')];
+                if (terpilih.length === 0) {
+                    event.preventDefault();
+                    const pesan = 'Pilih minimal satu catatan absensi pada pratinjau terlebih dahulu.';
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('warning', pesan);
+                    } else if (typeof window.Swal === 'function') {
+                        window.Swal.fire({ icon: 'warning', title: 'Belum Ada Pilihan', text: pesan, confirmButtonColor: '#1e40af' });
+                    } else {
+                        window.alert(pesan);
+                    }
+                    return;
+                }
+
+                terpilih.forEach(function (checkbox) {
                     const input = document.createElement('input');
                     input.type = 'hidden';
                     input.name = 'ids[]';
                     input.value = checkbox.value;
                     wadahIds.appendChild(input);
                 });
+
+                event.preventDefault();
+                if (typeof window.Swal === 'function') {
+                    window.Swal.fire({
+                        title: 'Terapkan koreksi massal?',
+                        text: terpilih.length + ' catatan absensi yang dipilih akan diperbarui.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#1e40af',
+                        cancelButtonColor: '#64748b',
+                        confirmButtonText: 'Ya, terapkan',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true,
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                } else if (window.confirm('Terapkan koreksi pada ' + terpilih.length + ' catatan absensi yang dipilih?')) {
+                    form.submit();
+                }
             });
         });
     </script>

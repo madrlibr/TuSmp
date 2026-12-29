@@ -43,7 +43,7 @@
                             <td class="px-4 py-3 text-right sm:pr-5">
                                 <div class="inline-flex gap-1.5">
                                     <a href="{{ route('admin.berkas-guru.edit', $item) }}" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-blue-50">Edit</a>
-                                    <form method="POST" action="{{ route('admin.berkas-guru.destroy', $item) }}" onsubmit="return confirm('Hapus jenis berkas ini?')">
+                                    <form method="POST" action="{{ route('admin.berkas-guru.destroy', $item) }}" class="delete-berkas-guru-form" data-nama="{{ $item->nama_berkas }}">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="inline-flex h-9 cursor-pointer items-center rounded-lg border border-red-200 bg-white px-3 text-xs font-medium text-red-600 hover:bg-red-50">Hapus</button>
@@ -62,4 +62,33 @@
         @endif
     </div>
 </div>
+
+<script>
+    document.querySelectorAll('.delete-berkas-guru-form').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            const nama = form.getAttribute('data-nama') || 'jenis berkas ini';
+
+            if (typeof window.Swal === 'function') {
+                window.Swal.fire({
+                    title: 'Hapus jenis berkas?',
+                    text: 'Jenis berkas "' + nama + '" akan dihapus permanen.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Ya, hapus',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            } else if (window.confirm('Hapus jenis berkas "' + nama + '"?')) {
+                form.submit();
+            }
+        });
+    });
+</script>
 @endsection

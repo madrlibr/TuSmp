@@ -232,7 +232,7 @@
                 <div class="flex gap-2">
                     <button type="button" id="pilih-semua-libur" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Pilih Semua</button>
                     <button type="button" id="kosongkan-pilihan-libur" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Kosongkan</button>
-                    <form method="POST" action="{{ route('admin.kalender-libur.hapus-banyak') }}" id="form-hapus-banyak-libur" onsubmit="return confirm('Hapus hari libur yang dipilih?')">
+                    <form method="POST" action="{{ route('admin.kalender-libur.hapus-banyak') }}" id="form-hapus-banyak-libur">
                         @csrf
                         <div id="ids-hapus-libur"></div>
                         <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-medium text-red-700 transition-colors duration-150 hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
@@ -331,7 +331,7 @@
                                         >
                                             Edit
                                         </button>
-                                        <form method="POST" action="{{ route('admin.kalender-libur.destroy', $item) }}" class="inline">
+                                        <form method="POST" action="{{ route('admin.kalender-libur.destroy', $item) }}" class="inline delete-kalender-libur-form" data-nama="{{ $item->keterangan ?: $item->tanggal_mulai->translatedFormat('d F Y') }}">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="inline-flex h-11 cursor-pointer items-center rounded-lg border border-red-200 bg-white px-3 text-xs font-medium text-red-600 transition-colors duration-150 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Hapus</button>
@@ -545,10 +545,70 @@
             });
 
             document.getElementById('form-hapus-banyak-libur')?.addEventListener('submit', function (event) {
-                if (! pilih.some(function (input) { return input.checked; })) {
-                    event.preventDefault();
-                    window.alert('Pilih minimal satu hari libur.');
+                event.preventDefault();
+                const form = this;
+                const terpilih = pilih.filter(function (input) { return input.checked; });
+
+                if (terpilih.length === 0) {
+                    const pesan = 'Pilih minimal satu hari libur.';
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('warning', pesan);
+                    } else if (typeof window.Swal === 'function') {
+                        window.Swal.fire({ icon: 'warning', title: 'Belum Ada Pilihan', text: pesan, confirmButtonColor: '#1e40af' });
+                    } else {
+                        window.alert(pesan);
+                    }
+                    return;
                 }
+
+                perbarui();
+
+                if (typeof window.Swal === 'function') {
+                    window.Swal.fire({
+                        title: 'Hapus ' + terpilih.length + ' hari libur terpilih?',
+                        text: 'Entri kalender libur yang dipilih beserta jadwal khususnya akan dihapus permanen.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#64748b',
+                        confirmButtonText: 'Ya, hapus terpilih',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true,
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                } else if (window.confirm('Hapus ' + terpilih.length + ' hari libur yang dipilih?')) {
+                    form.submit();
+                }
+            });
+
+            document.querySelectorAll('.delete-kalender-libur-form').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    const nama = form.getAttribute('data-nama') || 'hari libur ini';
+
+                    if (typeof window.Swal === 'function') {
+                        window.Swal.fire({
+                            title: 'Hapus hari libur?',
+                            text: 'Entri "' + nama + '" akan dihapus permanen.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#dc2626',
+                            cancelButtonColor: '#64748b',
+                            confirmButtonText: 'Ya, hapus',
+                            cancelButtonText: 'Batal',
+                            reverseButtons: true,
+                        }).then(function (result) {
+                            if (result.isConfirmed) {
+                                form.submit();
+                            }
+                        });
+                    } else if (window.confirm('Hapus entri kalender "' + nama + '"?')) {
+                        form.submit();
+                    }
+                });
             });
 
             perbarui();

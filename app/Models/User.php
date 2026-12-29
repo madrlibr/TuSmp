@@ -128,11 +128,23 @@ class User extends Authenticatable
     }
 
     /**
-     * Determine whether the user may perform an RBAC action on a module.
+     * Determine whether the user may perform an RBAC action (or any of multiple actions) on a module.
+     *
+     * @param  string|list<string>  $aksi
      */
-    public function canAksesModul(string $kodeModul, string $aksi): bool
+    public function canAksesModul(string $kodeModul, string|array $aksi = 'view'): bool
     {
-        return app(HakAksesService::class)->can($this, $kodeModul, $aksi);
+        $service = app(HakAksesService::class);
+
+        if (is_array($aksi)) {
+            return $service->canAny($this, $kodeModul, $aksi);
+        }
+
+        if (str_contains($aksi, '|')) {
+            return $service->canAny($this, $kodeModul, explode('|', $aksi));
+        }
+
+        return $service->can($this, $kodeModul, $aksi);
     }
 
     /**

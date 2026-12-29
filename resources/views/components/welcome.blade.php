@@ -12,6 +12,7 @@
     $principalName = $profile?->principal_name ?: 'Kepala SMPN 3 Cipatat';
     $principalTitle = $profile?->principal_title ?: 'Kepala Sekolah';
     $principalPhoto = $profile?->principalPhotoUrl();
+    $schoolLogo = $profile?->logo_url;
     $welcomeMessage = $profile?->welcome_message ?: "Assalamu'alaikum warahmatullahi wabarakatuh.\n\nSelamat datang di SMPN 3 Cipatat. Kami berkomitmen menyediakan lingkungan belajar yang aman, nyaman, dan menyenangkan bagi seluruh siswa, serta ruang tumbuh yang seimbang untuk akademik, karakter, dan kebersamaan.\n\nSemoga website ini menjadi jembatan informasi yang bermanfaat bagi siswa, orang tua, guru, dan seluruh warga sekolah.";
     $contactAddress = $profile?->displayAddress() ?: (string) config('school.address', 'Kecamatan Cipatat, Kabupaten Bandung Barat');
     $schoolPhone = $profile?->phone;
@@ -42,6 +43,9 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>SMPN 3 Cipatat, profil sekolah</title>
+        @if ($schoolLogo)
+            <link rel="icon" href="{{ $schoolLogo }}">
+        @endif
         <meta name="description" content="Profil SMPN 3 Cipatat, sekolah menengah pertama di Kecamatan Cipatat, Kabupaten Bandung Barat, dan portal Tata Usaha untuk Admin, Guru, Tendik, dan Siswa.">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -59,14 +63,18 @@
         >
             <nav class="mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8" aria-label="Navigasi utama">
                 <a href="{{ url('/') }}" class="flex shrink-0 items-center gap-2 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400" aria-label="SMPN 3 Cipatat, beranda">
-                    <span class="relative flex size-8 items-center justify-center rounded-lg bg-sea-950 text-white">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
-                            <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
-                            <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
-                        </svg>
-                        <span class="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-sun-400 ring-2 ring-white"></span>
-                    </span>
+                    @if ($schoolLogo)
+                        <img src="{{ $schoolLogo }}" alt="Logo SMPN 3 Cipatat" class="size-9 shrink-0 rounded-lg object-contain">
+                    @else
+                        <span class="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-sea-950 text-white">
+                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+                                <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+                                <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+                            </svg>
+                            <span class="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-sun-400 ring-2 ring-white"></span>
+                        </span>
+                    @endif
                     <span class="text-[15px] font-semibold tracking-tight text-sea-950">SMPN 3 Cipatat</span>
                 </a>
 
@@ -199,8 +207,6 @@
                     x-data="{
                         active: 0,
                         count: {{ $bannerCount }},
-                        paused: false,
-                        manualPause: false,
                         timer: null,
                         init() {
                             if (this.count > 1 && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -211,8 +217,8 @@
                             this.stop();
                             if (this.count < 2) return;
                             this.timer = setInterval(() => {
-                                if (! this.paused) this.next();
-                            }, 6000);
+                                if (! document.hidden) this.next();
+                            }, 5000);
                         },
                         stop() {
                             if (this.timer) {
@@ -230,25 +236,11 @@
                             this.active = index;
                             this.start();
                         },
-                        pause() {
-                            this.paused = true;
-                        },
-                        resume() {
-                            this.paused = this.manualPause;
-                        },
-                        togglePause() {
-                            this.manualPause = ! this.manualPause;
-                            this.paused = this.manualPause;
-                        },
                     }"
                     class="group relative isolate h-[480px] overflow-hidden bg-sea-950 sm:h-[560px] lg:h-[620px]"
                     tabindex="0"
-                    @keydown.left.prevent="prev()"
-                    @keydown.right.prevent="next()"
-                    @mouseenter="pause()"
-                    @mouseleave="resume()"
-                    @focusin="pause()"
-                    @focusout="resume()"
+                    @keydown.left.prevent="prev(); start()"
+                    @keydown.right.prevent="next(); start()"
                     aria-roledescription="carousel"
                     aria-label="Foto kegiatan SMPN 3 Cipatat"
                 >
@@ -270,7 +262,7 @@
                             <img
                                 src="{{ $banner->imageUrl() }}"
                                 alt="{{ $banner->alt_text ?: 'Foto kegiatan SMPN 3 Cipatat' }}"
-                                class="size-full object-cover"
+                                class="banner-kenburns size-full object-cover"
                                 loading="{{ $loop->first ? 'eager' : 'lazy' }}"
                                 decoding="async"
                                 @if ($loop->first) fetchpriority="high" @endif
@@ -286,7 +278,7 @@
                     <div class="absolute inset-0 bg-gradient-to-r from-sea-950/95 via-sea-950/70 to-sea-950/20"></div>
                     <div class="absolute inset-0 bg-gradient-to-t from-sea-950/80 via-transparent to-transparent"></div>
 
-                    <div class="relative mx-auto flex h-full max-w-[90rem] flex-col justify-center px-4 py-16 sm:px-6 lg:px-8">
+                    <div class="relative mx-auto flex h-full max-w-[90rem] flex-col justify-center px-4 pb-24 pt-16 sm:px-6 lg:px-8">
                         <div class="banner-fade-up max-w-2xl">
                             <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium tracking-wide text-sea-100 ring-1 ring-inset ring-white/20 backdrop-blur-sm">
                                 <span class="size-1.5 rounded-full bg-sun-400"></span>
@@ -318,57 +310,43 @@
 
                     @if ($bannerCount > 1)
                         <div class="absolute inset-x-0 bottom-0 z-10">
-                            <div class="mx-auto flex max-w-[90rem] items-center justify-between gap-4 px-4 pb-5 sm:px-6 lg:px-8">
-                                <div class="flex items-center gap-2" role="tablist" aria-label="Pilih banner">
-                                    @foreach ($banners as $banner)
-                                        <button
-                                            type="button"
-                                            @click="go({{ $loop->index }})"
-                                            :aria-selected="active === {{ $loop->index }} ? 'true' : 'false'"
-                                            :class="active === {{ $loop->index }} ? 'w-8 bg-sun-400' : 'w-2.5 bg-white/50 hover:bg-white'"
-                                            class="h-1.5 rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sun-400"
-                                            aria-label="Banner {{ $loop->iteration }}"
-                                        ></button>
-                                    @endforeach
-                                </div>
-
-                                <div class="flex items-center gap-2">
+                            <div class="relative mx-auto flex max-w-[90rem] items-center justify-center px-4 pb-5 sm:px-6 lg:px-8">
+                                <div class="flex items-center justify-center gap-3 sm:gap-4">
                                     <button
                                         type="button"
-                                        @click="togglePause()"
-                                        :aria-pressed="manualPause ? 'true' : 'false'"
-                                        :aria-label="manualPause ? 'Lanjutkan slideshow' : 'Jeda slideshow'"
-                                        class="inline-flex size-9 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-colors duration-150 hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400"
+                                        @click="prev(); start()"
+                                        aria-label="Banner sebelumnya"
+                                        class="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-colors duration-150 hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400"
                                     >
-                                        <svg x-show="! manualPause" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <rect x="6" y="4" width="4" height="16" rx="1" />
-                                            <rect x="14" y="4" width="4" height="16" rx="1" />
-                                        </svg>
-                                        <svg x-show="manualPause" x-cloak class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                            <path d="m7 4 13 8-13 8z" />
-                                        </svg>
+                                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
                                     </button>
-                                    <span class="text-xs font-medium tabular-nums text-white/80" x-text="String(active + 1).padStart(2, '0') + ' / {{ str_pad((string) $bannerCount, 2, '0', STR_PAD_LEFT) }}'"></span>
+
+                                    <div class="flex items-center gap-2" role="tablist" aria-label="Pilih banner">
+                                        @foreach ($banners as $banner)
+                                            <button
+                                                type="button"
+                                                @click="go({{ $loop->index }})"
+                                                :aria-selected="active === {{ $loop->index }} ? 'true' : 'false'"
+                                                :class="active === {{ $loop->index }} ? 'w-10 bg-white/40' : 'w-2.5 bg-white/50 hover:bg-white'"
+                                                class="relative h-1.5 cursor-pointer overflow-hidden rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sun-400"
+                                                aria-label="Banner {{ $loop->iteration }}"
+                                            ><template x-if="active === {{ $loop->index }}"><span class="banner-progress absolute inset-y-0 left-0 rounded-full bg-sun-400" aria-hidden="true"></span></template></button>
+                                        @endforeach
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        @click="next(); start()"
+                                        aria-label="Banner berikutnya"
+                                        class="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-colors duration-150 hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400"
+                                    >
+                                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                                    </button>
                                 </div>
+
+                                <span class="absolute bottom-8 right-4 hidden text-xs font-medium leading-none tabular-nums text-white/80 sm:block sm:right-6 lg:right-8" x-text="String(active + 1).padStart(2, '0') + ' / {{ str_pad((string) $bannerCount, 2, '0', STR_PAD_LEFT) }}'"></span>
                             </div>
                         </div>
-
-                        <button
-                            type="button"
-                            @click="prev()"
-                            aria-label="Banner sebelumnya"
-                            class="absolute left-4 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-colors duration-150 hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:inline-flex lg:left-8"
-                        >
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-                        </button>
-                        <button
-                            type="button"
-                            @click="next()"
-                            aria-label="Banner berikutnya"
-                            class="absolute right-4 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-colors duration-150 hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:inline-flex lg:right-8"
-                        >
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-                        </button>
                     @endif
                 </div>
             </section>
@@ -377,21 +355,21 @@
                 <h2 id="statistik-heading" class="sr-only">Data sekolah singkat</h2>
                 <div class="mx-auto grid max-w-[90rem] grid-cols-2 divide-white/10 px-4 sm:px-6 lg:grid-cols-4 lg:divide-x lg:px-8">
                     @foreach ($statsList as $stat)
-                        <div class="px-2 py-8 text-center sm:py-10">
-                            <p class="text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">{{ number_format((int) $stat['value']) }}</p>
-                            <p class="mt-1 text-xs font-medium uppercase tracking-[0.18em] text-sea-200">{{ $stat['label'] }}</p>
+                        <div class="px-2 py-4 text-center sm:py-5">
+                            <p class="text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl">{{ number_format((int) $stat['value']) }}</p>
+                            <p class="mt-0.5 text-[11px] font-medium uppercase tracking-[0.18em] text-sea-200">{{ $stat['label'] }}</p>
                         </div>
                     @endforeach
                 </div>
             </section>
 
             <section id="sambutan" class="scroll-mt-24 border-b border-sea-100 bg-white">
-                <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-                    <div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-16">
-                        <figure class="mx-auto w-full max-w-sm lg:col-span-4 lg:mx-0">
+                <div class="mx-auto max-w-[90rem] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+                    <div class="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+                        <figure class="mx-auto w-full max-w-[15rem] lg:col-span-3 lg:mx-0">
                             <div class="relative">
-                                <div class="absolute -left-3 -top-3 size-16 rounded-tl-2xl border-l-2 border-t-2 border-sun-400" aria-hidden="true"></div>
-                                <div class="absolute -bottom-3 -right-3 size-16 rounded-br-2xl border-b-2 border-r-2 border-sun-400" aria-hidden="true"></div>
+                                <div class="absolute -left-2 -top-2 size-10 rounded-tl-2xl border-l-2 border-t-2 border-sun-400" aria-hidden="true"></div>
+                                <div class="absolute -bottom-2 -right-2 size-10 rounded-br-2xl border-b-2 border-r-2 border-sun-400" aria-hidden="true"></div>
 
                                 <div class="aspect-[4/5] overflow-hidden rounded-2xl bg-sea-100 ring-1 ring-sea-200">
                                     @if ($principalPhoto)
@@ -404,13 +382,13 @@
                                         >
                                     @else
                                         <div class="flex size-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-sea-100 to-sea-200 text-sea-700">
-                                            <span class="flex size-20 items-center justify-center rounded-full bg-white/70 text-2xl font-semibold text-sea-900 ring-1 ring-sea-200">KS</span>
+                                            <span class="flex size-14 items-center justify-center rounded-full bg-white/70 text-xl font-semibold text-sea-900 ring-1 ring-sea-200">KS</span>
                                             <span class="text-xs font-medium">Foto kepala sekolah</span>
                                         </div>
                                     @endif
                                 </div>
 
-                                <div class="absolute -bottom-5 left-6 inline-flex items-center gap-2 rounded-full bg-sun-400 px-4 py-2 text-xs font-semibold text-sea-950 shadow-lg shadow-sea-950/10">
+                                <div class="absolute -bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-sun-400 px-3 py-1.5 text-xs font-semibold text-sea-950 shadow-lg shadow-sea-950/10">
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z" />
                                         <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z" />
@@ -420,14 +398,14 @@
                             </div>
                         </figure>
 
-                        <div class="lg:col-span-8">
+                        <div class="lg:col-span-9">
                             <p class="text-xs font-semibold uppercase tracking-[0.22em] text-sea-600">Sambutan Kepala Sekolah</p>
                             <h2 class="mt-3 text-balance text-3xl font-semibold tracking-tight text-sea-950 sm:text-4xl">
                                 {{ $principalName }}
                             </h2>
                             <p class="mt-1 text-sm font-medium text-sea-600">{{ $principalTitle }}</p>
 
-                            <div class="mt-6 max-w-2xl space-y-4 text-base leading-relaxed text-sea-800">
+                            <div class="mt-5 space-y-4 text-base leading-relaxed text-sea-800">
                                 {!! nl2br(e($welcomeMessage)) !!}
                             </div>
 
@@ -441,111 +419,115 @@
             </section>
 
             <section id="berita" class="scroll-mt-24 border-b border-sea-100 bg-white" aria-labelledby="berita-heading">
-                <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-                    <div class="max-w-2xl">
+                <div class="mx-auto max-w-[90rem] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+                    <div class="mx-auto max-w-2xl text-center" data-reveal>
                         <p class="text-xs font-semibold uppercase tracking-[0.22em] text-sea-600">Berita &amp; Pengumuman</p>
                         <h2 id="berita-heading" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-sea-950 sm:text-4xl">Info terbaru sekolah</h2>
                     </div>
 
-                    @forelse ($beritas as $berita)
-                        <article class="mt-10 grid gap-6 rounded-2xl border border-sea-100 bg-white p-5 ring-1 ring-sea-100/60 sm:grid-cols-[16rem_1fr] sm:p-6">
-                            <div class="aspect-[16/10] overflow-hidden rounded-xl bg-sea-100 sm:aspect-auto sm:h-full sm:min-h-40">
-                                @if ($berita->imageUrl())
-                                    <img src="{{ $berita->imageUrl() }}" alt="{{ $berita->judul }}" class="size-full object-cover" loading="lazy" decoding="async">
-                                @else
-                                    <div class="flex size-full items-center justify-center bg-gradient-to-br from-sea-100 to-sea-200 px-4 text-center text-xs font-semibold uppercase tracking-[0.18em] text-sea-700">{{ $berita->kategoriLabel() }}</div>
-                                @endif
-                            </div>
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2 text-xs">
-                                    <span class="inline-flex rounded-full bg-sun-400/20 px-2.5 py-1 font-semibold text-sea-900 ring-1 ring-inset ring-sun-400/40">{{ $berita->kategoriLabel() }}</span>
-                                    <time datetime="{{ $berita->tanggal_terbit->toDateString() }}" class="font-medium text-sea-600">{{ $berita->tanggal_terbit->translatedFormat('d F Y') }}</time>
+                    <div class="mx-auto mt-10 grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        @forelse ($beritas as $berita)
+                            <article class="group relative flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-sea-100 transition-all duration-300 hover:shadow-lg hover:shadow-sea-950/10 motion-safe:hover:-translate-y-1" data-reveal>
+                                <div class="aspect-[16/10] overflow-hidden bg-sea-100">
+                                    @if ($berita->imageUrl())
+                                        <img src="{{ $berita->imageUrl() }}" alt="{{ $berita->judul }}" class="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" loading="lazy" decoding="async">
+                                    @else
+                                        <div class="flex size-full items-center justify-center bg-gradient-to-br from-sea-100 to-sea-200 px-4 text-center text-xs font-semibold uppercase tracking-[0.18em] text-sea-700">{{ $berita->kategoriLabel() }}</div>
+                                    @endif
                                 </div>
-                                <h3 class="mt-3 text-balance text-xl font-semibold tracking-tight text-sea-950">{{ $berita->judul }}</h3>
-                                <p class="mt-2 text-pretty text-sm leading-relaxed text-sea-700">{{ $berita->ringkasan ?: \Illuminate\Support\Str::limit(strip_tags((string) $berita->isi), 180) }}</p>
-                            </div>
-                        </article>
-                    @empty
-                        <p class="mt-10 rounded-2xl border border-dashed border-sea-200 bg-sea-50/60 px-6 py-10 text-center text-sm text-sea-700">Belum ada berita atau pengumuman terbaru. Silakan kembali lagi nanti.</p>
-                    @endforelse
+                                <div class="flex min-w-0 flex-1 flex-col p-5">
+                                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                                        <span class="inline-flex rounded-full bg-sun-400/20 px-2.5 py-1 font-semibold text-sea-900 ring-1 ring-inset ring-sun-400/40">{{ $berita->kategoriLabel() }}</span>
+                                        <time datetime="{{ $berita->tanggal_terbit->toDateString() }}" class="font-medium text-sea-600">{{ $berita->tanggal_terbit->translatedFormat('d F Y') }}</time>
+                                    </div>
+                                    <h3 class="mt-3 line-clamp-2 text-balance text-base font-semibold leading-snug tracking-tight text-sea-950">{{ $berita->judul }}</h3>
+                                    <p class="mt-2 line-clamp-3 text-pretty text-sm leading-relaxed text-sea-700">{{ $berita->ringkasan ?: \Illuminate\Support\Str::limit(strip_tags((string) $berita->isi), 140) }}</p>
+                                    <span class="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-medium text-sea-800 transition-colors duration-150 group-hover:text-sea-950">
+                                        Baca detail
+                                        <svg class="size-4 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                                    </span>
+                                    <a href="{{ route('publik.berita.show', $berita) }}" class="absolute inset-0 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400" aria-label="Baca detail: {{ $berita->judul }}"><span class="sr-only">Baca detail</span></a>
+                                </div>
+                            </article>
+                        @empty
+                            <p class="rounded-2xl border border-dashed border-sea-200 bg-sea-50/60 px-6 py-10 text-center text-sm text-sea-700 sm:col-span-2 lg:col-span-4">Belum ada berita atau pengumuman terbaru. Silakan kembali lagi nanti.</p>
+                        @endforelse
+                    </div>
                 </div>
             </section>
 
             <section id="agenda" class="scroll-mt-24 border-b border-sea-100 bg-sea-50/60" aria-labelledby="agenda-heading">
-                <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-                    <div class="max-w-2xl">
+                <div class="mx-auto max-w-[90rem] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+                    <div class="mx-auto max-w-2xl text-center" data-reveal>
                         <p class="text-xs font-semibold uppercase tracking-[0.22em] text-sea-600">Agenda / Kalender Akademik</p>
                         <h2 id="agenda-heading" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-sea-950 sm:text-4xl">Kegiatan &amp; tanggal penting</h2>
-                        <p class="mt-4 text-pretty text-base leading-relaxed text-sea-700">Jadwal kegiatan sekolah untuk seluruh warga sekolah.</p>
+                        <p class="mt-3 text-pretty text-base leading-relaxed text-sea-700">Jadwal kegiatan sekolah untuk seluruh warga sekolah.</p>
                     </div>
 
-                    <ul class="mt-10 divide-y divide-sea-100 rounded-2xl border border-sea-100 bg-white ring-1 ring-sea-100/60">
+                    <ul class="mx-auto mt-10 flex max-w-6xl flex-wrap justify-center gap-5">
                         @forelse ($agendas as $agenda)
-                            <li class="flex items-center gap-5 px-5 py-5 sm:px-6">
-                                <div class="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-sea-950 text-white" aria-hidden="true">
-                                    <span class="text-xl font-semibold leading-none tabular-nums">{{ $agenda->tanggal_mulai->format('d') }}</span>
-                                    <span class="mt-1 text-[10px] font-semibold uppercase tracking-widest text-sun-300">{{ $agenda->tanggal_mulai->translatedFormat('M Y') }}</span>
-                                </div>
-                                <div class="min-w-0">
-                                    <p class="font-medium text-sea-950">{{ $agenda->keterangan ?: ($agenda->tipe === 'acara' ? 'Acara Sekolah' : 'Hari Libur') }}</p>
-                                    <p class="mt-1 text-sm text-sea-600">
+                            <li class="group relative w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.834rem)]" data-reveal>
+                                <article class="flex h-full flex-col rounded-2xl bg-white p-5 ring-1 ring-sea-100 transition-all duration-300 hover:shadow-lg hover:shadow-sea-950/10 motion-safe:hover:-translate-y-1">
+                                    <div class="flex items-start gap-4">
+                                        <div class="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-sea-950 text-white" aria-hidden="true">
+                                            <span class="text-lg font-semibold leading-none tabular-nums">{{ $agenda->tanggal_mulai->format('d') }}</span>
+                                            <span class="mt-1 text-[10px] font-semibold uppercase tracking-widest text-sun-300">{{ $agenda->tanggal_mulai->translatedFormat('M Y') }}</span>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <span class="inline-flex rounded-full bg-sun-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-sea-900 ring-1 ring-inset ring-sun-400/40">{{ $agenda->tipe === 'acara' ? 'Acara' : 'Libur' }}</span>
+                                            <h3 class="mt-2 line-clamp-2 font-medium leading-snug text-sea-950">{{ $agenda->keterangan ?: ($agenda->tipe === 'acara' ? 'Acara Sekolah' : 'Hari Libur') }}</h3>
+                                        </div>
+                                    </div>
+                                    <p class="mt-4 text-sm text-sea-600">
                                         <time datetime="{{ $agenda->tanggal_mulai->toDateString() }}">{{ $agenda->tanggal_mulai->translatedFormat('l, d F Y') }}</time>
                                         @if ($agenda->tanggal_selesai->ne($agenda->tanggal_mulai))
                                             — <time datetime="{{ $agenda->tanggal_selesai->toDateString() }}">{{ $agenda->tanggal_selesai->translatedFormat('d F Y') }}</time>
                                         @endif
-                                        <span class="mx-1" aria-hidden="true">·</span>{{ $agenda->tipe === 'acara' ? 'Acara' : 'Libur' }}
                                     </p>
-                                </div>
+                                    <span class="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-medium text-sea-800 transition-colors duration-150 group-hover:text-sea-950">
+                                        Lihat detail
+                                        <svg class="size-4 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                                    </span>
+                                    <a href="{{ route('publik.agenda.show', $agenda) }}" class="absolute inset-0 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400" aria-label="Lihat detail agenda: {{ $agenda->keterangan ?: ($agenda->tipe === 'acara' ? 'Acara Sekolah' : 'Hari Libur') }}"><span class="sr-only">Lihat detail</span></a>
+                                </article>
                             </li>
                         @empty
-                            <li class="px-6 py-10 text-center text-sm text-sea-700">Belum ada agenda mendatang.</li>
+                            <li class="w-full rounded-2xl border border-dashed border-sea-200 bg-white px-6 py-10 text-center text-sm text-sea-700">Belum ada agenda mendatang.</li>
                         @endforelse
                     </ul>
                 </div>
             </section>
 
             <section id="galeri" class="scroll-mt-24 border-b border-sea-100 bg-white" aria-labelledby="galeri-heading">
-                <div class="mx-auto max-w-[90rem] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-                    <div class="max-w-2xl">
+                <div class="mx-auto max-w-[90rem] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+                    <div class="mx-auto max-w-2xl text-center" data-reveal>
                         <p class="text-xs font-semibold uppercase tracking-[0.22em] text-sea-600">Galeri</p>
                         <h2 id="galeri-heading" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-sea-950 sm:text-4xl">Momen kegiatan sekolah</h2>
                     </div>
 
                     @if ($galeris->isNotEmpty())
-                        <div x-data="{ selected: null }" class="mt-10">
-                            <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                @foreach ($galeris as $galeri)
-                                    <li>
-                                        @if ($galeri->isVideo() && $galeri->youtubeEmbedUrl())
-                                            <button type="button" @click="selected = $event.currentTarget.dataset.src" data-src="{{ $galeri->youtubeEmbedUrl() }}" class="group relative block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-sea-950 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400" aria-label="Putar video {{ $galeri->judul ?: 'kegiatan sekolah' }}">
-                                                @if ($galeri->imageUrl())
-                                                    <img src="{{ $galeri->imageUrl() }}" alt="{{ $galeri->alt_text ?: $galeri->judul }}" class="size-full object-cover opacity-80 transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" decoding="async">
-                                                @endif
-                                                <span class="absolute inset-0 flex items-center justify-center"><span class="flex size-14 items-center justify-center rounded-full bg-sun-400 text-sea-950 shadow-lg"><svg class="ml-0.5 size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m7 4 13 8-13 8z" /></svg></span></span>
-                                                @if ($galeri->judul)<span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-sea-950/85 to-transparent px-4 pb-3 pt-10 text-sm font-medium text-white">{{ $galeri->judul }}</span>@endif
-                                            </button>
-                                        @elseif ($galeri->imageUrl())
-                                            <button type="button" @click="selected = $event.currentTarget.dataset.src" data-src="{{ $galeri->imageUrl() }}" class="group relative block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-sea-100 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400" aria-label="Perbesar foto {{ $galeri->judul ?: $galeri->alt_text ?: 'kegiatan sekolah' }}">
-                                                <img src="{{ $galeri->imageUrl() }}" alt="{{ $galeri->alt_text ?: $galeri->judul ?: 'Foto kegiatan SMPN 3 Cipatat' }}" class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" decoding="async">
-                                                @if ($galeri->judul)<span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-sea-950/85 to-transparent px-4 pb-3 pt-10 text-sm font-medium text-white">{{ $galeri->judul }}</span>@endif
-                                            </button>
+                        <ul class="mx-auto mt-10 grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($galeris as $galeri)
+                                <li data-reveal>
+                                    <a href="{{ route('publik.galeri.show', $galeri) }}" class="group relative block aspect-[16/10] overflow-hidden rounded-2xl bg-sea-950 text-left ring-1 ring-sea-100 transition-all duration-300 hover:shadow-lg hover:shadow-sea-950/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400 motion-safe:hover:-translate-y-1" aria-label="Lihat detail galeri: {{ $galeri->judul ?: ($galeri->alt_text ?: 'kegiatan sekolah') }}">
+                                        @if ($galeri->imageUrl())
+                                            <img src="{{ $galeri->imageUrl() }}" alt="{{ $galeri->alt_text ?: $galeri->judul ?: 'Foto kegiatan SMPN 3 Cipatat' }}" class="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none {{ $galeri->isVideo() ? 'opacity-80' : '' }}" loading="lazy" decoding="async">
+                                        @elseif ($galeri->isVideo())
+                                            <span class="absolute inset-0 bg-sea-950" aria-hidden="true"></span>
                                         @endif
-                                    </li>
-                                @endforeach
-                            </ul>
-
-                            <div x-show="selected" x-cloak @keydown.escape.window="selected = null" class="fixed inset-0 z-50 flex items-center justify-center bg-sea-950/90 p-4" role="dialog" aria-modal="true">
-                                <button type="button" @click="selected = null" class="absolute right-4 top-4 inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white hover:text-sea-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" aria-label="Tutup galeri"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
-                                <template x-if="selected && selected.includes('youtube.com/embed')">
-                                    <iframe :src="selected" class="aspect-video w-full max-w-4xl rounded-xl bg-black" title="Video kegiatan sekolah" frameborder="0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-                                </template>
-                                <template x-if="selected && ! selected.includes('youtube.com/embed')">
-                                    <img :src="selected" alt="" class="max-h-[85vh] w-auto max-w-full rounded-xl object-contain">
-                                </template>
-                            </div>
-                        </div>
+                                        @if ($galeri->isVideo())
+                                            <span class="absolute inset-0 flex items-center justify-center"><span class="flex size-12 items-center justify-center rounded-full bg-sun-400 text-sea-950 shadow-lg transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"><svg class="ml-0.5 size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m7 4 13 8-13 8z" /></svg></span></span>
+                                        @endif
+                                        <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-sea-950/90 via-sea-950/40 to-transparent px-4 pb-3 pt-10">
+                                            @if ($galeri->judul)<span class="block truncate text-sm font-medium text-white">{{ $galeri->judul }}</span>@endif
+                                            <span class="mt-0.5 block text-xs font-medium text-sea-100">Lihat detail</span>
+                                        </span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
                     @else
-                        <p class="mt-10 rounded-2xl border border-dashed border-sea-200 bg-sea-50/60 px-6 py-10 text-center text-sm text-sea-700">Galeri kegiatan akan segera ditampilkan di sini.</p>
+                        <p class="mx-auto mt-10 max-w-6xl rounded-2xl border border-dashed border-sea-200 bg-sea-50/60 px-6 py-10 text-center text-sm text-sea-700">Galeri kegiatan akan segera ditampilkan di sini.</p>
                     @endif
                 </div>
             </section>
@@ -672,13 +654,17 @@
                 <div class="grid gap-10 lg:grid-cols-12">
                     <div class="lg:col-span-5">
                         <a href="{{ url('/') }}" class="flex w-fit items-center gap-2 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-400" aria-label="SMPN 3 Cipatat, beranda">
-                            <span class="flex size-8 items-center justify-center rounded-lg bg-sun-400 text-sea-950">
-                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
-                                    <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
-                                    <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
-                                </svg>
-                            </span>
+                            @if ($schoolLogo)
+                                <img src="{{ $schoolLogo }}" alt="Logo SMPN 3 Cipatat" class="size-9 shrink-0 rounded-lg object-contain">
+                            @else
+                                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sun-400 text-sea-950">
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+                                        <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+                                        <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+                                    </svg>
+                                </span>
+                            @endif
                             <span class="text-[15px] font-semibold tracking-tight text-white">SMPN 3 Cipatat</span>
                         </a>
                         <p class="mt-4 max-w-sm text-sm leading-relaxed text-sea-200">{{ $tagline }}</p>
@@ -733,5 +719,28 @@
                 </div>
             </div>
         </footer>
+
+<<<<<<< HEAD
+        <script>
+            (() => {
+                const items = document.querySelectorAll('[data-reveal]');
+                if (!items.length) return;
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+
+                items.forEach((item) => item.classList.add('reveal'));
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-visible');
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12 });
+                items.forEach((item) => observer.observe(item));
+            })();
+        </script>
+=======
+        <x-toast-alerts />
+>>>>>>> f6ddab409ab44c69fa84f464995ddb566f1248cc
     </body>
 </html>

@@ -309,9 +309,28 @@
         this.modalHapusSemua = true;
     },
 
-    openDelete(item) {
-        this.currentGuru = item;
-        this.deleteModal = true;
+    openDelete(nama, url) {
+        const pesan = `Data guru ${nama} beserta seluruh riwayat dan akun login yang terhubung akan dihapus permanen.`;
+
+        if (typeof window.Swal === 'function') {
+            window.Swal.fire({
+                title: 'Hapus Data Guru?',
+                text: pesan,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Hapus Data',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.submitDelete(url);
+                }
+            });
+        } else if (window.confirm(`Hapus data guru ${nama}?`)) {
+            this.submitDelete(url);
+        }
     },
 
     confirmToggleStatus(nama, url) {
@@ -398,47 +417,30 @@
 
         document.body.appendChild(form);
         form.submit();
+    },
+
+    submitDelete(url) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+
+        const csrfToken = document.querySelector('meta[name=csrf-token]').getAttribute('content');
+        const csrfInput = document.createElement('input');
+        csrfInput.type = 'hidden';
+        csrfInput.name = '_token';
+        csrfInput.value = csrfToken;
+        form.appendChild(csrfInput);
+
+        const methodInput = document.createElement('input');
+        methodInput.type = 'hidden';
+        methodInput.name = '_method';
+        methodInput.value = 'DELETE';
+        form.appendChild(methodInput);
+
+        document.body.appendChild(form);
+        form.submit();
     }
 }">
-
-    {{-- ALERT FLASH MESSAGES --}}
-    @if(session('success'))
-        <div 
-            x-data="{ show: true }" 
-            x-show="show" 
-            x-transition:enter="transition ease-out duration-200"
-            x-transition:enter-start="opacity-0 -translate-y-2"
-            x-transition:enter-end="opacity-100 translate-y-0"
-            class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200/90 bg-emerald-50/90 px-4 py-3 text-emerald-800 shadow-sm"
-        >
-            <div class="flex items-center gap-3 text-xs md:text-sm font-medium">
-                <i class="fa-solid fa-circle-check text-emerald-500 text-base shrink-0"></i>
-                <span>{{ session('success') }}</span>
-            </div>
-            <button @click="show = false" type="button" class="text-emerald-500 hover:text-emerald-800 text-xs">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div 
-            x-data="{ show: true }" 
-            x-show="show" 
-            x-transition:enter="transition ease-out duration-200"
-            x-transition:enter-start="opacity-0 -translate-y-2"
-            x-transition:enter-end="opacity-100 translate-y-0"
-            class="flex items-start justify-between gap-3 rounded-xl border border-rose-200/90 bg-rose-50/90 px-4 py-3 text-rose-800 shadow-sm"
-        >
-            <div class="flex items-start gap-3 text-xs md:text-sm">
-                <i class="fa-solid fa-circle-exclamation text-rose-500 text-base mt-0.5 shrink-0"></i>
-                <p class="font-semibold">{{ session('error') }}</p>
-            </div>
-            <button @click="show = false" type="button" class="text-rose-500 hover:text-rose-800 text-xs">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-    @endif
 
     @if(session('import_warnings') && count(session('import_warnings')) > 0)
         <div x-data="{ show: true, open: false }" x-show="show" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
@@ -773,8 +775,8 @@
                                     {{-- Hapus --}}
                                     <button
                                         type="button"
-                                        @click="openDelete({{ json_encode($guru) }})"
-                                        class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-rose-300 hover:text-rose-600"
+                                        @click="openDelete(@js($guru->nama_lengkap), @js(route('admin.guru.destroy', $guru)))"
+                                        class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-rose-300 hover:text-rose-600"
                                         title="Hapus Data Guru"
                                     >
                                         <i class="fa-solid fa-trash text-xs"></i>
@@ -814,64 +816,6 @@
                 {{ $gurus->links() }}
             </div>
         @endif
-    </div>
-
-    {{-- MODAL HAPUS GURU --}}
-    <div
-        x-show="deleteModal"
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0"
-        x-transition:enter-end="opacity-100"
-        x-transition:leave="transition ease-in duration-100"
-        x-transition:leave-start="opacity-100"
-        x-transition:leave-end="opacity-0"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50"
-        style="display: none;"
-    >
-        <div
-            x-show="deleteModal"
-            x-transition:enter="transition ease-out duration-150"
-            x-transition:enter-start="opacity-0 scale-95"
-            x-transition:enter-end="opacity-100 scale-100"
-            x-transition:leave="transition ease-in duration-100"
-            x-transition:leave-start="opacity-100 scale-100"
-            x-transition:leave-end="opacity-0 scale-95"
-            @click.outside="deleteModal = false"
-            class="w-full max-w-md rounded-lg bg-white p-5 shadow-xl border border-slate-200"
-        >
-            <div class="flex items-center gap-3">
-                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-rose-50 text-rose-600 border border-rose-100">
-                    <i class="fa-solid fa-triangle-exclamation text-sm"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-slate-900">Hapus Data Guru?</h3>
-                    <p class="text-xs text-slate-500">Tindakan ini tidak dapat dibatalkan.</p>
-                </div>
-            </div>
-
-            <p class="mt-3 text-xs text-slate-600 leading-relaxed">
-                Apakah Anda yakin ingin menghapus data guru <b class="text-slate-900" x-text="currentGuru ? currentGuru.nama_lengkap : ''"></b>? 
-                Semua data identitas, riwayat, dan akun login yang terhubung juga akan dihapus.
-            </p>
-
-            <form method="POST" :action="'{{ url('admin/guru') }}/' + (currentGuru ? currentGuru.id : '')" class="mt-4 flex items-center justify-end gap-2">
-                @csrf
-                @method('DELETE')
-                <button
-                    type="button"
-                    @click="deleteModal = false"
-                    class="rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
-                >
-                    Batal
-                </button>
-                <button
-                    type="submit"
-                    class="rounded-md bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 shadow-sm transition"
-                >
-                    Ya, Hapus Data
-                </button>
-            </form>
-        </div>
     </div>
 
     {{-- MODAL IMPORT DATA GURU --}}

@@ -232,7 +232,7 @@ return [
         ],
         'siswa' => [
             'dashboard' => ['view'],
-            'portal_siswa' => ['view', 'update'],
+            'portal_siswa' => ['view', 'create', 'update', 'delete'],
         ],
     ],
 ];

@@ -145,7 +145,15 @@
             .catch(err => {
                 console.error(err);
                 this.quickViewLoading = false;
-                alert('Gagal memuat data siswa kelas.');
+                this.quickViewModal = false;
+                const pesan = 'Gagal memuat data siswa kelas.';
+                if (typeof window.showToast === 'function') {
+                    window.showToast('error', pesan);
+                } else if (typeof window.Swal === 'function') {
+                    window.Swal.fire({ icon: 'error', title: 'Gagal Memuat Data', text: pesan, confirmButtonColor: '#1e40af' });
+                } else {
+                    window.alert(pesan);
+                }
             });
     }
 }">

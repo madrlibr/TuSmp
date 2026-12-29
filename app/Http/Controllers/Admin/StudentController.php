@@ -10,9 +10,11 @@ use App\Models\StudentDocumentSubmission;
 use App\Models\Tingkat;
 use App\Models\User;
 use App\Services\Absensi\KartuSiswaService;
+use App\Services\Akademik\BukuIndukSiswaService;
 use App\Services\StudentDataService;
 use App\Support\AvatarImageHelper;
 use App\Support\StudentSpreadsheetHelper;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -355,9 +357,6 @@ class StudentController extends Controller
     }
 
     /**
-     * Show Halaman 1: Data Siswa (Identitas, Tempat Tinggal, Kesehatan).
-     */
-    /**
      * Show the student attendance card (front & back) for viewing/printing.
      */
     public function kartu(Student $student): View
@@ -368,6 +367,26 @@ class StudentController extends Controller
             'student' => $student,
             'card' => $card,
         ]);
+    }
+
+    /**
+     * Preview or download the student's official Buku Induk Peserta Didik (SMPN) as a PDF.
+     */
+    public function bukuInduk(Request $request, Student $student, BukuIndukSiswaService $bukuIndukService): Response|View
+    {
+        $payload = $bukuIndukService->buildPayload($student);
+
+        if ($request->boolean('download')) {
+            $filename = $bukuIndukService->downloadFilename($student);
+
+            return Pdf::loadView('admin.students.buku-induk-pdf', $payload)
+                ->setPaper('a4', 'portrait')
+                ->download($filename);
+        }
+
+        return view('admin.students.buku-induk-preview', array_merge($payload, [
+            'downloadUrl' => route('admin.students.buku-induk', ['student' => $student, 'download' => 1]),
+        ]));
     }
 
     public function edit(Request $request, Student $student): View

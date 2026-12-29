@@ -12,9 +12,11 @@
     }
 
     $toastError = session('toast_error') ?: session('error') ?: ($errors->any() ? $errors->first() : null);
+    $toastWarning = session('toast_warning') ?: session('warning');
+    $toastInfo = session('toast_info') ?: session('info');
 @endphp
 
-@if ($toastSuccess || $toastError)
+@if ($toastSuccess || $toastError || $toastWarning || $toastInfo)
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof window.showToast !== 'function') {
@@ -27,6 +29,14 @@
 
             @if ($toastError)
                 window.showToast('error', @js($toastError));
+            @endif
+
+            @if ($toastWarning)
+                window.showToast('warning', @js($toastWarning));
+            @endif
+
+            @if ($toastInfo)
+                window.showToast('info', @js($toastInfo));
             @endif
         });
     </script>

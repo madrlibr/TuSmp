@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Rbac\HakAksesService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +22,20 @@ class RbacModule extends Model
         'urutan',
         'is_active',
     ];
+
+    /**
+     * Flush RBAC cache when module metadata or active state changes.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (): void {
+            app(HakAksesService::class)->flushAllCache();
+        });
+
+        static::deleted(function (): void {
+            app(HakAksesService::class)->flushAllCache();
+        });
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -57,5 +72,13 @@ class RbacModule extends Model
     public function permissions(): HasMany
     {
         return $this->hasMany(RbacPermission::class, 'rbac_module_id');
+    }
+
+    /**
+     * Get the role-level default permission overrides for this module.
+     */
+    public function rolePermissions(): HasMany
+    {
+        return $this->hasMany(RbacRolePermission::class, 'rbac_module_id');
     }
 }
