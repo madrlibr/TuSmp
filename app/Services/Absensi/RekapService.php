@@ -3,6 +3,7 @@
 namespace App\Services\Absensi;
 
 use App\Models\Absensi;
+use App\Models\AbsensiGuruSlot;
 use App\Models\Kelas;
 use App\Models\SchoolProfile;
 use App\Models\Student;
@@ -504,6 +505,43 @@ final class RekapService
             }
         }
 
+        // Slot QR guru (2 scan/jam pelajaran) melengkapi status harian bila
+        // tidak ada catatan sakit/izin eksplisit di tabel absensi.
+        $slotCounts = [];
+        $slotQuery = AbsensiGuruSlot::query()
+            ->select(['user_id', 'tanggal', 'status', 'waktu_masuk', 'waktu_selesai'])
+            ->whereBetween('tanggal', [$mulai->toDateString(), $akhir->toDateString()]);
+
+        foreach ($slotQuery->get() as $slot) {
+            $userId = (int) $slot->user_id;
+            $tanggalStr = $slot->tanggal->toDateString();
+            $slotCounts[$userId] ??= ['hadir' => 0, 'sakit' => 0, 'izin' => 0, 'belum_lengkap' => 0];
+
+            if ($slot->isLengkap()) {
+                $slotCounts[$userId]['hadir']++;
+
+                if (! isset($indexHari[$userId][$tanggalStr])) {
+                    $indexHari[$userId][$tanggalStr] = Absensi::STATUS_HADIR;
+                }
+            } elseif (in_array($slot->status, [AbsensiGuruSlot::STATUS_SAKIT, AbsensiGuruSlot::STATUS_IZIN], true)) {
+                $slotCounts[$userId][$slot->status]++;
+            } else {
+                $slotCounts[$userId]['belum_lengkap']++;
+            }
+        }
+
+        // Hitung ulang indeks status agar mengikuti gabungan absensi + slot.
+        $indexStatus = [];
+        foreach ($indexHari as $userId => $perTanggal) {
+            foreach ($perTanggal as $status) {
+                $kodeStatus = $kode[$status] ?? null;
+
+                if ($kodeStatus !== null) {
+                    $indexStatus[$userId][$kodeStatus] = ($indexStatus[$userId][$kodeStatus] ?? 0) + 1;
+                }
+            }
+        }
+
         $rows = [];
         $rekapitulasi = ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
 
@@ -538,6 +576,7 @@ final class RekapService
                 'counts' => $counts,
                 'total' => $total,
                 'persen' => $total > 0 ? round(($counts['H'] + $counts['T']) / $total * 100, 1) : 0,
+                'slotCounts' => $slotCounts[$guru->id] ?? ['hadir' => 0, 'sakit' => 0, 'izin' => 0, 'belum_lengkap' => 0],
             ];
         }
 

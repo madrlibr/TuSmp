@@ -195,20 +195,20 @@ class KoreksiMassalTest extends TestCase
             'user_id' => $guru->id,
             'mode' => Absensi::MODE_MASUK,
             'waktu' => '2026-12-14 07:00:00',
-            'status' => Absensi::STATUS_ALPA,
+            'status' => Absensi::STATUS_IZIN,
         ]);
 
         $this->actingAs($admin)
             ->post(route('admin.koreksi-massal.apply'), [
                 'tanggal_mulai' => '2026-12-14',
                 'tanggal_selesai' => '2026-12-14',
-                'status' => Absensi::STATUS_ALPA,
+                'status' => Absensi::STATUS_IZIN,
                 'status_baru' => Absensi::STATUS_HADIR,
                 'alasan' => 'Koreksi semua',
             ])
             ->assertSessionHas('toast_success');
 
-        $this->assertSame(1, Absensi::where('status', Absensi::STATUS_ALPA)->count());
+        $this->assertSame(1, Absensi::where('status', Absensi::STATUS_IZIN)->count());
         $this->assertSame(0, AbsensiKoreksiLog::count());
     }
 

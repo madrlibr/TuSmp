@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Absensi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Absensi;
+use App\Models\AbsensiGuruSlot;
 use App\Models\Kelas;
 use App\Models\SchoolProfile;
 use App\Models\TahunAjaran;
@@ -105,6 +106,16 @@ class RekapController extends Controller
             'laporan' => $this->rekapService->laporanGuru($filters),
             'filters' => $filters,
             'tahunAjarans' => TahunAjaran::query()->select(['id', 'nama'])->orderByDesc('tanggal_mulai')->get(),
+            'slotBelumSelesai' => AbsensiGuruSlot::query()
+                ->with(['user:id,name', 'kelas:id,nama_kelas', 'mataPelajaran:id,nama_mata_pelajaran', 'jamPelajaran:id,urutan'])
+                ->where('status', AbsensiGuruSlot::STATUS_HADIR)
+                ->whereNotNull('waktu_masuk')
+                ->whereNull('waktu_selesai')
+                ->whereDate('tanggal', '>=', Carbon::now('Asia/Jakarta')->subDays(7)->toDateString())
+                ->orderByDesc('tanggal')
+                ->orderBy('id')
+                ->limit(30)
+                ->get(),
         ]);
     }
 

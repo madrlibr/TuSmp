@@ -66,8 +66,39 @@
                 @endforeach
                 <div class="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">Total <span class="font-semibold tabular-nums">{{ $totalCatatan }}</span></div>
                 <div class="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Kehadiran <span class="font-semibold tabular-nums">{{ $totalCatatan > 0 ? round($hadir / $totalCatatan * 100, 1) : 0 }}%</span></div>
+                @php $slotRekap = collect($laporan['reports'][0]['rows'] ?? [])->sum(fn ($row) => $row['slotCounts']['hadir'] ?? 0); @endphp
+                <div class="rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-800">Slot Hadir Lengkap <span class="font-semibold tabular-nums">{{ $slotRekap }}</span></div>
             </div>
         </div>
+
+        @if($slotBelumSelesai->isNotEmpty())
+            <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                <div class="border-b border-slate-200 px-4 py-3">
+                    <p class="text-sm font-semibold text-slate-900">Slot Guru Belum Selesai (7 Hari Terakhir)</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Guru sudah scan masuk namun belum scan selesai; Admin dapat menutup slot dengan alasan yang tercatat di audit.</p>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    @foreach($slotBelumSelesai as $slot)
+                        <form method="POST" action="{{ route('admin.guru.slots.koreksi', $slot) }}" class="flex flex-wrap items-center gap-3 px-4 py-3">
+                            @csrf
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold text-slate-900">{{ $slot->user?->name ?? '-' }}</p>
+                                <p class="text-xs text-slate-500">{{ $slot->tanggal?->translatedFormat('d F Y') }} · Jam {{ $slot->jamPelajaran?->urutan ?? '-' }} · {{ $slot->kelas?->nama_kelas ?? '-' }} · {{ $slot->mataPelajaran?->nama_mata_pelajaran ?? '-' }} · masuk {{ $slot->waktu_masuk?->format('H:i') }}</p>
+                            </div>
+                            <div>
+                                <label for="selesai-{{ $slot->id }}" class="sr-only">Waktu selesai</label>
+                                <input id="selesai-{{ $slot->id }}" name="waktu_selesai" type="datetime-local" value="{{ now('Asia/Jakarta')->format('Y-m-d\TH:i') }}" required class="block h-9 rounded-lg border-0 bg-slate-50 px-2.5 text-xs text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <label for="alasan-{{ $slot->id }}" class="sr-only">Alasan penutupan slot</label>
+                                <input id="alasan-{{ $slot->id }}" name="alasan" type="text" maxlength="500" placeholder="Alasan penutupan slot" required class="block h-9 w-full rounded-lg border-0 bg-slate-50 px-2.5 text-xs text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800" />
+                            </div>
+                            <button type="submit" class="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg bg-blue-800 px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">Tutup Slot</button>
+                        </form>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
             <div class="border-b border-slate-200 px-4 py-3">

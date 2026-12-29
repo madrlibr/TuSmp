@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 
 class AbsensiGuruSlot extends Model
@@ -130,5 +131,10 @@ class AbsensiGuruSlot extends Model
     public function jamPelajaran(): BelongsTo
     {
         return $this->belongsTo(JamPelajaran::class, 'jam_pelajaran_id');
+    }
+
+    public function koreksiLogs(): HasMany
+    {
+        return $this->hasMany(AbsensiGuruSlotLog::class, 'slot_id');
     }
 }

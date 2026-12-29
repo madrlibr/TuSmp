@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Absensi\AbsensiMandiriGuruController;
+use App\Http\Controllers\Absensi\KoreksiSlotGuruController;
 use App\Http\Controllers\Absensi\CetakKartuController;
 use App\Http\Controllers\Absensi\ImportAbsensiController;
 use App\Http\Controllers\Absensi\JadwalHarianController;
@@ -188,6 +189,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('permission:absensi_rekap,view')->group(function () {
         Route::get('absensi/rekap', [RekapController::class, 'index'])->name('admin.rekap.index');
         Route::get('absensi/rekap/pratinjau', [RekapController::class, 'preview'])->name('admin.rekap.preview');
+        Route::post('absensi/guru/slots/{slot}/koreksi', [KoreksiSlotGuruController::class, 'update'])
+            ->middleware('role:'.User::ROLE_ADMIN)
+            ->name('admin.guru.slots.koreksi');
         Route::get('absensi/rekap/guru', [RekapController::class, 'indexGuru'])->name('admin.rekap.guru.index');
         Route::get('absensi/rekap/guru/pratinjau', [RekapController::class, 'previewGuru'])->name('admin.rekap.guru.preview');
         Route::get('absensi/rekap/guru/export-pdf', [RekapController::class, 'exportPdfGuru'])->name('admin.rekap.guru.export-pdf');
@@ -295,13 +299,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('baris', [JadwalPelajaranController::class, 'clearRow'])->name('row.clear');
         });
 
-        Route::patch('kelas/bulk-tingkat', [KelasController::class, 'bulkUpdateTingkat'])->name('kelas.bulk-tingkat');
-        Route::delete('kelas/bulk-destroy', [KelasController::class, 'bulkDestroy'])->name('kelas.bulk-destroy');
-        Route::delete('kelas/destroy-all', [KelasController::class, 'destroyAll'])->name('kelas.destroy-all');
-        Route::get('kelas/{kelas}/qr', [KelasController::class, 'qr'])->name('kelas.qr');
-        Route::post('kelas/{kelas}/qr/reset', [KelasController::class, 'resetQr'])->name('kelas.qr.reset');
-        Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
-        Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);
+        Route::middleware('permission:kelas')->group(function () {
+            Route::patch('kelas/bulk-tingkat', [KelasController::class, 'bulkUpdateTingkat'])->name('kelas.bulk-tingkat');
+            Route::delete('kelas/bulk-destroy', [KelasController::class, 'bulkDestroy'])->name('kelas.bulk-destroy');
+            Route::delete('kelas/destroy-all', [KelasController::class, 'destroyAll'])->name('kelas.destroy-all');
+            Route::get('kelas/{kelas}/qr', [KelasController::class, 'qr'])->name('kelas.qr');
+            Route::post('kelas/{kelas}/qr/reset', [KelasController::class, 'resetQr'])->name('kelas.qr.reset');
+            Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
+        });
 
         Route::middleware('permission:documents')->group(function () {
             Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);

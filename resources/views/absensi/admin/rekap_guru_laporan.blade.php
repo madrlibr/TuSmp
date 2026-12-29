@@ -9,6 +9,12 @@
     $hari = $laporan['reports'][0]['hari'] ?? [];
     $baris = $laporan['reports'][0]['rows'] ?? [];
     $rekap = $laporan['summaryGroups'][0]['rekapitulasi'] ?? ['H' => 0, 'T' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
+    $slotRekap = ['hadir' => 0, 'sakit' => 0, 'izin' => 0];
+    foreach ($laporan['reports'][0]['rows'] ?? [] as $barisRekap) {
+        foreach ($slotRekap as $kunciSlot => $nilaiSlot) {
+            $slotRekap[$kunciSlot] += $barisRekap['slotCounts'][$kunciSlot] ?? 0;
+        }
+    }
 @endphp
 
 <div class="class-sheet">
@@ -133,7 +139,8 @@
             <td class="sig-center">
                 <div class="rekap-box">
                     <strong>Rekapitulasi:</strong><br>
-                    H: {{ $rekap['H'] }} | T: {{ $rekap['T'] }} | S: {{ $rekap['S'] }} | I: {{ $rekap['I'] }} | A: {{ $rekap['A'] }}
+                    H: {{ $rekap['H'] }} | T: {{ $rekap['T'] }} | S: {{ $rekap['S'] }} | I: {{ $rekap['I'] }} | A: {{ $rekap['A'] }}<br>
+                    Slot hadir: {{ $slotRekap['hadir'] }} | sakit: {{ $slotRekap['sakit'] }} | izin: {{ $slotRekap['izin'] }}
                 </div>
             </td>
             <td class="sig-right">
