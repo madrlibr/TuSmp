@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Rbac\HakAksesService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -20,6 +21,20 @@ class RbacPermission extends Model
         'can_update',
         'can_delete',
     ];
+
+    /**
+     * Flush cached user permissions whenever an override changes.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (self $permission): void {
+            app(HakAksesService::class)->flushUserCache((int) $permission->user_id);
+        });
+
+        static::deleted(function (self $permission): void {
+            app(HakAksesService::class)->flushUserCache((int) $permission->user_id);
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

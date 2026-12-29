@@ -946,7 +946,7 @@
                         startGenerating();
                     }
                 });
-            } else {
+            } else if (window.confirm('Apakah Anda yakin ingin generate NIPD pada siswa ' + studentName + '?')) {
                 startGenerating();
             }
         });

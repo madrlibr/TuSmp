@@ -83,7 +83,7 @@
                                         >
                                             Edit
                                         </a>
-                                        <form method="POST" action="{{ route('admin.tahun-ajaran.destroy', $item) }}" class="inline">
+                                        <form method="POST" action="{{ route('admin.tahun-ajaran.destroy', $item) }}" class="inline delete-tahun-ajaran-form" data-nama="{{ $item->nama }} ({{ ucfirst($item->semester) }})">
                                             @csrf
                                             @method('DELETE')
                                             <button
@@ -114,4 +114,33 @@
             @endif
         </div>
     </div>
+
+    <script>
+        document.querySelectorAll('.delete-tahun-ajaran-form').forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                const nama = form.getAttribute('data-nama') || 'tahun ajaran ini';
+
+                if (typeof window.Swal === 'function') {
+                    window.Swal.fire({
+                        title: 'Hapus tahun ajaran?',
+                        text: 'Data tahun ajaran ' + nama + ' akan dihapus permanen.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#64748b',
+                        confirmButtonText: 'Ya, hapus',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true,
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                } else if (window.confirm('Hapus tahun ajaran ' + nama + '?')) {
+                    form.submit();
+                }
+            });
+        });
+    </script>
 </x-app-layout>

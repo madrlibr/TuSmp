@@ -135,12 +135,12 @@
                     <p id="scan-lokasi-status" role="status" class="mt-1 text-xs text-slate-600"></p>
                 </div>
 
-                @if (Auth::user()->hasRole('admin'))
+                @akses('absensi_scan', 'update')
                     <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 text-sm text-amber-900">
                         <input type="checkbox" name="piket_override" value="1" class="size-4 rounded border-amber-300 text-blue-800 focus:ring-blue-800">
                         <span>Mode Piket (paksa catat) — untuk siswa yang terlambat setelah batas auto-alpa. Status tetap tercatat sebagai terlambat.</span>
                     </label>
-                @endif
+                @endakses
             </div>
         </form>
 
@@ -193,9 +193,9 @@
                 <div class="rounded-xl bg-white p-4 text-xs text-slate-600 shadow-xs ring-1 ring-slate-200/80">
                     <p class="font-semibold text-slate-800">Lokasi Sekolah</p>
                     <p class="mt-1 tabular-nums">{{ $pengaturan->sekolah_latitude }}, {{ $pengaturan->sekolah_longitude }} · radius {{ $pengaturan->radius_izin_scan }} m</p>
-                    @if (Auth::user()->hasRole('admin'))
+                    @akses('pengaturan_lokasi', 'view')
                         <a href="{{ route('admin.pengaturan-lokasi.index') }}" class="mt-2 inline-flex items-center gap-1 font-medium text-blue-800 hover:underline">Ubah lokasi sekolah</a>
-                    @endif
+                    @endakses
                 </div>
             @endif
         </aside>

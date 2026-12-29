@@ -53,6 +53,7 @@
                             <div class="flex justify-end"><button type="submit" class="inline-flex h-9 cursor-pointer items-center rounded-lg bg-blue-800 px-4 text-sm font-medium text-white hover:bg-blue-900">Tambah Berita</button></div>
                             @error('judul')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
                         </form>
+<<<<<<< HEAD
                     </div>
                 </div>
 
@@ -134,6 +135,9 @@
                                 </form>
                             </div>
                         </div>
+=======
+                        <form method="POST" action="{{ route('admin.profile_sekolah.berita.destroy', $berita) }}" class="delete-berita-form" data-judul="{{ $berita->judul }}">@csrf @method('DELETE')<button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-red-600 hover:text-red-700">Hapus berita</button></form>
+>>>>>>> f6ddab409ab44c69fa84f464995ddb566f1248cc
                     @empty
                         <p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">Belum ada berita{{ filled($search) ? ' yang cocok dengan pencarian' : '' }}. Tambahkan melalui formulir di atas.</p>
                     @endforelse
@@ -150,6 +154,7 @@
     </div>
 
     <script>
+<<<<<<< HEAD
         document.querySelectorAll('.delete-confirm-form').forEach(function (form) {
             form.addEventListener('submit', function (event) {
                 const message = form.getAttribute('data-confirm-message') || 'Hapus data ini?';
@@ -169,6 +174,31 @@
                     });
                 } else if (! window.confirm(message)) {
                     event.preventDefault();
+=======
+        document.querySelectorAll('.delete-berita-form').forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                const judul = form.getAttribute('data-judul') || 'berita ini';
+
+                if (typeof window.Swal === 'function') {
+                    window.Swal.fire({
+                        title: 'Hapus berita?',
+                        text: 'Berita "' + judul + '" akan dihapus permanen.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#64748b',
+                        confirmButtonText: 'Ya, hapus',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true,
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                } else if (window.confirm('Hapus berita "' + judul + '"?')) {
+                    form.submit();
+>>>>>>> f6ddab409ab44c69fa84f464995ddb566f1248cc
                 }
             });
         });

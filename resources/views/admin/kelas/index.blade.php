@@ -395,19 +395,53 @@
             });
 
             bulkTingkatForm?.addEventListener('submit', function (event) {
+                event.preventDefault();
                 const selectedIds = getSelectedIds();
                 if (selectedIds.length === 0) {
-                    event.preventDefault();
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('warning', 'Pilih minimal satu kelas terlebih dahulu.');
+                    }
                     return;
                 }
 
                 if (!bulkTingkatSelect || !bulkTingkatSelect.value) {
-                    event.preventDefault();
                     bulkTingkatSelect?.focus();
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('warning', 'Pilih tingkat tujuan terlebih dahulu.');
+                    }
                     return;
                 }
 
                 renderHiddenInputs(bulkTingkatInputs, selectedIds);
+
+                const isKosongkan = bulkTingkatSelect.value === 'none';
+                const targetText = bulkTingkatSelect.options[bulkTingkatSelect.selectedIndex]?.text || '';
+                const confirmMsg = isKosongkan
+                    ? 'Kosongkan tingkat pada ' + selectedIds.length + ' kelas yang dipilih?'
+                    : 'Ubah tingkat ' + selectedIds.length + ' kelas terpilih menjadi ' + targetText + '?';
+
+                if (typeof window.Swal !== 'function') {
+                    if (window.confirm(confirmMsg)) {
+                        bulkTingkatForm.submit();
+                    }
+                    return;
+                }
+
+                window.Swal.fire({
+                    title: isKosongkan ? 'Kosongkan tingkat kelas?' : 'Ubah tingkat kelas terpilih?',
+                    text: confirmMsg,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: isKosongkan ? '#dc2626' : '#1e40af',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Ya, terapkan',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        bulkTingkatForm.submit();
+                    }
+                });
             });
 
             bulkDeleteForm?.addEventListener('submit', function (event) {
@@ -457,16 +491,17 @@
                         text: 'Data kelas ' + kelasName + ' akan dihapus permanen.',
                         icon: 'warning',
                         showCancelButton: true,
-                        confirmButtonColor: '#1e40af',
+                        confirmButtonColor: '#dc2626',
                         cancelButtonColor: '#64748b',
                         confirmButtonText: 'Ya, hapus',
                         cancelButtonText: 'Batal',
+                        reverseButtons: true,
                     }).then(function (result) {
                         if (result.isConfirmed) {
                             form.submit();
                         }
                     });
-                } else {
+                } else if (window.confirm('Hapus kelas ' + kelasName + '?')) {
                     form.submit();
                 }
             });

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\RbacModule;
 use App\Models\RbacPermission;
+use App\Models\RbacRolePermission;
 use App\Models\User;
 use App\Services\Rbac\HakAksesService;
 use Illuminate\Http\RedirectResponse;
@@ -39,11 +40,18 @@ class HakAksesController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $roleOverrideCounts = RbacRolePermission::query()
+            ->selectRaw('role, count(*) as total')
+            ->groupBy('role')
+            ->pluck('total', 'role');
+
         return view('admin.hak-akses.index', [
             'users' => $users,
             'search' => $search,
             'selectedRole' => $role,
             'roles' => User::ROLES,
+            'editableRoles' => HakAksesService::EDITABLE_ROLES,
+            'roleOverrideCounts' => $roleOverrideCounts,
             'totalModules' => RbacModule::query()->aktif()->count(),
         ]);
     }
@@ -167,6 +175,118 @@ class HakAksesController extends Controller
         return redirect()
             ->route('admin.hak-akses.index', $this->redirectFilters($request))
             ->with('toast_success', 'Hak akses khusus '.$user->name.' berhasil dihapus dan kembali mengikuti default role.');
+    }
+
+    /**
+     * Show the default CRUD permission editor for a role.
+     */
+    public function editRole(string $role, HakAksesService $hakAkses): View
+    {
+        abort_unless(in_array($role, HakAksesService::EDITABLE_ROLES, true), 404);
+
+        $modules = RbacModule::query()->aktif()->terurut()->get();
+        $roleUserCount = User::query()->where('role', $role)->count();
+        $modulDiatur = RbacRolePermission::query()->where('role', $role)->count();
+
+        return view('admin.hak-akses.role', [
+            'role' => $role,
+            'roleLabel' => ucfirst($role),
+            'roleUserCount' => $roleUserCount,
+            'modules' => $modules,
+            'effectivePermissions' => $hakAkses->effectiveRolePermissions($role, $modules),
+            'modulDiatur' => $modulDiatur,
+        ]);
+    }
+
+    /**
+     * Update the default CRUD permission matrix for a role.
+     */
+    public function updateRole(Request $request, string $role, HakAksesService $hakAkses): RedirectResponse
+    {
+        abort_unless(in_array($role, HakAksesService::EDITABLE_ROLES, true), 404);
+
+        $request->validate([
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['array'],
+            'permissions.*.*' => ['nullable', 'boolean'],
+        ], [
+            'permissions.array' => 'Format hak akses tidak valid.',
+            'permissions.*.array' => 'Format hak akses modul tidak valid.',
+            'permissions.*.*.boolean' => 'Nilai izin hak akses tidak valid.',
+        ]);
+
+        $modules = RbacModule::query()->aktif()->terurut()->get();
+        $existing = RbacRolePermission::query()
+            ->where('role', $role)
+            ->get()
+            ->keyBy('rbac_module_id');
+
+        DB::transaction(function () use ($request, $modules, $existing, $role, $hakAkses) {
+            foreach ($modules as $module) {
+                $submitted = [];
+                $configDefaults = [];
+
+                foreach (HakAksesService::AKSI as $aksi) {
+                    $submitted[$aksi] = $request->boolean("permissions.{$module->id}.{$aksi}");
+                    $configDefaults[$aksi] = in_array(
+                        $aksi,
+                        $hakAkses->configDefaultsForRole($role, $module->kode),
+                        true
+                    );
+                }
+
+                if ($submitted === $configDefaults) {
+                    if ($existing->has($module->id)) {
+                        RbacRolePermission::query()
+                            ->where('role', $role)
+                            ->where('rbac_module_id', $module->id)
+                            ->delete();
+                    }
+
+                    continue;
+                }
+
+                RbacRolePermission::updateOrCreate(
+                    [
+                        'role' => $role,
+                        'rbac_module_id' => $module->id,
+                    ],
+                    [
+                        'can_view' => $submitted['view'],
+                        'can_create' => $submitted['create'],
+                        'can_update' => $submitted['update'],
+                        'can_delete' => $submitted['delete'],
+                    ]
+                );
+            }
+        });
+
+        $hakAkses->flushRoleCache($role);
+
+        return redirect()
+            ->route('admin.hak-akses.index')
+            ->with('toast_success', 'Hak akses default role '.ucfirst($role).' berhasil diperbarui.');
+    }
+
+    /**
+     * Remove all database overrides for a role so system config defaults apply again.
+     */
+    public function destroyRole(string $role, HakAksesService $hakAkses): RedirectResponse
+    {
+        abort_unless(in_array($role, HakAksesService::EDITABLE_ROLES, true), 404);
+
+        $deleted = RbacRolePermission::query()->where('role', $role)->delete();
+        $hakAkses->flushRoleCache($role);
+
+        if ($deleted === 0) {
+            return redirect()
+                ->route('admin.hak-akses.index')
+                ->with('toast_error', 'Tidak ada penyesuaian khusus yang perlu dikembalikan untuk role '.ucfirst($role).'.');
+        }
+
+        return redirect()
+            ->route('admin.hak-akses.index')
+            ->with('toast_success', 'Hak akses default role '.ucfirst($role).' berhasil dikembalikan ke bawaan sistem.');
     }
 
     /**

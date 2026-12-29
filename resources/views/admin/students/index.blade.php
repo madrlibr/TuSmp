@@ -317,6 +317,15 @@
                                     </a>
 
                                     <a
+                                        href="{{ route('admin.students.buku-induk', $student) }}"
+                                        title="Unduh PDF Buku Induk {{ $student->nama }}"
+                                        class="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800"
+                                    >
+                                        <svg class="size-3.5 text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /><path d="M8 7h6" /><path d="M8 11h8" /></svg>
+                                        <span>Buku Induk</span>
+                                    </a>
+
+                                    <a
                                         href="{{ route('admin.students.kartu', $student) }}"
                                         class="inline-flex h-8 items-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800"
                                     >
@@ -388,16 +397,17 @@
                         text: 'Seluruh data dan berkas milik ' + studentName + ' akan dihapus permanen.',
                         icon: 'warning',
                         showCancelButton: true,
-                        confirmButtonColor: '#1e40af',
+                        confirmButtonColor: '#dc2626',
                         cancelButtonColor: '#64748b',
                         confirmButtonText: 'Ya, hapus',
                         cancelButtonText: 'Batal',
+                        reverseButtons: true,
                     }).then(function (result) {
                         if (result.isConfirmed) {
                             form.submit();
                         }
                     });
-                } else {
+                } else if (window.confirm('Hapus seluruh data dan berkas milik ' + studentName + '?')) {
                     form.submit();
                 }
             });

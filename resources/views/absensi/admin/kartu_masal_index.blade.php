@@ -75,6 +75,14 @@
         }
     },
 
+    selectKelas(kelasId) {
+        if (!this.selectedKelasIds.includes(kelasId)) {
+            this.selectedKelasIds.push(kelasId);
+        }
+        this.quickViewModal = false;
+        this.applySelection();
+    },
+
     daftarSiswaTerpilih() {
         return [...new Set([...this.selectedSiswaIds, ...this.individualSiswaIds])];
     },
@@ -137,7 +145,15 @@
             .catch(err => {
                 console.error(err);
                 this.quickViewLoading = false;
-                alert('Gagal memuat data siswa kelas.');
+                this.quickViewModal = false;
+                const pesan = 'Gagal memuat data siswa kelas.';
+                if (typeof window.showToast === 'function') {
+                    window.showToast('error', pesan);
+                } else if (typeof window.Swal === 'function') {
+                    window.Swal.fire({ icon: 'error', title: 'Gagal Memuat Data', text: pesan, confirmButtonColor: '#1e40af' });
+                } else {
+                    window.alert(pesan);
+                }
             });
     }
 }">
@@ -320,7 +336,7 @@
                             {{-- Tombol Pilih Kelas --}}
                             <button 
                                 type="button" 
-                                @click="toggleKelas({{ $kelas->id }})"
+                                @click.stop="toggleKelas({{ $kelas->id }})"
                                 :class="selectedKelasIds.includes({{ $kelas->id }}) ? 'bg-blue-700 text-white' : 'bg-white text-blue-700 border border-blue-200 hover:bg-blue-50'"
                                 class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition shadow-xs"
                             >

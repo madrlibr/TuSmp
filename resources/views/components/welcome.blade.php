@@ -720,6 +720,7 @@
             </div>
         </footer>
 
+<<<<<<< HEAD
         <script>
             (() => {
                 const items = document.querySelectorAll('[data-reveal]');
@@ -738,5 +739,8 @@
                 items.forEach((item) => observer.observe(item));
             })();
         </script>
+=======
+        <x-toast-alerts />
+>>>>>>> f6ddab409ab44c69fa84f464995ddb566f1248cc
     </body>
 </html>

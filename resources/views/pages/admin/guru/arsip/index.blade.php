@@ -62,14 +62,6 @@
         </div>
     </div>
 
-    {{-- Alert Messages --}}
-    @if(session('success'))
-        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800 text-xs font-medium flex items-center gap-2.5">
-            <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     {{-- Statistik Ringkas Arsip --}}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="p-3.5 rounded-lg border border-slate-200 bg-white shadow-sm">

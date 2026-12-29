@@ -64,16 +64,6 @@
         </div>
     </div>
 
-    {{-- Flash Notifications --}}
-    @if(session('success'))
-        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800 text-xs font-medium flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
-                <span>{{ session('success') }}</span>
-            </div>
-        </div>
-    @endif
-
     {{-- Detail Card Info --}}
     <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-4">
@@ -228,12 +218,12 @@
 
                                 {{-- Aksi Keluarkan --}}
                                 <td class="py-3 px-4 text-center">
-                                    <form method="POST" action="{{ route('admin.lokasi-arsip.remove-pegawai', [$lokasiArsip, $guru]) }}" onsubmit="return confirm('Keluarkan berkas {{ addslashes($guru->nama_lengkap) }} dari lokasi ini?')">
+                                    <form method="POST" action="{{ route('admin.lokasi-arsip.remove-pegawai', [$lokasiArsip, $guru]) }}" class="remove-pegawai-arsip-form" data-nama="{{ $guru->nama_lengkap }}">
                                         @csrf
                                         @method('DELETE')
                                         <button
                                             type="submit"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium border border-rose-200 text-rose-600 hover:bg-rose-50 transition"
+                                            class="inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium border border-rose-200 text-rose-600 hover:bg-rose-50 transition"
                                             title="Keluarkan dari lokasi"
                                         >
                                             <i class="fa-solid fa-arrow-right-from-bracket text-[10px]"></i>
@@ -405,4 +395,33 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.querySelectorAll('.remove-pegawai-arsip-form').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            const nama = form.getAttribute('data-nama') || 'pegawai ini';
+
+            if (typeof window.Swal === 'function') {
+                window.Swal.fire({
+                    title: 'Lepas berkas pegawai?',
+                    text: 'Keluarkan berkas ' + nama + ' dari lokasi penyimpanan ini?',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Ya, lepas',
+                    cancelButtonText: 'Batal',
+                    reverseButtons: true,
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            } else if (window.confirm('Keluarkan berkas ' + nama + ' dari lokasi ini?')) {
+                form.submit();
+            }
+        });
+    });
+</script>
 @endsection

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,9 +21,16 @@ class PasswordController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $request->user()->update([
+        $user = $request->user();
+        $payload = [
             'password' => Hash::make($validated['password']),
-        ]);
+        ];
+
+        if ($user->hasRole(User::ROLE_SISWA)) {
+            $payload['password_plain'] = $validated['password'];
+        }
+
+        $user->update($payload);
 
         return back()->with('status', 'password-updated');
     }

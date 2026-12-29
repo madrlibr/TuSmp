@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class SchoolProfile extends Model
 {
@@ -133,6 +134,21 @@ class SchoolProfile extends Model
         return Attribute::get(fn (): ?string => $this->logo
             ? asset('storage/'.ltrim($this->logo, '/'))
             : null);
+    }
+
+    /**
+     * Get the logo as a base64 data URI for embedded PDF rendering.
+     */
+    public function logoDataUri(): ?string
+    {
+        if (! $this->logo || ! Storage::disk('public')->exists($this->logo)) {
+            return null;
+        }
+
+        $path = Storage::disk('public')->path($this->logo);
+        $mime = mime_content_type($path) ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode((string) file_get_contents($path));
     }
 
     /**

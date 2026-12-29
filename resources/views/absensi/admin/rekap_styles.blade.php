@@ -10,6 +10,7 @@
     .header-row { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
     .header-row td { border: none; vertical-align: middle; }
     .header-logo { width: 58pt; text-align: left; }
+    .header-logo img { max-height: 52pt; max-width: 52pt; }
     .header-logo-placeholder { height: 44pt; width: 44pt; border: .8pt dashed #94a3b8; color: #94a3b8; font-size: 7pt; font-weight: bold; text-align: center; line-height: 44pt; }
     .sub-header-table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 7.5pt; font-weight: bold; }
     .sub-header-table td { padding: 1px 0; border: none; color: #000; }

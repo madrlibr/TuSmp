@@ -1,5 +1,6 @@
 @php
     $profil = $laporan['profil'] ?? null;
+    $logoBase64 = $profil?->logoDataUri();
     $namaSekolah = (string) config('school.name');
     $alamatSekolah = (string) config('school.address');
     $npsn = (string) config('school.npsn');
@@ -18,7 +19,13 @@
     <div class="class-sheet">
         <table class="header-row">
             <tr>
-                <td class="header-logo"><div class="header-logo-placeholder">LOGO</div></td>
+                <td class="header-logo">
+                    @if($logoBase64)
+                        <img src="{{ $logoBase64 }}" alt="Logo Sekolah">
+                    @else
+                        <div class="header-logo-placeholder">LOGO</div>
+                    @endif
+                </td>
                 <td class="header-title">
                     <h1>Rekapitulasi Absensi Siswa — {{ $periodeLabel }}</h1>
                     <h2>{{ strtoupper($namaSekolah) }} &mdash; TAHUN PELAJARAN {{ strtoupper($tahunPembelajaran) }}</h2>
@@ -108,7 +115,13 @@
     <div class="class-sheet">
         <table class="header-row">
             <tr>
-                <td class="header-logo"><div class="header-logo-placeholder">LOGO</div></td>
+                <td class="header-logo">
+                    @if($logoBase64)
+                        <img src="{{ $logoBase64 }}" alt="Logo Sekolah">
+                    @else
+                        <div class="header-logo-placeholder">LOGO</div>
+                    @endif
+                </td>
                 <td class="header-title">
                     <h1>Daftar Hadir &amp; Rekapitulasi Absensi Siswa</h1>
                     <h2>{{ strtoupper($namaSekolah) }} &mdash; TAHUN PELAJARAN {{ strtoupper($tahunPembelajaran) }}</h2>
@@ -220,7 +233,13 @@
     <div class="class-sheet">
         <table class="header-row">
             <tr>
-                <td class="header-logo"><div class="header-logo-placeholder">LOGO</div></td>
+                <td class="header-logo">
+                    @if($logoBase64)
+                        <img src="{{ $logoBase64 }}" alt="Logo Sekolah">
+                    @else
+                        <div class="header-logo-placeholder">LOGO</div>
+                    @endif
+                </td>
                 <td class="header-title">
                     <h1>Rekapitulasi Absensi Siswa</h1>
                     <h2>{{ strtoupper($namaSekolah) }} &mdash; TAHUN PELAJARAN {{ strtoupper($tahunPembelajaran) }}</h2>
