@@ -227,3 +227,18 @@
 ### Checkpoint R
 
 - [x] `php artisan test` hijau (288 test, 1960 assertions), `npm run build` hijau, pint hijau, verifikasi browser halaman guru/berkas/lokasi/duk
+
+## Absensi Guru per Jam Pelajaran via QR Kelas (29 Des 2026)
+
+> Rancangan: `docs/rancangan-absensi-guru-qr-kelas.md`
+
+- [x] **GQ1** QR kelas `K:<token acak>`: kolom `kelas.qr_token` + backfill, `QrCodeParser::parseKelas`, cetak & reset QR di admin kelas
+- [x] **GQ2** `JadwalPelajaranSlotResolver`: verifikasi jadwal guru, kelas, jam & penolakan bentrok
+- [x] **GQ3** `absensi_guru_slots` + `AbsensiGuruSlotService`: 2 scan per slot (masuk & selesai, waktu bebas), tetap cek jadwal/kelas/koordinat/radius & audit koordinat manual; QR guru `G:<user_id>` dihapus dari scan
+- [x] **GQ4** Guard "guru tidak boleh `alpa`/`terlambat`" di `Absensi::booted::saving` + request manual/koreksi & impor
+- [x] **GQ5** Portal absen mandiri guru (`sakit`/`izin` per tanggal atau per slot, tanpa approval, teraudit) + menu sidebar
+- [x] **GQ6** Tutup slot admin ber-audit (`absensi_guru_slot_logs`) + `RekapService::laporanGuru()` menggabungkan `absensi` & `absensi_guru_slots` pada tampilan/PDF/Excel
+
+### Checkpoint S
+
+- [x] `php artisan test` hijau (374 test, 2874 assertions), `npm run build` hijau, pint hijau, verifikasi browser halaman QR kelas, scan, rekap guru & portal mandiri guru
