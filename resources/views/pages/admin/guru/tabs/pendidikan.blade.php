@@ -45,10 +45,10 @@
                             </td>
                             <td class="py-3 px-3 font-mono text-slate-700">{{ $pend->nomor_ijazah ?: '-' }}</td>
                             <td class="py-3 px-3 text-center">
-                                <form method="POST" action="{{ route('admin.guru.pendidikan.destroy', [$guru, $pend]) }}" onsubmit="return confirm('Hapus riwayat pendidikan ini?')">
+                                <form method="POST" action="{{ route('admin.guru.pendidikan.destroy', [$guru, $pend]) }}" class="delete-pendidikan-guru-form" data-nama="{{ $pend->jenjang }} - {{ $pend->nama_institusi }}">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="p-1 text-slate-400 hover:text-rose-600 transition" title="Hapus Riwayat">
+                                    <button type="submit" class="cursor-pointer p-1 text-slate-400 hover:text-rose-600 transition" title="Hapus Riwayat" aria-label="Hapus riwayat pendidikan {{ $pend->nama_institusi }}">
                                         <i class="fa-solid fa-trash text-xs"></i>
                                     </button>
                                 </form>

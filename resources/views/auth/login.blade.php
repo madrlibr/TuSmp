@@ -29,12 +29,6 @@
                         <h1 id="login-split-title" class="text-2xl font-semibold tracking-tight text-slate-900">Welcome back</h1>
                         <p class="mt-2 text-sm text-slate-600">Sign in to pick up where your team left off.</p>
 
-                        @if (session('status'))
-                            <div role="status" class="mt-6 rounded-lg bg-blue-50 p-3 text-[13px] text-blue-700 ring-1 ring-inset ring-blue-600/20">
-                                {{ session('status') }}
-                            </div>
-                        @endif
-
                         <form id="login-split-form" method="POST" action="{{ route('login') }}" class="mt-8 space-y-4">
                             @csrf
 

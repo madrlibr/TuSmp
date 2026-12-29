@@ -733,5 +733,7 @@
                 </div>
             </div>
         </footer>
+
+        <x-toast-alerts />
     </body>
 </html>

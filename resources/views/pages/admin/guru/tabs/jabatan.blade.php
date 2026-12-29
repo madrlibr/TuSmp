@@ -50,10 +50,10 @@
                             </td>
                             <td class="py-3 px-3">{{ $jab->pejabat_penetap ?: '-' }}</td>
                             <td class="py-3 px-3 text-center">
-                                <form method="POST" action="{{ route('admin.guru.jabatan.destroy', [$guru, $jab]) }}" onsubmit="return confirm('Hapus riwayat jabatan ini?')">
+                                <form method="POST" action="{{ route('admin.guru.jabatan.destroy', [$guru, $jab]) }}" class="delete-jabatan-guru-form" data-nama="{{ $jab->nama_jabatan_pangkat }}">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="p-1 text-slate-400 hover:text-rose-600 transition" title="Hapus Riwayat">
+                                    <button type="submit" class="cursor-pointer p-1 text-slate-400 hover:text-rose-600 transition" title="Hapus Riwayat" aria-label="Hapus riwayat jabatan {{ $jab->nama_jabatan_pangkat }}">
                                         <i class="fa-solid fa-trash text-xs"></i>
                                     </button>
                                 </form>

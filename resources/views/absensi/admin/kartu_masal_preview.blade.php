@@ -23,7 +23,8 @@
             margin: 6mm 6mm 6mm 6mm;
         }
         @media print {
-            .no-print {
+            .no-print,
+            .swal2-container {
                 display: none !important;
             }
             body {
@@ -942,8 +943,11 @@
                 btn.innerHTML = '<i class="fa-solid fa-check text-xs"></i><span>Berhasil Diunduh!</span>';
             } catch (err) {
                 console.error('PDF Generation Error:', err);
-                alert('Gagal membuat PDF otomatis. Mengalihkan ke dialog cetak browser...');
-                window.print();
+                const pesan = 'Gagal membuat PDF otomatis. Mengalihkan ke dialog cetak browser...';
+                if (typeof window.showToast === 'function') {
+                    window.showToast('warning', pesan);
+                }
+                setTimeout(() => window.print(), 300);
             } finally {
                 sheets.forEach((el) => {
                     el.style.display = displayAwal.get(el);

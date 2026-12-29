@@ -7,7 +7,7 @@ use App\Http\Controllers\Admin\LokasiArsipController;
 use App\Http\Controllers\Admin\PegawaiDossierController;
 use App\Http\Controllers\Admin\PegawaiDukController;
 
-Route::prefix('guru')->as('guru.')->middleware('role:admin')->group(function () {
+Route::prefix('guru')->as('guru.')->middleware('permission:guru')->group(function () {
     // Rute statis wajib sebelum /{guru}
     Route::get('/', [GuruController::class, 'index'])->name('index');
     Route::get('/create', [GuruController::class, 'create'])->name('create');
@@ -62,7 +62,7 @@ Route::prefix('guru')->as('guru.')->middleware('role:admin')->group(function () 
     Route::delete('/{guru}/dokumen/{dokumen}', [PegawaiDossierController::class, 'destroyDokumen'])->name('dokumen.destroy');
 });
 
-Route::prefix('berkas-guru')->as('berkas-guru.')->middleware('role:admin')->group(function () {
+Route::prefix('berkas-guru')->as('berkas-guru.')->middleware('permission:berkas_guru')->group(function () {
     Route::get('/', [BerkasGuruController::class, 'index'])->name('index');
     Route::get('/create', [BerkasGuruController::class, 'create'])->name('create');
     Route::post('/', [BerkasGuruController::class, 'store'])->name('store');
@@ -73,7 +73,7 @@ Route::prefix('berkas-guru')->as('berkas-guru.')->middleware('role:admin')->grou
     Route::patch('/{berkasGuru}/toggle-status', [BerkasGuruController::class, 'toggleStatus'])->name('toggle-status');
 });
 
-Route::prefix('lokasi-arsip')->as('lokasi-arsip.')->middleware('role:admin')->group(function () {
+Route::prefix('lokasi-arsip')->as('lokasi-arsip.')->middleware('permission:lokasi_arsip')->group(function () {
     Route::get('/', [LokasiArsipController::class, 'index'])->name('index');
     Route::get('/create', [LokasiArsipController::class, 'create'])->name('create');
     Route::post('/', [LokasiArsipController::class, 'store'])->name('store');

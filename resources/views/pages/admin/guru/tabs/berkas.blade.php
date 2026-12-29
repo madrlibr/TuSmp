@@ -101,10 +101,10 @@
                                         </a>
                                     @endif
 
-                                    <form method="POST" action="{{ route('admin.guru.dokumen.destroy', [$guru, $dok]) }}" onsubmit="return confirm('Hapus berkas ini?')">
+                                    <form method="POST" action="{{ route('admin.guru.dokumen.destroy', [$guru, $dok]) }}" class="delete-dokumen-guru-form" data-nama="{{ $dok->nama_dokumen }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="p-1.5 rounded text-slate-400 hover:text-rose-600 transition" title="Hapus Berkas">
+                                        <button type="submit" class="cursor-pointer p-1.5 rounded text-slate-400 hover:text-rose-600 transition" title="Hapus Berkas" aria-label="Hapus berkas {{ $dok->nama_dokumen }}">
                                             <i class="fa-solid fa-trash text-xs"></i>
                                         </button>
                                     </form>

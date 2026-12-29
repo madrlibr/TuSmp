@@ -63,10 +63,10 @@
                                 @endif
                             </td>
                             <td class="py-3 px-3 text-center">
-                                <form method="POST" action="{{ route('admin.guru.keluarga.destroy', [$guru, $kel]) }}" onsubmit="return confirm('Hapus data anggota keluarga ini?')">
+                                <form method="POST" action="{{ route('admin.guru.keluarga.destroy', [$guru, $kel]) }}" class="delete-keluarga-guru-form" data-nama="{{ $kel->nama }}">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="p-1 text-slate-400 hover:text-rose-600 transition" title="Hapus Anggota">
+                                    <button type="submit" class="cursor-pointer p-1 text-slate-400 hover:text-rose-600 transition" title="Hapus Anggota" aria-label="Hapus anggota keluarga {{ $kel->nama }}">
                                         <i class="fa-solid fa-trash text-xs"></i>
                                     </button>
                                 </form>

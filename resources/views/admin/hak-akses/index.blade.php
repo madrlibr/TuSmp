@@ -14,6 +14,31 @@
         </div>
     </x-slot>
 
+    <div class="mb-4 rounded-xl bg-white p-4 shadow-xs ring-1 ring-slate-200/80 sm:p-5">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 class="text-sm font-semibold text-slate-900">Default Hak Akses per Role</h2>
+                <p class="mt-0.5 text-xs text-slate-600">Atur izin bawaan untuk seluruh pengguna berdasarkan role. Penyesuaian per user di bawah tetap diprioritaskan.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                @foreach ($editableRoles as $editableRole)
+                    @php
+                        $overrideCount = (int) ($roleOverrideCounts[$editableRole] ?? 0);
+                    @endphp
+                    <a
+                        href="{{ route('admin.hak-akses.role.edit', $editableRole) }}"
+                        class="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                    >
+                        <span>Role {{ ucfirst($editableRole) }}</span>
+                        @if ($overrideCount > 0)
+                            <span class="rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 ring-1 ring-inset ring-blue-800/20 tabular-nums">{{ $overrideCount }}</span>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    </div>
+
     <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
         <!-- Search & Filter Toolbar -->
         <form method="GET" action="{{ route('admin.hak-akses.index') }}" class="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">

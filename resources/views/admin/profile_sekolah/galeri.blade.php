@@ -59,7 +59,7 @@
                                 <button type="submit" class="inline-flex h-8 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800">Simpan</button>
                             </div>
                         </form>
-                        <form method="POST" action="{{ route('admin.profile_sekolah.galeri.destroy', $galeri) }}" onsubmit="return confirm('Hapus item galeri ini?');">@csrf @method('DELETE')<button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-red-600 hover:text-red-700">Hapus galeri</button></form>
+                        <form method="POST" action="{{ route('admin.profile_sekolah.galeri.destroy', $galeri) }}" class="delete-galeri-form" data-judul="{{ $galeri->judul ?: ($galeri->isVideo() ? 'Video' : 'Foto') }}">@csrf @method('DELETE')<button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-red-600 hover:text-red-700">Hapus galeri</button></form>
                     @empty
                         <p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">Belum ada galeri. Tambahkan melalui formulir di atas.</p>
                     @endforelse
@@ -67,4 +67,32 @@
             </div>
     </div>
 
+    <script>
+        document.querySelectorAll('.delete-galeri-form').forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                const judul = form.getAttribute('data-judul') || 'item galeri ini';
+
+                if (typeof window.Swal === 'function') {
+                    window.Swal.fire({
+                        title: 'Hapus item galeri?',
+                        text: 'Galeri "' + judul + '" akan dihapus permanen.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#64748b',
+                        confirmButtonText: 'Ya, hapus',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true,
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                } else if (window.confirm('Hapus item galeri "' + judul + '"?')) {
+                    form.submit();
+                }
+            });
+        });
+    </script>
 </x-app-layout>

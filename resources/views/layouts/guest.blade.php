@@ -28,5 +28,7 @@
                 {{ $slot }}
             </div>
         </div>
+
+        <x-toast-alerts />
     </body>
 </html>

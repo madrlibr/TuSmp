@@ -99,19 +99,66 @@
     copyToClipboard(text, label) {
         if (!text || text === '-') return;
         navigator.clipboard.writeText(text).then(() => {
-            Swal.fire({
-                toast: true,
-                position: 'top-end',
-                icon: 'success',
-                title: `${label} berhasil disalin!`,
-                showConfirmButton: false,
-                timer: 2000,
-                timerProgressBar: true,
-                customClass: {
-                    popup: 'rounded-lg shadow-md border border-slate-100 text-xs py-2 px-3'
+            if (typeof window.showToast === 'function') {
+                window.showToast('success', `${label} berhasil disalin.`);
+            } else if (typeof window.Swal === 'function') {
+                window.Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: `${label} berhasil disalin.`,
+                    showConfirmButton: false,
+                    timer: 2000,
+                });
+            }
+        });
+    },
+
+    confirmDeleteGuru() {
+        const nama = @js($guru->nama_lengkap);
+        const pesan = `Seluruh data buku induk, keluarga, riwayat jabatan, riwayat pendidikan, berkas digital, dan akun login milik ${nama} akan dihapus permanen.`;
+
+        if (typeof window.Swal === 'function') {
+            window.Swal.fire({
+                title: 'Hapus Data Guru?',
+                text: pesan,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Hapus Data',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.$refs.deleteGuruForm.submit();
                 }
             });
-        });
+        } else if (window.confirm(`Hapus data guru ${nama}?`)) {
+            this.$refs.deleteGuruForm.submit();
+        }
+    },
+
+    confirmDeleteFoto() {
+        if (typeof window.Swal === 'function') {
+            window.Swal.fire({
+                title: 'Hapus Foto Profil?',
+                text: 'Foto profil pegawai ini akan dihapus permanen.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Ya, Hapus Foto',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.$refs.deleteFotoForm.submit();
+                }
+            });
+        } else if (window.confirm('Apakah Anda yakin ingin menghapus foto profil ini?')) {
+            this.$refs.deleteFotoForm.submit();
+        }
     },
 
     submitPatch(url) {
@@ -198,23 +245,6 @@
             </a>
         </div>
     </div>
-
-    {{-- ALERT FLASH MESSAGES --}}
-    @if(session('success'))
-        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800 text-xs font-medium flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <i class="fa-solid fa-circle-check text-emerald-600 text-base shrink-0"></i>
-                <span>{{ session('success') }}</span>
-            </div>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800 text-xs font-medium flex items-center gap-2.5">
-            <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base shrink-0"></i>
-            <span>{{ session('error') }}</span>
-        </div>
-    @endif
 
     {{-- HERO PROFILE CARD --}}
     <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -314,8 +344,8 @@
 
                     <button
                         type="button"
-                        @click="deleteModal = true"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                        @click="confirmDeleteGuru()"
+                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
                     >
                         <i class="fa-solid fa-trash text-xs"></i>
                         <span>Hapus</span>
@@ -423,57 +453,10 @@
         @include('pages.admin.guru.tabs.ringkasan')
     @endif
 
-    {{-- MODAL HAPUS GURU --}}
-    <div
-        x-show="deleteModal"
-        x-transition:enter="transition ease-out duration-200"
-        x-transition:enter-start="opacity-0"
-        x-transition:enter-end="opacity-100"
-        x-transition:leave="transition ease-in duration-150"
-        x-transition:leave-start="opacity-100"
-        x-transition:leave-end="opacity-0"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60"
-        style="display: none;"
-    >
-        <div
-            x-show="deleteModal"
-            @click.outside="deleteModal = false"
-            class="w-full max-w-md rounded-lg bg-white p-6 shadow-xl border border-slate-200"
-        >
-            <div class="flex items-center gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
-                    <i class="fa-solid fa-triangle-exclamation text-base"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900">Hapus Data Guru?</h3>
-                    <p class="text-xs text-slate-500">Tindakan ini tidak dapat dibatalkan.</p>
-                </div>
-            </div>
-
-            <p class="mt-3 text-xs text-slate-600 leading-relaxed">
-                Apakah Anda yakin ingin menghapus data pegawai <b class="text-slate-900">{{ $guru->nama_lengkap }}</b>?
-                Seluruh data buku induk, keluarga, riwayat jabatan, riwayat pendidikan, berkas digital, dan akun login akan dihapus permanen.
-            </p>
-
-            <form method="POST" action="{{ route('admin.guru.destroy', $guru) }}" class="mt-5 flex items-center justify-end gap-2.5">
-                @csrf
-                @method('DELETE')
-                <button
-                    type="button"
-                    @click="deleteModal = false"
-                    class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                >
-                    Batal
-                </button>
-                <button
-                    type="submit"
-                    class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition"
-                >
-                    Ya, Hapus Data
-                </button>
-            </form>
-        </div>
-    </div>
+    <form x-ref="deleteGuruForm" method="POST" action="{{ route('admin.guru.destroy', $guru) }}" class="hidden">
+        @csrf
+        @method('DELETE')
+    </form>
 
     {{-- MODAL UBAH FOTO PROFIL GURU & PEGAWAI --}}
     <div
@@ -568,8 +551,8 @@
                         @if($guru->foto)
                             <button
                                 type="button"
-                                @click="if(confirm('Apakah Anda yakin ingin menghapus foto profil ini?')) { $refs.deleteFotoForm.submit(); }"
-                                class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                                @click="confirmDeleteFoto()"
+                                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
                             >
                                 <i class="fa-solid fa-trash-can text-xs"></i>
                                 <span>Hapus Foto</span>
@@ -613,12 +596,9 @@
     </div>
 
 </div>
-@endsection
 
-@push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        // Backward-compatible redirect for legacy hash links (#tab-keluarga, #tab-berkas, etc.)
         if (window.location.hash) {
             const rawHash = window.location.hash.toLowerCase();
             const tab = rawHash.replace('#tab-', '').replace('#', '').trim();
@@ -633,6 +613,42 @@
                 window.location.replace(tabUrls[tab]);
             }
         }
+
+        const tabDeleteConfigs = [
+            { selector: '.delete-pendidikan-guru-form', title: 'Hapus riwayat pendidikan?', prefix: 'Riwayat pendidikan ' },
+            { selector: '.delete-keluarga-guru-form', title: 'Hapus anggota keluarga?', prefix: 'Data keluarga ' },
+            { selector: '.delete-jabatan-guru-form', title: 'Hapus riwayat jabatan?', prefix: 'Riwayat jabatan ' },
+            { selector: '.delete-dokumen-guru-form', title: 'Hapus berkas digital?', prefix: 'Berkas ' },
+        ];
+
+        tabDeleteConfigs.forEach(({ selector, title, prefix }) => {
+            document.querySelectorAll(selector).forEach((form) => {
+                form.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    const nama = form.getAttribute('data-nama') || 'data ini';
+
+                    if (typeof window.Swal === 'function') {
+                        window.Swal.fire({
+                            title,
+                            text: prefix + '"' + nama + '" akan dihapus permanen.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#dc2626',
+                            cancelButtonColor: '#64748b',
+                            confirmButtonText: 'Ya, hapus',
+                            cancelButtonText: 'Batal',
+                            reverseButtons: true,
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                form.submit();
+                            }
+                        });
+                    } else if (window.confirm(prefix + '"' + nama + '" akan dihapus. Lanjutkan?')) {
+                        form.submit();
+                    }
+                });
+            });
+        });
     });
 </script>
-@endpush
+@endsection

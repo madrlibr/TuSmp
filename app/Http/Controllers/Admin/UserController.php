@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Rbac\HakAksesService;
 use App\Support\AvatarImageHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -117,6 +119,14 @@ class UserController extends Controller
             'remove_avatar' => ['nullable', 'boolean'],
         ]);
 
+        $oldRole = $user->role;
+
+        if ($request->user()->is($user) && $validated['role'] !== $oldRole) {
+            throw ValidationException::withMessages([
+                'role' => 'Role akun yang sedang aktif tidak dapat diubah sendiri.',
+            ]);
+        }
+
         $payload = [
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -141,6 +151,11 @@ class UserController extends Controller
         }
 
         $user->update($payload);
+
+        if ($oldRole !== $user->role) {
+            $user->rbacPermissions()->delete();
+            app(HakAksesService::class)->flushUserCache((int) $user->id);
+        }
 
         return redirect()
             ->route('admin.users.index', array_filter([

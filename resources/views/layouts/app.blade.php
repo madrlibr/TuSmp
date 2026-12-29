@@ -356,13 +356,54 @@
                             </a>
                         </li>
 
-                        @if (Auth::user()->hasRole('admin'))
+                        @php
+                            $tuUser = Auth::user();
+                            $bisaUsers = $tuUser->canAksesModul('users', 'view');
+                            $bisaPassword = $tuUser->canAksesModul('manajemen_password', 'view');
+                            $bisaHakAkses = $tuUser->canAksesModul('hak_akses', 'view');
+                            $bisaAdministrasi = $bisaUsers || $bisaPassword || $bisaHakAkses;
+
+                            $bisaDocuments = $tuUser->canAksesModul('documents', 'view');
+                            $bisaTahunAjaran = $tuUser->canAksesModul('tahun_ajaran', 'view');
+                            $bisaProfilSekolah = $tuUser->canAksesModul('profile_sekolah', 'view');
+
+                            $bisaGuru = $tuUser->canAksesModul('guru', 'view');
+                            $bisaBerkasGuru = $tuUser->canAksesModul('berkas_guru', 'view');
+                            $bisaLokasiArsip = $tuUser->canAksesModul('lokasi_arsip', 'view');
+                            $bisaKepegawaian = $bisaGuru || $bisaBerkasGuru || $bisaLokasiArsip;
+
+                            $bisaStudents = $tuUser->canAksesModul('students', 'view');
+                            $bisaKelas = $tuUser->canAksesModul('kelas', 'view');
+                            $bisaTingkat = $tuUser->canAksesModul('tingkat', 'view');
+                            $bisaMapel = $tuUser->canAksesModul('mata_pelajaran', 'view');
+                            $bisaJamPelajaran = $tuUser->canAksesModul('jam_pelajaran', 'view');
+                            $bisaJadwalPelajaran = $tuUser->canAksesModul('jadwal_pelajaran', 'view');
+                            $bisaCetakKartu = $tuUser->canAksesModul('cetak_kartu', 'view');
+                            $bisaNaikKelas = $tuUser->canAksesModul('naik_kelas', 'view');
+                            $bisaAlumni = $tuUser->canAksesModul('alumni', 'view');
+                            $bisaAkademikSiswa = $bisaStudents || $bisaKelas || $bisaTingkat || $bisaMapel || $bisaJamPelajaran || $bisaJadwalPelajaran || $bisaCetakKartu || $bisaNaikKelas || $bisaAlumni;
+
+                            $bisaScan = $tuUser->canAksesModul('absensi_scan', 'view');
+                            $bisaManual = $tuUser->canAksesModul('absensi_manual', 'view');
+                            $bisaKoreksi = $tuUser->canAksesModul('absensi_koreksi', 'view');
+                            $bisaKoreksiMassal = $tuUser->canAksesModul('absensi_koreksi_massal', 'view');
+                            $bisaRekap = $tuUser->canAksesModul('absensi_rekap', 'view');
+                            $bisaImportAbsensi = $tuUser->canAksesModul('absensi_import', 'view');
+                            $bisaPengaturanLokasi = $tuUser->canAksesModul('pengaturan_lokasi', 'view');
+                            $bisaRekapitulasi = $bisaRekap || $bisaImportAbsensi;
+                            $bisaAbsensi = $bisaScan || $bisaManual || $bisaKoreksi || $bisaKoreksiMassal || $bisaRekapitulasi || $bisaPengaturanLokasi;
+
+                            $bisaPortalSiswa = $tuUser->hasRole('siswa') && $tuUser->canAksesModul('portal_siswa', 'view');
+                        @endphp
+
+                        @if ($bisaAdministrasi)
                             <li>
                                 <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
                                 <span id="sidebar-administrasi-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
                                     Administrasi TU
                                 </span>
                                 <ul id="sidebar-administrasi-dropdown" aria-labelledby="sidebar-administrasi-section" class="flex flex-col gap-1">
+                                    @if ($bisaUsers)
                                     <li>
                                         <a
                                             href="{{ route('admin.users.index') }}"
@@ -373,6 +414,8 @@
                                             <span class="truncate">Kelola User</span>
                                         </a>
                                     </li>
+                                    @endif
+                                    @if ($bisaPassword)
                                     <li>
                                         <a
                                             href="{{ route('admin.manajemen-password.index') }}"
@@ -383,6 +426,8 @@
                                             <span class="truncate">Manajemen Password</span>
                                         </a>
                                     </li>
+                                    @endif
+                                    @if ($bisaHakAkses)
                                     <li>
                                         <a
                                             href="{{ route('admin.hak-akses.index') }}"
@@ -393,8 +438,12 @@
                                             <span class="truncate">Hak Akses</span>
                                         </a>
                                     </li>
+                                    @endif
                                 </ul>
                             </li>
+                        @endif
+
+                        @if ($bisaDocuments)
 
                             <li x-data="{ open: {{ request()->routeIs('admin.documents.*') ? 'true' : 'false' }} }">
                                 <button
@@ -449,7 +498,7 @@
                             </li>
                         @endif
 
-                        @if (Auth::user()->hasRole('admin'))
+                        @if ($bisaTahunAjaran)
                             <li x-data="{ open: {{ request()->routeIs('admin.tahun-ajaran.*', 'admin.jadwal-harian.*', 'admin.kalender-libur.*') ? 'true' : 'false' }} }">
                                 <button
                                     type="button"
@@ -504,10 +553,7 @@
                         @endif
                     </ul>
 
-                    @if (Auth::user()->hasRole('admin'))
-                        <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
-
-
+                    @if ($bisaProfilSekolah)
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
                         <div>
@@ -592,7 +638,9 @@
                                 </li>
                             </ul>
                         </div>
+                    @endif
 
+                    @if ($bisaKepegawaian)
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
                         <div>
@@ -600,6 +648,7 @@
                                 Kepegawaian
                             </span>
                             <ul aria-labelledby="sidebar-kepegawaian-section" class="flex flex-col gap-1">
+                                @if ($bisaGuru)
                                 <li>
                                     <a
                                         href="{{ route('admin.guru.index') }}"
@@ -610,6 +659,8 @@
                                         <span class="truncate">Data Guru</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaBerkasGuru)
                                 <li>
                                     <a
                                         href="{{ route('admin.berkas-guru.index') }}"
@@ -620,6 +671,8 @@
                                         <span class="truncate">Jenis Berkas Guru</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaLokasiArsip)
                                 <li>
                                     <a
                                         href="{{ route('admin.lokasi-arsip.index') }}"
@@ -630,9 +683,12 @@
                                         <span class="truncate">Lokasi Arsip</span>
                                     </a>
                                 </li>
+                                @endif
                             </ul>
                         </div>
+                    @endif
 
+                    @if ($bisaAkademikSiswa)
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
                         <div>
@@ -640,6 +696,7 @@
                                 Akademik Siswa
                             </span>
                             <ul aria-labelledby="sidebar-akademik-siswa-section" class="flex flex-col gap-1">
+                                @if ($bisaStudents)
                                 <li>
                                     <a
                                         href="{{ route('admin.students.index') }}"
@@ -650,7 +707,20 @@
                                         <span class="truncate">Data Siswa</span>
                                     </a>
                                 </li>
+                                @endif
 
+                                <li>
+                                    <a
+                                        href="{{ route('admin.buku-induk.index') }}"
+                                        @if (request()->routeIs('admin.buku-induk.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /><path d="M8 7h6" /><path d="M8 11h8" /></svg>
+                                        <span class="truncate">Buku Induk</span>
+                                    </a>
+                                </li>
+
+                                @if ($bisaKelas || $bisaTingkat)
                                 <li x-data="{ open: {{ request()->routeIs('admin.kelas.*', 'admin.tingkat.*') ? 'true' : 'false' }} }">
                                     <button
                                         type="button"
@@ -690,6 +760,7 @@
                                         x-transition:leave-end="opacity-0 -translate-y-1"
                                         class="mt-1 space-y-1 pl-4"
                                     >
+                                        @if ($bisaKelas)
                                         <li>
                                             <a
                                                 href="{{ route('admin.kelas.index') }}"
@@ -700,6 +771,8 @@
                                                 <span class="truncate">Kelas</span>
                                             </a>
                                         </li>
+                                        @endif
+                                        @if ($bisaTingkat)
                                         <li>
                                             <a
                                                 href="{{ route('admin.tingkat.index') }}"
@@ -710,9 +783,12 @@
                                                 <span class="truncate">Tingkat</span>
                                             </a>
                                         </li>
+                                        @endif
                                     </ul>
                                 </li>
+                                @endif
 
+                                @if ($bisaMapel)
                                 <li>
                                     <a
                                         href="{{ route('admin.mata-pelajaran.index') }}"
@@ -723,7 +799,9 @@
                                         <span class="truncate">Mata Pelajaran</span>
                                     </a>
                                 </li>
+                                @endif
 
+                                @if ($bisaJamPelajaran)
                                 <li>
                                     <a
                                         href="{{ route('admin.jam-pelajaran.index') }}"
@@ -734,7 +812,9 @@
                                         <span class="truncate">Jam Pelajaran</span>
                                     </a>
                                 </li>
+                                @endif
 
+                                @if ($bisaJadwalPelajaran)
                                 <li>
                                     <a
                                         href="{{ route('admin.jadwal-pelajaran.index') }}"
@@ -745,7 +825,9 @@
                                         <span class="truncate">Jadwal Pelajaran</span>
                                     </a>
                                 </li>
+                                @endif
 
+                                @if ($bisaCetakKartu)
                                 <li>
                                     <a
                                         href="{{ route('admin.cetak-kartu-masal.index') }}"
@@ -756,7 +838,9 @@
                                         <span class="truncate">Cetak Kartu Siswa</span>
                                     </a>
                                 </li>
+                                @endif
 
+                                @if ($bisaNaikKelas)
                                 <li>
                                     <a
                                         href="{{ route('admin.naik-kelas.index') }}"
@@ -767,7 +851,9 @@
                                         <span class="truncate">Naik Kelas</span>
                                     </a>
                                 </li>
+                                @endif
 
+                                @if ($bisaAlumni)
                                 <li>
                                     <a
                                         href="{{ route('admin.alumni.index') }}"
@@ -778,10 +864,13 @@
                                         <span class="truncate">Alumni</span>
                                     </a>
                                 </li>
+                                @endif
 
                             </ul>
                         </div>
+                    @endif
 
+                    @if ($bisaAbsensi && ! $tuUser->hasRole('guru'))
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
                         <div data-menu="absensi" x-data="{ buka: true }">
@@ -800,6 +889,7 @@
                                 <svg class="size-3.5 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': ! buka }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                             </button>
                             <ul id="sidebar-absensi-menu" aria-labelledby="sidebar-absensi-section" x-show="buka" x-cloak class="flex flex-col gap-1">
+                                @if ($bisaScan)
                                 <li>
                                     <a
                                         href="{{ route('absensi.scan') }}"
@@ -810,6 +900,8 @@
                                         <span class="truncate">Scan Absensi</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaManual)
                                 <li>
                                     <a
                                         href="{{ route('absensi.manual') }}"
@@ -820,6 +912,8 @@
                                         <span class="truncate">Absensi Manual</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaKoreksi)
                                 <li>
                                     <a
                                         href="{{ route('absensi.koreksi.index') }}"
@@ -830,6 +924,8 @@
                                         <span class="truncate">Koreksi Absensi</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaKoreksiMassal)
                                 <li>
                                     <a
                                         href="{{ route('admin.koreksi-massal.index') }}"
@@ -840,6 +936,8 @@
                                         <span class="truncate">Koreksi Massal</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaRekapitulasi)
                                 <li data-menu="rekapitulasi" x-data="{ buka: true }">
                                     <button
                                         type="button"
@@ -851,6 +949,7 @@
                                         <svg class="size-3.5 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': ! buka }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                                     </button>
                                     <ul x-show="buka" x-cloak class="mt-1 flex flex-col gap-1 pl-4">
+                                        @if ($bisaRekap)
                                         <li>
                                             <a
                                                 href="{{ route('admin.rekap.index') }}"
@@ -871,6 +970,8 @@
                                                 <span class="truncate">Rekap Guru</span>
                                             </a>
                                         </li>
+                                        @endif
+                                        @if ($bisaImportAbsensi)
                                         <li>
                                             <a
                                                 href="{{ route('admin.absensi-import.index') }}"
@@ -881,8 +982,11 @@
                                                 <span class="truncate">Impor Absensi</span>
                                             </a>
                                         </li>
+                                        @endif
                                     </ul>
                                 </li>
+                                @endif
+                                @if ($bisaPengaturanLokasi)
                                 <li data-menu="pengaturan">
                                     <a
                                         href="{{ route('admin.pengaturan-lokasi.index') }}"
@@ -893,11 +997,12 @@
                                         <span class="truncate">Pengaturan Absensi &amp; Jadwal</span>
                                     </a>
                                 </li>
+                                @endif
                             </ul>
                         </div>
                     @endif
 
-                    @if (Auth::user()->hasRole('guru'))
+                    @if (Auth::user()->hasRole('guru') && $bisaAbsensi)
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
                         <div>
@@ -905,6 +1010,7 @@
                                 Absensi
                             </span>
                             <ul aria-labelledby="sidebar-guru-absensi-section" class="flex flex-col gap-1">
+                                @if ($bisaScan)
                                 <li>
                                     <a
                                         href="{{ route('absensi.scan') }}"
@@ -915,6 +1021,8 @@
                                         <span class="truncate">Scan Absensi</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaManual)
                                 <li>
                                     <a
                                         href="{{ route('absensi.manual') }}"
@@ -925,6 +1033,8 @@
                                         <span class="truncate">Absensi Manual</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaKoreksi)
                                 <li>
                                     <a
                                         href="{{ route('absensi.koreksi.index') }}"
@@ -935,6 +1045,8 @@
                                         <span class="truncate">Koreksi Absensi</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaKoreksiMassal)
                                 <li>
                                     <a
                                         href="{{ route('admin.koreksi-massal.index') }}"
@@ -945,6 +1057,8 @@
                                         <span class="truncate">Koreksi Massal</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaImportAbsensi)
                                 <li>
                                     <a
                                         href="{{ route('admin.absensi-import.index') }}"
@@ -955,6 +1069,8 @@
                                         <span class="truncate">Impor Absensi</span>
                                     </a>
                                 </li>
+                                @endif
+                                @if ($bisaRekap)
                                 <li>
                                     <a
                                         href="{{ route('admin.rekap.index') }}"
@@ -965,11 +1081,12 @@
                                         <span class="truncate">Rekap Absensi</span>
                                     </a>
                                 </li>
+                                @endif
                             </ul>
                         </div>
                     @endif
 
-                    @if (Auth::user()->hasRole('siswa'))
+                    @if ($bisaPortalSiswa)
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
                         <div>

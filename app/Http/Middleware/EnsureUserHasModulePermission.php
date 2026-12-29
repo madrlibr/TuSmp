@@ -16,13 +16,24 @@ class EnsureUserHasModulePermission
      */
     public function handle(Request $request, Closure $next, string $modul, ?string $aksi = null): Response
     {
-        $aksi ??= $this->inferAction($request);
+        $user = $request->user();
 
-        if (! $request->user() || ! app(HakAksesService::class)->can($request->user(), $modul, $aksi)) {
+        if (! $user) {
             abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk modul ini.');
         }
 
-        return $next($request);
+        $aksi ??= $this->inferAction($request);
+        $daftarModul = explode('|', $modul);
+        $daftarAksi = explode('|', $aksi);
+        $service = app(HakAksesService::class);
+
+        foreach ($daftarModul as $kodeModul) {
+            if ($service->canAny($user, trim($kodeModul), $daftarAksi)) {
+                return $next($request);
+            }
+        }
+
+        abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk modul ini.');
     }
 
     /**

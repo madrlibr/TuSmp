@@ -1,11 +1,12 @@
 @props(['active' => 'lokasi'])
 
 @php
-    $tabs = [
-        ['key' => 'lokasi', 'label' => 'Lokasi Sekolah', 'route' => 'admin.pengaturan-lokasi.index'],
-        ['key' => 'jadwal', 'label' => 'Jadwal Harian', 'route' => 'admin.jadwal-harian.index'],
-        ['key' => 'libur', 'label' => 'Kalender Libur', 'route' => 'admin.kalender-libur.index'],
-    ];
+    $user = auth()->user();
+    $tabs = array_values(array_filter([
+        ['key' => 'lokasi', 'label' => 'Lokasi Sekolah', 'route' => 'admin.pengaturan-lokasi.index', 'modul' => 'pengaturan_lokasi'],
+        ['key' => 'jadwal', 'label' => 'Jadwal Harian', 'route' => 'admin.jadwal-harian.index', 'modul' => 'jadwal_harian'],
+        ['key' => 'libur', 'label' => 'Kalender Libur', 'route' => 'admin.kalender-libur.index', 'modul' => 'kalender_libur'],
+    ], fn (array $tab) => $user && $user->canAksesModul($tab['modul'], 'view')));
 @endphp
 
 <nav aria-label="Pengaturan absensi" class="border-b border-slate-200">

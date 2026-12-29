@@ -160,7 +160,12 @@
                                     <td class="border border-slate-300 bg-slate-50 px-2 py-1 align-middle whitespace-nowrap">
                                         <div class="flex items-center justify-between gap-1.5">
                                             <span class="text-[11px] font-semibold leading-none text-slate-800 tabular-nums">{{ $jam->jam_mulai }} - {{ $jam->jam_selesai }}</span>
-                                            <form method="POST" action="{{ route('admin.jadwal-pelajaran.row.clear') }}" class="inline-flex">
+                                            <form
+                                                method="POST"
+                                                action="{{ route('admin.jadwal-pelajaran.row.clear') }}"
+                                                class="inline-flex clear-jadwal-row-form"
+                                                data-jam-label="Jam {{ $jam->urutan }} ({{ $jam->jam_mulai }} - {{ $jam->jam_selesai }})"
+                                            >
                                                 @csrf
                                                 @method('DELETE')
                                                 <input type="hidden" name="hari" value="{{ $hari }}">
@@ -740,6 +745,32 @@
                         }
                     });
                 }
+            });
+            document.querySelectorAll('.clear-jadwal-row-form').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    const jamLabel = form.getAttribute('data-jam-label') || 'baris jam ini';
+
+                    if (typeof window.Swal === 'function') {
+                        window.Swal.fire({
+                            title: 'Kosongkan baris jadwal?',
+                            text: 'Seluruh mata pelajaran pada ' + jamLabel + ' di hari aktif akan dihapus.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#dc2626',
+                            cancelButtonColor: '#64748b',
+                            confirmButtonText: 'Ya, kosongkan',
+                            cancelButtonText: 'Batal',
+                            reverseButtons: true,
+                        }).then(function (result) {
+                            if (result.isConfirmed) {
+                                form.submit();
+                            }
+                        });
+                    } else if (window.confirm('Kosongkan seluruh mata pelajaran pada ' + jamLabel + '?')) {
+                        form.submit();
+                    }
+                });
             });
         })();
     </script>

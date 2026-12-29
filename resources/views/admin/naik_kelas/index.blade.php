@@ -60,8 +60,7 @@
             $tujuanLabel = $nextYearLabel ?? 'tahun ajaran berikutnya';
         @endphp
 
-        <form method="POST" action="{{ route('admin.naik-kelas.store') }}" class="space-y-4"
-            onsubmit="return confirm('Proses naik kelas akan me-rolling siswa secara acak ke seluruh kelas tingkat berikutnya dan mengaktifkan tahun ajaran {{ $tujuanLabel }}. Siswa kelas IX akan dipindahkan ke Alumni untuk tahun ajaran tujuan. Lanjutkan?');">
+        <form id="naik-kelas-form" method="POST" action="{{ route('admin.naik-kelas.store') }}" class="space-y-4" data-tujuan="{{ $tujuanLabel }}">
             @csrf
 
             <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
@@ -199,5 +198,48 @@
                 </div>
             </div>
         </form>
+
+        <script>
+            document.getElementById('naik-kelas-form')?.addEventListener('submit', function (event) {
+                event.preventDefault();
+                const form = this;
+                const checkedCount = form.querySelectorAll('input[name="tingkat_ids[]"]:checked').length;
+
+                if (checkedCount === 0) {
+                    const pesanKosong = 'Pilih minimal satu tingkat untuk diproses.';
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('warning', pesanKosong);
+                    } else if (typeof window.Swal === 'function') {
+                        window.Swal.fire({ icon: 'warning', title: 'Belum Ada Tingkat Dipilih', text: pesanKosong, confirmButtonColor: '#1e40af' });
+                    } else {
+                        window.alert(pesanKosong);
+                    }
+                    return;
+                }
+
+                const tujuan = form.getAttribute('data-tujuan') || 'tahun ajaran berikutnya';
+                const pesanKonfirmasi = 'Proses naik kelas akan me-rolling siswa secara acak ke seluruh kelas tingkat berikutnya dan mengaktifkan tahun ajaran ' + tujuan + '. Siswa kelas IX akan dipindahkan ke Alumni untuk tahun ajaran tujuan. Lanjutkan?';
+
+                if (typeof window.Swal === 'function') {
+                    window.Swal.fire({
+                        title: 'Proses naik kelas & kelulusan?',
+                        text: pesanKonfirmasi,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#1e40af',
+                        cancelButtonColor: '#64748b',
+                        confirmButtonText: 'Ya, Proses Naik Kelas',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true,
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                } else if (window.confirm(pesanKonfirmasi)) {
+                    form.submit();
+                }
+            });
+        </script>
     @endif
 </x-app-layout>

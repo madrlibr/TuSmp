@@ -219,16 +219,17 @@
                         text: 'Data ' + docName + ' akan dihapus permanen' + warningNote + '.',
                         icon: 'warning',
                         showCancelButton: true,
-                        confirmButtonColor: '#1e40af',
+                        confirmButtonColor: '#dc2626',
                         cancelButtonColor: '#64748b',
                         confirmButtonText: 'Ya, hapus',
                         cancelButtonText: 'Batal',
+                        reverseButtons: true,
                     }).then(function (result) {
                         if (result.isConfirmed) {
                             form.submit();
                         }
                     });
-                } else {
+                } else if (window.confirm('Hapus dokumen ' + docName + warningNote + '?')) {
                     form.submit();
                 }
             });
