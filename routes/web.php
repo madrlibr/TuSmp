@@ -85,6 +85,65 @@ Route::get('/', function () {
     ]);
 });
 
+Route::get('/berita/{berita}', function (int $berita) {
+    $item = Berita::query()->active()->published()->findOrFail($berita);
+
+    return view('publik-detail', [
+        'profile' => SchoolProfile::current(),
+        'kicker' => $item->kategoriLabel(),
+        'title' => $item->judul,
+        'meta' => $item->tanggal_terbit->translatedFormat('l, d F Y'),
+        'imageUrl' => $item->imageUrl(),
+        'imageAlt' => $item->judul,
+        'videoEmbedUrl' => null,
+        'body' => $item->isi ?: $item->ringkasan,
+        'backUrl' => url('/#berita'),
+        'backLabel' => 'Berita & Pengumuman',
+    ]);
+})->name('publik.berita.show');
+
+Route::get('/agenda/{agenda}', function (int $agenda) {
+    $item = KalenderLibur::query()
+        ->where('cakupan', 'seluruh')
+        ->findOrFail($agenda);
+
+    $title = $item->keterangan ?: ($item->tipe === 'acara' ? 'Acara Sekolah' : 'Hari Libur');
+    $meta = $item->tanggal_mulai->translatedFormat('l, d F Y')
+        .($item->tanggal_selesai->ne($item->tanggal_mulai)
+            ? ' — '.$item->tanggal_selesai->translatedFormat('l, d F Y')
+            : '');
+
+    return view('publik-detail', [
+        'profile' => SchoolProfile::current(),
+        'kicker' => 'Agenda / Kalender Akademik',
+        'title' => $title,
+        'meta' => $meta.' · '.($item->tipe === 'acara' ? 'Acara' : 'Libur'),
+        'imageUrl' => null,
+        'imageAlt' => $title,
+        'videoEmbedUrl' => null,
+        'body' => null,
+        'backUrl' => url('/#agenda'),
+        'backLabel' => 'Agenda',
+    ]);
+})->name('publik.agenda.show');
+
+Route::get('/galeri/{galeri}', function (int $galeri) {
+    $item = GaleriSekolah::query()->active()->findOrFail($galeri);
+
+    return view('publik-detail', [
+        'profile' => SchoolProfile::current(),
+        'kicker' => 'Galeri',
+        'title' => $item->judul ?: ($item->alt_text ?: 'Galeri Sekolah'),
+        'meta' => $item->isVideo() ? 'Video kegiatan sekolah' : 'Foto kegiatan sekolah',
+        'imageUrl' => $item->isVideo() ? null : $item->imageUrl(),
+        'imageAlt' => $item->alt_text ?: $item->judul,
+        'videoEmbedUrl' => $item->isVideo() ? $item->youtubeEmbedUrl() : null,
+        'body' => $item->alt_text,
+        'backUrl' => url('/#galeri'),
+        'backLabel' => 'Galeri',
+    ]);
+})->name('publik.galeri.show');
+
 Route::get('/dashboard', function (Request $request) {
     return redirect()->route($request->user()->dashboardRouteName());
 })->middleware(['auth', 'verified'])->name('dashboard');

@@ -81,13 +81,14 @@ class PublicHomepageSectionsTest extends TestCase
             ])
             ->assertRedirect(route('admin.profile_sekolah.berita'));
 
-        $berita = Berita::query()->firstOrFail();
+        $berita = Berita::query()->where('judul', 'Pengumuman PPDB Dibuka')->firstOrFail();
         $this->assertSame('Pengumuman PPDB Dibuka', $berita->judul);
         Storage::disk('public')->assertExists($berita->image_path);
 
-        Berita::create([
+        $beritaNonaktif = Berita::create([
             'judul' => 'Berita Nonaktif Tidak Tampil',
             'kategori' => 'berita',
+            'isi' => 'Isi berita nonaktif.',
             'tanggal_terbit' => now()->toDateString(),
             'is_active' => false,
         ]);
@@ -104,7 +105,7 @@ class PublicHomepageSectionsTest extends TestCase
         $galeri = GaleriSekolah::query()->firstOrFail();
         $this->assertSame('https://www.youtube.com/embed/abc123XYZ-_', $galeri->youtubeEmbedUrl());
 
-        KalenderLibur::create([
+        $agenda = KalenderLibur::create([
             'jenis' => 'satuan',
             'cakupan' => 'seluruh',
             'tipe' => 'acara',
@@ -112,6 +113,8 @@ class PublicHomepageSectionsTest extends TestCase
             'tanggal_selesai' => now()->addWeek()->toDateString(),
             'keterangan' => 'Upacara Bendera Gabungan',
         ]);
+
+        SchoolProfile::current()?->update(['logo' => 'school/logo-sekolah.png']);
 
         $this->get('/')
             ->assertOk()
@@ -124,11 +127,31 @@ class PublicHomepageSectionsTest extends TestCase
             ->assertDontSee('Berita Nonaktif Tidak Tampil')
             ->assertSee('Upacara Bendera Gabungan')
             ->assertSee('Video Profil Sekolah')
-            ->assertSee('https://www.youtube.com/embed/abc123XYZ-_', false)
+            ->assertSee(route('publik.berita.show', $berita), false)
+            ->assertSee(route('publik.agenda.show', $agenda), false)
+            ->assertSee(route('publik.galeri.show', $galeri), false)
+            ->assertSee('storage/school/logo-sekolah.png', false)
             ->assertSee('Daftar PPDB')
             ->assertSee('https://ppdb.smps.example.id', false)
             ->assertSee('https://elearning.smps.example.id', false)
             ->assertSee('https://instagram.com/smpn3cipatat', false);
+
+        $this->get(route('publik.berita.show', $berita))
+            ->assertOk()
+            ->assertSee('Pengumuman PPDB Dibuka')
+            ->assertSee('Pendaftaran peserta didik baru telah dibuka.');
+
+        $this->get(route('publik.berita.show', $beritaNonaktif))
+            ->assertNotFound();
+
+        $this->get(route('publik.agenda.show', $agenda))
+            ->assertOk()
+            ->assertSee('Upacara Bendera Gabungan');
+
+        $this->get(route('publik.galeri.show', $galeri))
+            ->assertOk()
+            ->assertSee('Video Profil Sekolah')
+            ->assertSee('https://www.youtube.com/embed/abc123XYZ-_', false);
 
         $this->actingAs($admin)
             ->put(route('admin.profile_sekolah.berita.update', $berita), [
@@ -156,5 +179,52 @@ class PublicHomepageSectionsTest extends TestCase
         $profile = SchoolProfile::current();
         $this->assertSame('Belajar, Berkarakter, Berprestasi', $profile->tagline);
         $this->assertSame(12, $profile->achievement_count);
+    }
+
+    public function test_admin_berita_list_is_paginated_searchable_and_filterable(): void
+    {
+        $admin = User::factory()->withRole(User::ROLE_ADMIN)->create();
+
+        for ($i = 1; $i <= 12; $i++) {
+            Berita::create([
+                'judul' => 'Berita Uji '.$i,
+                'kategori' => $i % 2 === 0 ? Berita::KATEGORI_PENGUMUMAN : Berita::KATEGORI_BERITA,
+                'ringkasan' => 'Ringkasan uji '.$i,
+                'tanggal_terbit' => now()->subDays($i)->toDateString(),
+                'is_active' => $i !== 12,
+            ]);
+        }
+
+        Berita::create([
+            'judul' => 'Berita Unik Dicari',
+            'kategori' => Berita::KATEGORI_BERITA,
+            'tanggal_terbit' => now()->subDays(30)->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.profile_sekolah.berita'))
+            ->assertOk()
+            ->assertSee('Tambah Berita')
+            ->assertSee('dari 13 berita')
+            ->assertSee('Berita Uji 1')
+            ->assertDontSee('Berita Unik Dicari');
+
+        $this->actingAs($admin)
+            ->get(route('admin.profile_sekolah.berita', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Berita Unik Dicari');
+
+        $this->actingAs($admin)
+            ->get(route('admin.profile_sekolah.berita', ['q' => 'Unik Dicari']))
+            ->assertOk()
+            ->assertSee('Berita Unik Dicari')
+            ->assertDontSee('Berita Uji 1');
+
+        $this->actingAs($admin)
+            ->get(route('admin.profile_sekolah.berita', ['kategori' => Berita::KATEGORI_BERITA, 'status' => 'nonaktif']))
+            ->assertOk()
+            ->assertSee('0 berita')
+            ->assertDontSee('Berita Uji 1');
     }
 }

@@ -44,10 +44,21 @@ class SchoolProfileController extends Controller
     /**
      * Homepage banner upload and list page.
      */
-    public function banners(): View
+    public function banners(Request $request): View
     {
+        $search = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', '');
+
         return view('admin.profile_sekolah.banner', [
-            'banners' => SchoolBanner::query()->ordered()->get(),
+            'banners' => SchoolBanner::query()
+                ->ordered()
+                ->when($search !== '', fn ($query) => $query->where('alt_text', 'like', '%'.$search.'%'))
+                ->when($status === 'aktif', fn ($query) => $query->where('is_active', true))
+                ->when($status === 'nonaktif', fn ($query) => $query->where('is_active', false))
+                ->paginate(10)
+                ->withQueryString(),
+            'search' => $search,
+            'statusFilter' => $status,
         ]);
     }
 
@@ -87,13 +98,28 @@ class SchoolProfileController extends Controller
     /**
      * News/announcement page.
      */
-    public function berita(): View
+    public function berita(Request $request): View
     {
+        $search = trim((string) $request->query('q', ''));
+        $kategori = (string) $request->query('kategori', '');
+        $status = (string) $request->query('status', '');
+
         return view('admin.profile_sekolah.berita', [
             'beritas' => Berita::query()
                 ->orderByDesc('tanggal_terbit')
                 ->orderByDesc('id')
-                ->get(),
+                ->when($search !== '', fn ($query) => $query->where(function ($q) use ($search) {
+                    $q->where('judul', 'like', '%'.$search.'%')
+                        ->orWhere('ringkasan', 'like', '%'.$search.'%');
+                }))
+                ->when(array_key_exists($kategori, Berita::KATEGORI_OPTIONS), fn ($query) => $query->where('kategori', $kategori))
+                ->when($status === 'aktif', fn ($query) => $query->where('is_active', true))
+                ->when($status === 'nonaktif', fn ($query) => $query->where('is_active', false))
+                ->paginate(10)
+                ->withQueryString(),
+            'search' => $search,
+            'kategoriFilter' => $kategori,
+            'statusFilter' => $status,
         ]);
     }
 
@@ -115,10 +141,27 @@ class SchoolProfileController extends Controller
     /**
      * Gallery photo/video page.
      */
-    public function galeri(): View
+    public function galeri(Request $request): View
     {
+        $search = trim((string) $request->query('q', ''));
+        $jenis = (string) $request->query('jenis', '');
+        $status = (string) $request->query('status', '');
+
         return view('admin.profile_sekolah.galeri', [
-            'galeris' => GaleriSekolah::query()->ordered()->get(),
+            'galeris' => GaleriSekolah::query()
+                ->ordered()
+                ->when($search !== '', fn ($query) => $query->where(function ($q) use ($search) {
+                    $q->where('judul', 'like', '%'.$search.'%')
+                        ->orWhere('alt_text', 'like', '%'.$search.'%');
+                }))
+                ->when(in_array($jenis, [GaleriSekolah::JENIS_FOTO, GaleriSekolah::JENIS_VIDEO], true), fn ($query) => $query->where('jenis', $jenis))
+                ->when($status === 'aktif', fn ($query) => $query->where('is_active', true))
+                ->when($status === 'nonaktif', fn ($query) => $query->where('is_active', false))
+                ->paginate(10)
+                ->withQueryString(),
+            'search' => $search,
+            'jenisFilter' => $jenis,
+            'statusFilter' => $status,
         ]);
     }
 
@@ -414,10 +457,13 @@ class SchoolProfileController extends Controller
     public function storeBanner(Request $request): RedirectResponse
     {
         $request->validate([
-            'images' => ['required', 'array', 'min:1', 'max:10'],
+            'images' => ['required', 'array', 'min:1'],
             'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
             'images.required' => 'Pilih minimal satu foto banner terlebih dahulu.',
+            'images.*.image' => 'Semua berkas banner harus berupa gambar.',
+            'images.*.mimes' => 'Format foto banner harus JPG, PNG, atau WebP.',
+            'images.*.max' => 'Ukuran setiap foto banner maksimal 5 MB.',
         ]);
 
         $nextOrder = (int) SchoolBanner::query()->max('sort_order');
@@ -510,17 +556,17 @@ class SchoolProfileController extends Controller
         $berita->update($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.berita')
+            ->route('admin.profile_sekolah.berita', $this->pageQuery($request))
             ->with('toast_success', 'Berita berhasil diperbarui.');
     }
 
-    public function destroyBerita(Berita $berita): RedirectResponse
+    public function destroyBerita(Request $request, Berita $berita): RedirectResponse
     {
         $this->deleteStoredFile($berita->image_path);
         $berita->delete();
 
         return redirect()
-            ->route('admin.profile_sekolah.berita')
+            ->route('admin.profile_sekolah.berita', $this->pageQuery($request))
             ->with('toast_success', 'Berita berhasil dihapus.');
     }
 
@@ -558,18 +604,30 @@ class SchoolProfileController extends Controller
         $galeri->update($payload);
 
         return redirect()
-            ->route('admin.profile_sekolah.galeri')
+            ->route('admin.profile_sekolah.galeri', $this->pageQuery($request))
             ->with('toast_success', 'Galeri berhasil diperbarui.');
     }
 
-    public function destroyGaleri(GaleriSekolah $galeri): RedirectResponse
+    public function destroyGaleri(Request $request, GaleriSekolah $galeri): RedirectResponse
     {
         $this->deleteStoredFile($galeri->image_path);
         $galeri->delete();
 
         return redirect()
-            ->route('admin.profile_sekolah.galeri')
+            ->route('admin.profile_sekolah.galeri', $this->pageQuery($request))
             ->with('toast_success', 'Galeri berhasil dihapus.');
+    }
+
+    /**
+     * Preserve the current list page when redirecting after an update/delete.
+     *
+     * @return array<string, int>
+     */
+    private function pageQuery(Request $request): array
+    {
+        $page = (int) $request->input('page', 1);
+
+        return $page > 1 ? ['page' => $page] : [];
     }
 
     private function validateBerita(Request $request, bool $isUpdate = false): array
