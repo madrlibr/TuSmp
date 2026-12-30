@@ -11,6 +11,7 @@ use App\Models\Kelas;
 use App\Models\Student;
 use App\Models\Tingkat;
 use App\Models\User;
+use App\Services\Absensi\AbsensiManualGuruSlotService;
 use App\Support\StudentNameQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,10 @@ use Illuminate\View\View;
 
 class ManualAbsensiController extends Controller
 {
+    public function __construct(
+        private readonly AbsensiManualGuruSlotService $slotService,
+    ) {}
+
     /**
      * Show the manual attendance form with live monitoring.
      */
@@ -98,6 +103,26 @@ class ManualAbsensiController extends Controller
     {
         $validated = $request->validated();
         $actor = $request->user();
+
+        if ($validated['jenis'] === 'guru' && ($validated['cakupan'] ?? 'harian') === 'slot') {
+            $hasil = $this->slotService->catat($validated, $actor);
+
+            if ($hasil['error'] !== null) {
+                return back()->with('toast_error', $hasil['error']);
+            }
+
+            if ($hasil['tersimpan'] === 0) {
+                return back()->with('toast_error', 'Absensi slot pada tanggal tersebut sudah tercatat. Gunakan Koreksi Slot.');
+            }
+
+            $pesan = $hasil['tersimpan'].' absensi slot guru berhasil dicatat: '.$validated['status'].'.';
+
+            if ($hasil['ditolak'] > 0) {
+                $pesan .= ' '.$hasil['ditolak'].' entri dilewati karena sudah tercatat.';
+            }
+
+            return back()->with('toast_success', $pesan);
+        }
 
         if ($validated['jenis'] === 'guru') {
             $ids = $validated['user_ids'] ?? [$validated['user_id']];
