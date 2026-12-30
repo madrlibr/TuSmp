@@ -270,8 +270,9 @@
                         <tr>
                             <th scope="col" class="px-4 py-3 sm:pl-5">Nama</th>
                             <th scope="col" class="px-4 py-3">NISN</th>
-                            <th scope="col" class="px-4 py-3">Rombel</th>
-                            <th scope="col" class="px-4 py-3">Mode</th>
+                            <th scope="col" class="px-4 py-3">Rombel / Kelas</th>
+                            <th scope="col" class="px-4 py-3">Jenis</th>
+                            <th scope="col" class="px-4 py-3">Mode / Jam</th>
                             <th scope="col" class="px-4 py-3">Status</th>
                             <th scope="col" class="px-4 py-3">Waktu</th>
                             <th scope="col" class="px-4 py-3">Sumber</th>
@@ -280,17 +281,20 @@
                     <tbody id="manual-data-baris" class="divide-y divide-slate-200">
                         @forelse ($entri as $item)
                             <tr class="transition-colors duration-150 hover:bg-blue-50/40">
-                                <td class="px-4 py-3 font-medium text-slate-900 sm:pl-5">{{ $item->student?->nama ?? $item->guru?->name ?? '-' }}</td>
-                                <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ $item->student?->nisn ?? '-' }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $item->student?->kelas?->nama_kelas ?? '-' }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->mode) }}</td>
-                                <td class="px-4 py-3"><x-status-badge :status="$item->status" /></td>
-                                <td class="px-4 py-3 tabular-nums text-slate-600">{{ $item->waktu?->format('H:i') ?? '-' }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->sumber) }}</td>
+                                <td class="px-4 py-3 font-medium text-slate-900 sm:pl-5">{{ $item['nama'] }}</td>
+                                <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ $item['nisn'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $item['kelas'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $item['jenis'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $item['mode'] }}</td>
+                                <td class="px-4 py-3">
+                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {{ $item['status'] === 'hadir' ? 'bg-emerald-50 text-emerald-800' : ($item['status'] === 'terlambat' ? 'bg-orange-50 text-orange-800' : ($item['status'] === 'alpa' ? 'bg-red-50 text-red-800' : 'bg-blue-50 text-blue-800')) }}">{{ $item['status_label'] }}</span>
+                                </td>
+                                <td class="px-4 py-3 tabular-nums text-slate-600">{{ $item['waktu'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ ucfirst($item['sumber']) }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada absensi pada tanggal ini.</td>
+                                <td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada absensi pada tanggal ini.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -399,7 +403,7 @@
                     badanData.innerHTML = '';
 
                     if (baris.length === 0) {
-                        badanData.innerHTML = '<tr><td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada absensi pada tanggal ini.</td></tr>';
+                        badanData.innerHTML = '<tr><td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada absensi pada tanggal ini.</td></tr>';
 
                         return;
                     }
@@ -411,8 +415,9 @@
                             '<td class="px-4 py-3 font-medium text-slate-900 sm:pl-5">' + aman(item.nama) + '</td>' +
                             '<td class="px-4 py-3 font-mono text-xs text-slate-600">' + aman(item.nisn) + '</td>' +
                             '<td class="px-4 py-3 text-slate-600">' + aman(item.kelas) + '</td>' +
+                            '<td class="px-4 py-3 text-slate-600">' + aman(item.jenis) + '</td>' +
                             '<td class="px-4 py-3 text-slate-600">' + aman(item.mode) + '</td>' +
-                            '<td class="px-4 py-3"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ' + warnaStatus(item.status) + '">' + aman(item.status) + '</span></td>' +
+                            '<td class="px-4 py-3"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ' + warnaStatus(item.status) + '">' + aman(item.status_label || item.status) + '</span></td>' +
                             '<td class="px-4 py-3 tabular-nums text-slate-600">' + aman(item.waktu) + '</td>' +
                             '<td class="px-4 py-3 text-slate-600">' + aman(item.sumber) + '</td>';
                         badanData.appendChild(tr);
