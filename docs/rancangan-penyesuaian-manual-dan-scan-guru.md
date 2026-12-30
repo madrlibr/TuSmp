@@ -1,6 +1,6 @@
 # Diskusi: Penyesuaian Absensi Manual Guru & Halaman Scan (DRAFT, belum ada kode)
 
-> Status: **MG1–MG2 selesai; MG3–MG4 menunggu aba-aba** · 30 Des 2026  
+> Status: **MG1–MG3 selesai; MG4 menunggu aba-aba** · 30 Des 2026  
 > Latar: setelah GQ1–GQ6, guru absen **per jam pelajaran** via **QR kelas** (2 scan per slot: masuk & selesai, mode masuk/pulang hanya siswa, tanpa `terlambat`/`alpa`, koordinat + jadwal + kelas tetap divalidasi).
 
 ## 1. Ketidaksesuaian yang Ditemukan
@@ -59,6 +59,6 @@
 
 - [x] **MG1 · UI & validasi manual guru** (S): saat `jenis=guru`, sembunyikan Mode serta opsi `terlambat`/`alpa`; tampilkan cakupan `Per Jam Pelajaran` / `Sehari Penuh`, pilih jam pelajaran hari ini (jam, kelas, mapel, status), perbarui hint & `ManualAbsensiRequest`. · `php artisan test --filter=ManualAbsensiGuruUiTest|AbsensiManualTest` hijau.
 - [x] **MG2 · Penulisan manual guru berbasis slot + audit** (M): `AbsensiManualGuruSlotService` menulis `absensi_guru_slots` (hadir langsung lengkap dari jam jadwal, atau sakit/izin per slot) + `absensi_guru_slot_logs`; fallback harian tetap ke `absensi` + `absensi_koreksi_logs`; cegah duplikasi & jadwal tak ditemukan ditolak. · `php artisan test --filter=ManualAbsensiGuruSlotTest` hijau.
-- **MG3 · Statistik & tabel real-time gabungan** (S): `ManualAbsensiController::index`/`data` menggabungkan `absensi` + `absensi_guru_slots`, tampilkan kolom `Jenis` (`Harian`/`Slot`) dan `Jam/Kelas`. · `php artisan test --filter=ManualAbsensiTest`.
+- [x] **MG3 · Statistik & tabel real-time gabungan** (S): `ManualAbsensiController::index`/`data` menggabungkan `absensi` + `absensi_guru_slots`, tampilkan kolom `Jenis` (`Harian`/`Slot`) dan `Mode / Jam`; slot belum lengkap tidak dihitung Hadir. · `php artisan test --filter=ManualRealtimeGabunganTest` hijau.
 - **MG4 · Halaman scan guru** (M): panel kanan berganti ke Jadwal & Status Slot saat `jenis=guru`; daftar "Scan Terakhir" mengikuti jenis; pop-up hasil scan menampilkan kelas, mapel, jam, dan fase; cek kamera auto-submit tidak double-submit. · `php artisan test --filter=ScanGuruQrKelasTest|ScanAbsensiTest` + verifikasi browser.
 - **Checkpoint:** `php artisan test` seluruh suite, `npm run build`, `vendor/bin/pint`, uji browser manual & scan untuk `jenis=siswa` dan `jenis=guru`.
