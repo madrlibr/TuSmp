@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Absensi;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\ManualAbsensiRequest;
 use App\Models\Absensi;
+use App\Models\AbsensiGuruSlot;
+use App\Models\JamPelajaran;
 use App\Models\Kelas;
 use App\Models\Student;
 use App\Models\Tingkat;
@@ -33,6 +35,24 @@ class ManualAbsensiController extends Controller
         )->get();
 
         $entri = $this->entriTanggal($tanggal);
+        $hari = JamPelajaran::HARI_ORDER[Carbon::now('Asia/Jakarta')->dayOfWeekIso - 1] ?? 'senin';
+        $jamPelajaranHariIni = JamPelajaran::query()
+            ->with(['jadwalPelajaran' => function ($query) use ($hari): void {
+                $query->where('hari', $hari)
+                    ->with(['kelas:id,nama_kelas', 'mataPelajaran:id,kode_pelajaran,nama_mata_pelajaran']);
+            }])
+            ->where('status', JamPelajaran::STATUS_AKTIF)
+            ->where('tipe', JamPelajaran::TIPE_PELAJARAN)
+            ->whereJsonContains('hari', $hari)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get();
+
+        $slotHariIni = AbsensiGuruSlot::query()
+            ->with(['user:id,name', 'jamPelajaran:id,urutan', 'kelas:id,nama_kelas'])
+            ->untukTanggal($tanggal)
+            ->orderBy('id')
+            ->get();
 
         $statistik = [
             'hadir' => $entri->where('status', Absensi::STATUS_HADIR)->count(),
@@ -54,6 +74,8 @@ class ManualAbsensiController extends Controller
             'tanggalHariIni' => $tanggal,
             'statistik' => $statistik,
             'entri' => $entri,
+            'jamPelajaranHariIni' => $jamPelajaranHariIni,
+            'slotHariIni' => $slotHariIni,
         ]);
     }
 
@@ -99,13 +121,14 @@ class ManualAbsensiController extends Controller
             );
         }
 
+        $mode = $validated['mode'] ?? Absensi::MODE_MASUK;
         $tersimpan = 0;
         $ditolak = 0;
 
         foreach ($targets as $target) {
             $sudahAda = Absensi::entry(
                 $validated['tanggal'],
-                $validated['mode'],
+                $mode,
                 $target['student_id'],
                 $target['user_id']
             )->exists();
@@ -122,7 +145,7 @@ class ManualAbsensiController extends Controller
                 'tanggal' => $validated['tanggal'],
                 'student_id' => $target['student_id'],
                 'user_id' => $target['user_id'],
-                'mode' => $validated['mode'],
+                'mode' => $mode,
                 'waktu' => $validated['waktu'],
                 'status' => $validated['status'],
                 'sumber' => Absensi::SUMBER_MANUAL,

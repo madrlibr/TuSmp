@@ -42,7 +42,14 @@ class ManualAbsensiRequest extends FormRequest
             ],
             'user_ids' => ['nullable', 'array', 'min:1', 'prohibited_if:jenis,siswa'],
             'user_ids.*' => ['integer', 'exists:users,id'],
-            'mode' => ['required', Rule::in([Absensi::MODE_MASUK, Absensi::MODE_PULANG])],
+            'cakupan' => ['nullable', Rule::in(['slot', 'harian']), 'prohibited_if:jenis,siswa'],
+            'jam_pelajaran_ids' => ['nullable', 'array', 'min:1', 'prohibited_if:jenis,siswa'],
+            'jam_pelajaran_ids.*' => ['integer', 'exists:jam_pelajaran,id'],
+            'mode' => [
+                'nullable',
+                Rule::in([Absensi::MODE_MASUK, Absensi::MODE_PULANG]),
+                Rule::requiredIf(fn () => $this->input('jenis') === 'siswa'),
+            ],
             'tanggal' => ['required', 'date'],
             'waktu' => ['required', 'date'],
             'status' => ['required', Rule::in([
@@ -58,7 +65,7 @@ class ManualAbsensiRequest extends FormRequest
     }
 
     /**
-     * Teachers only have hadir, sakit, and izin statuses.
+     * Teachers only have hadir, sakit, and izin statuses, and require slots when cakupan=slot.
      *
      * @return array<int, callable>
      */
@@ -66,9 +73,23 @@ class ManualAbsensiRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($this->input('jenis') === 'guru'
-                    && ! in_array($this->input('status'), Absensi::STATUS_GURU, true)) {
+                if ($this->input('jenis') !== 'guru') {
+                    return;
+                }
+
+                if (! in_array($this->input('status'), Absensi::STATUS_GURU, true)) {
                     $validator->errors()->add('status', 'Status guru hanya boleh hadir, sakit, atau izin.');
+                }
+
+                $cakupan = $this->input('cakupan') ?: 'harian';
+                $adaJam = filled($this->input('jam_pelajaran_ids'));
+
+                if ($cakupan === 'slot' && ! $adaJam) {
+                    $validator->errors()->add('jam_pelajaran_ids', 'Jam pelajaran wajib dipilih.');
+                }
+
+                if ($cakupan === 'harian' && $adaJam) {
+                    $validator->errors()->add('jam_pelajaran_ids', 'Jam pelajaran hanya diisi untuk cakupan per jam pelajaran.');
                 }
             },
         ];
@@ -91,6 +112,10 @@ class ManualAbsensiRequest extends FormRequest
             'tanggal.required' => 'Tanggal wajib diisi.',
             'waktu.required' => 'Waktu wajib diisi.',
             'alasan.required' => 'Alasan absensi manual wajib diisi.',
+            'cakupan.in' => 'Cakupan absensi guru tidak valid.',
+            'cakupan.prohibited_if' => 'Cakupan hanya berlaku untuk absensi guru.',
+            'jam_pelajaran_ids.prohibited_if' => 'Jam pelajaran hanya berlaku untuk absensi guru.',
+            'jam_pelajaran_ids.*.exists' => 'Jam pelajaran tidak ditemukan.',
         ];
     }
 }
