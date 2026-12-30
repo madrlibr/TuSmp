@@ -757,29 +757,32 @@
                                     {{-- Detail --}}
                                     <a
                                         href="{{ route('admin.guru.show', $guru) }}"
-                                        class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-blue-300 hover:text-blue-600"
+                                        class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-blue-300 hover:text-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
                                         title="Lihat Detail Profil"
+                                        aria-label="Lihat detail profil {{ $guru->nama_lengkap }}"
                                     >
-                                        <i class="fa-solid fa-eye text-xs"></i>
+                                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
                                     </a>
 
                                     {{-- Edit --}}
                                     <a
                                         href="{{ route('admin.guru.edit', $guru) }}"
-                                        class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-amber-300 hover:text-amber-600"
+                                        class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-amber-300 hover:text-amber-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
                                         title="Edit Data Guru"
+                                        aria-label="Edit data {{ $guru->nama_lengkap }}"
                                     >
-                                        <i class="fa-solid fa-pen text-xs"></i>
+                                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                                     </a>
 
                                     {{-- Hapus --}}
                                     <button
                                         type="button"
                                         @click="openDelete(@js($guru->nama_lengkap), @js(route('admin.guru.destroy', $guru)))"
-                                        class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-rose-300 hover:text-rose-600"
+                                        class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:border-rose-300 hover:text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
                                         title="Hapus Data Guru"
+                                        aria-label="Hapus data {{ $guru->nama_lengkap }}"
                                     >
-                                        <i class="fa-solid fa-trash text-xs"></i>
+                                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="m19 6-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
                                     </button>
                                 </div>
                             </td>
