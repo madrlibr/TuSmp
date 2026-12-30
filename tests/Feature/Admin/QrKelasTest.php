@@ -52,7 +52,11 @@ class QrKelasTest extends TestCase
             ->assertOk()
             ->assertSee($kelas->nama_kelas)
             ->assertSee('data:image/svg+xml;base64,', false)
-            ->assertSee('K:'.$tokenLama);
+            ->assertSee('K:'.$tokenLama)
+            ->assertSee('@media print', false)
+            ->assertSee('class="no-print', false)
+            ->assertDontSee('id="tu-sidebar"', false)
+            ->assertDontSee('Cari menu');
 
         $this->actingAs($admin)
             ->post(route('admin.kelas.qr.reset', $kelas))
