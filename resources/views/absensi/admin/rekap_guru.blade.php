@@ -117,6 +117,7 @@
                             <th scope="col" class="px-4 py-3">A</th>
                             <th scope="col" class="px-4 py-3">Jml</th>
                             <th scope="col" class="px-4 py-3">% Hadir</th>
+                            <th scope="col" class="px-4 py-3 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
@@ -130,10 +131,42 @@
                                 <td class="px-4 py-3 tabular-nums text-emerald-800">{{ $row['counts']['I'] }}</td>
                                 <td class="px-4 py-3 tabular-nums text-red-800">{{ $row['counts']['A'] }}</td>
                                 <td class="px-4 py-3 tabular-nums text-slate-700">{{ $row['total'] }}</td>
-                                <td class="px-4 py-3 tabular-nums text-slate-700">{{ $row['persen'] }}%</td>
+                                <td class="px-4 py-3">
+                                    <div class="flex items-center justify-end gap-2.5">
+                                        <div
+                                            class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100"
+                                            role="progressbar"
+                                            aria-label="Persentase kehadiran {{ $row['nama'] }}"
+                                            aria-valuenow="{{ $row['persen'] }}"
+                                            aria-valuemin="0"
+                                            aria-valuemax="100"
+                                        >
+                                            <div class="h-full rounded-full bg-blue-800" style="width: {{ min(100, max(0, (float) $row['persen'])) }}%"></div>
+                                        </div>
+                                        <span class="w-11 text-right tabular-nums text-slate-700">{{ $row['persen'] }}%</span>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 text-right">
+                                    @php
+                                        $periodeSekarang = $filters['periode'] ?? 'bulan';
+                                        $detailParams = array_filter([
+                                            'user' => (int) $row['kode'],
+                                            'rentang' => in_array($periodeSekarang, ['semester', 'tahun'], true) ? $periodeSekarang : 'bulan',
+                                            'bulan' => $filters['bulan'] ?? null,
+                                            'semester' => $filters['semester'] ?? null,
+                                            'tahun_ajaran_id' => $filters['tahun_ajaran_id'] ?? null,
+                                        ]);
+                                    @endphp
+                                    <a
+                                        href="{{ route('admin.rekap.guru.detail', $detailParams) }}"
+                                        class="inline-flex h-8 items-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-blue-800 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50"
+                                    >
+                                        Lihat Detail
+                                    </a>
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="px-4 py-8 text-center text-sm text-slate-500">Belum ada guru aktif.</td></tr>
+                            <tr><td colspan="10" class="px-4 py-8 text-center text-sm text-slate-500">Belum ada guru aktif.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

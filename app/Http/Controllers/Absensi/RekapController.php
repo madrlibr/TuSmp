@@ -9,12 +9,14 @@ use App\Models\Kelas;
 use App\Models\SchoolProfile;
 use App\Models\TahunAjaran;
 use App\Models\Tingkat;
+use App\Models\User;
 use App\Services\Absensi\RekapService;
 use App\Support\StudentSpreadsheetHelper;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -185,6 +187,97 @@ class RekapController extends Controller
         return response()->download($path, 'rekap-absensi-guru-'.now()->format('Ymd-His').'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Show a single teacher's detailed attendance for the chosen range.
+     */
+    public function detailGuru(Request $request, User $user): View
+    {
+        $detail = $this->detailGuruData($request, $user);
+        $entri = collect($detail['entri']);
+
+        $halaman = max(1, (int) $request->query('page', 1));
+        $perHalaman = 15;
+        $paginator = new LengthAwarePaginator(
+            $entri->forPage($halaman, $perHalaman)->values()->all(),
+            $entri->count(),
+            $perHalaman,
+            $halaman,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        return view('absensi.admin.rekap_guru_detail', [
+            'detail' => $detail,
+            'entriPage' => $paginator,
+            'filters' => $this->detailFilters($request),
+            'tahunAjarans' => TahunAjaran::query()->select(['id', 'nama'])->orderByDesc('tanggal_mulai')->get(),
+        ]);
+    }
+
+    /**
+     * Export the single teacher's detail as PDF.
+     */
+    public function exportPdfGuruDetail(Request $request, User $user)
+    {
+        return PDF::loadView('absensi.admin.rekap_guru_detail_pdf', [
+            'detail' => $this->detailGuruData($request, $user),
+        ])->setPaper('a4', 'landscape')
+            ->download('detail-absensi-guru-'.Str::slug($user->name).'-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    /**
+     * Export the single teacher's detail as XLSX.
+     */
+    public function exportExcelGuruDetail(Request $request, User $user): BinaryFileResponse
+    {
+        $detail = $this->detailGuruData($request, $user);
+
+        $rows = [
+            [(string) config('school.name')],
+            [(string) config('school.address')],
+            ['DETAIL ABSENSI GURU: '.$user->name],
+            ['Periode: '.$detail['periodeLabel']],
+            ['Hadir: '.$detail['counts']['H'].' | Sakit: '.$detail['counts']['S'].' | Izin: '.$detail['counts']['I'].' | % Hadir: '.$detail['persen'].'%'],
+            [],
+            ['Tanggal', 'Jenis', 'Keterangan', 'Masuk', 'Selesai', 'Status', 'Sumber'],
+        ];
+
+        foreach ($detail['entri'] as $item) {
+            $rows[] = [
+                $item['tanggal'],
+                $item['jenis'],
+                $item['keterangan'],
+                $item['masuk'] ?? '-',
+                $item['selesai'] ?? '-',
+                $item['statusLabel'],
+                $item['sumber'],
+            ];
+        }
+
+        $path = StudentSpreadsheetHelper::createXlsxFile($rows, 6);
+
+        return response()->download($path, 'detail-absensi-guru-'.Str::slug($user->name).'-'.now()->format('Ymd-His').'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function detailGuruData(Request $request, User $user): array
+    {
+        abort_unless($user->hasRole([User::ROLE_ADMIN, User::ROLE_GURU]), 404);
+
+        return $this->rekapService->detailGuru($user, $this->detailFilters($request));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function detailFilters(Request $request): array
+    {
+        return $request->only(['rentang', 'tanggal', 'bulan', 'semester', 'tahun_ajaran_id']);
     }
 
     /**
