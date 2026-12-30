@@ -307,6 +307,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('kelas/bulk-destroy', [KelasController::class, 'bulkDestroy'])->name('kelas.bulk-destroy');
             Route::delete('kelas/destroy-all', [KelasController::class, 'destroyAll'])->name('kelas.destroy-all');
             Route::get('kelas/{kelas}/qr', [KelasController::class, 'qr'])->name('kelas.qr');
+            Route::get('kelas/{kelas}/qr/pdf', [KelasController::class, 'qrPdf'])->name('kelas.qr.pdf');
             Route::post('kelas/{kelas}/qr/reset', [KelasController::class, 'resetQr'])->name('kelas.qr.reset');
             Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
         });

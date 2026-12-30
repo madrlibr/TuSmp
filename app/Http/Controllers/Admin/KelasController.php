@@ -7,10 +7,13 @@ use App\Models\Kelas;
 use App\Models\SchoolProfile;
 use App\Models\Tingkat;
 use App\Services\Absensi\QrKelasService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class KelasController extends Controller
 {
@@ -258,6 +261,23 @@ class KelasController extends Controller
             'qrDataUri' => $this->qrKelas->qrDataUri($kelas),
             'profilSekolah' => SchoolProfile::current(),
         ]);
+    }
+
+    /**
+     * Download a clean A5 PDF containing only the classroom QR card (no browser chrome).
+     */
+    public function qrPdf(Kelas $kelas): Response
+    {
+        $kelas->load('tingkat:id,nama_tingkat,kode_tingkat');
+        $profil = SchoolProfile::current();
+
+        return Pdf::loadView('admin.kelas.qr_pdf', [
+            'kelas' => $kelas,
+            'payload' => $this->qrKelas->payload($kelas),
+            'matrix' => $this->qrKelas->qrMatrix($kelas),
+            'logoBase64' => $profil?->logoDataUri(),
+        ])->setPaper('a5', 'portrait')
+            ->download('qr-kelas-'.Str::slug($kelas->nama_kelas).'-'.now()->format('Ymd-His').'.pdf');
     }
 
     /**

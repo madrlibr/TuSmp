@@ -24,10 +24,10 @@
                 <p class="mt-0.5 text-xs text-slate-500">Cetak kartu ini lalu tempelkan di pintu ruang kelas.</p>
             </div>
             <div class="flex items-center gap-2">
-                <button type="button" onclick="window.print()" class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-blue-800 px-3.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                <a href="{{ route('admin.kelas.qr.pdf', $kelas) }}" class="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-800 px-3.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
-                    Cetak QR
-                </button>
+                    Cetak QR (PDF)
+                </a>
                 <form method="POST" action="{{ route('admin.kelas.qr.reset', $kelas) }}" id="reset-qr-kelas-form">
                     @csrf
                     <button type="submit" id="reset-qr-kelas" class="inline-flex h-9 cursor-pointer items-center rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
