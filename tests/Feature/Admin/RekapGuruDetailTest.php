@@ -72,6 +72,7 @@ class RekapGuruDetailTest extends TestCase
             ->assertOk()
             ->assertSee('role="progressbar"', false)
             ->assertSee('aria-valuenow', false)
+            ->assertSee('<th scope="col" class="px-4 py-3 text-right">% Hadir</th>', false)
             ->assertSee(route('admin.rekap.guru.detail', $d['guruUser']), false);
     }
 

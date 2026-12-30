@@ -116,7 +116,7 @@
                             <th scope="col" class="px-4 py-3">I</th>
                             <th scope="col" class="px-4 py-3">A</th>
                             <th scope="col" class="px-4 py-3">Jml</th>
-                            <th scope="col" class="px-4 py-3">% Hadir</th>
+                            <th scope="col" class="px-4 py-3 text-right">% Hadir</th>
                             <th scope="col" class="px-4 py-3 text-right">Aksi</th>
                         </tr>
                     </thead>
