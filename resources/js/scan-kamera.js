@@ -152,7 +152,7 @@ export function initScanKamera(options) {
         selesai = true;
         kodeInput.value = nilai;
 
-        if (nilai.startsWith('G:')) {
+        if (nilai.startsWith('K:')) {
             pilihJenis('guru');
         } else if (nilai.startsWith('S:')) {
             pilihJenis('siswa');

@@ -22,7 +22,7 @@ final class AbsensiGuruSlotService
     /**
      * Record one of the two classroom QR scans for a teacher's teaching slot.
      *
-     * @return array{fase: string, slot: AbsensiGuruSlot, pesan: string}
+     * @return array{fase: string, labelFase: string, detail: string, slot: AbsensiGuruSlot, pesan: string}
      *
      * @throws InvalidArgumentException when the scan must be rejected
      */
@@ -152,10 +152,14 @@ final class AbsensiGuruSlotService
         $labelFase = $fase === 'masuk' ? 'Masuk' : 'Selesai';
         $mapel = $jadwalSlot->mataPelajaran?->labelJadwal() ?: 'Mengajar';
 
+        $detail = $slot->kelas?->nama_kelas.' · '.$mapel.' · Jam ke-'.($jadwalSlot->jamPelajaran?->urutan ?? '-');
+
         return [
             'fase' => $fase,
+            'labelFase' => 'Scan '.$labelFase,
+            'detail' => $detail,
             'slot' => $slot,
-            'pesan' => 'Absensi '.$labelFase.' tercatat: '.$slot->kelas?->nama_kelas.' · '.$mapel.' pukul '.$waktu->format('H:i').'.',
+            'pesan' => 'Absensi '.$labelFase.' tercatat: '.$detail.' pukul '.$waktu->format('H:i').'.',
         ];
     }
 }

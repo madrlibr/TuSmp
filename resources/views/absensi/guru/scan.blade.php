@@ -8,12 +8,11 @@
         </div>
     </x-slot>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]" x-data="{ jenis: 'siswa' }">
         <form
             id="scan-form"
             method="POST"
             action="{{ route('absensi.scan.store') }}"
-            x-data="{ jenis: 'siswa' }"
             class="space-y-4"
         >
             @csrf
@@ -147,7 +146,38 @@
         </form>
 
         <aside class="space-y-4">
-            <div class="rounded-xl bg-white p-5 text-center shadow-xs ring-1 ring-slate-200/80">
+            <div x-show="jenis === 'guru'" x-cloak class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                <div class="border-b border-slate-200 px-4 py-3">
+                    <p class="text-xs font-bold tracking-wide text-slate-700 uppercase">Jadwal &amp; Status Slot Hari Ini</p>
+                    <p class="mt-0.5 text-[11px] text-slate-500">Scan QR kelas dua kali per jam pelajaran: masuk &amp; selesai.</p>
+                </div>
+                @php
+                    $slotAktif = $slotGuru->first(fn (array $slot): bool => in_array($slot['status'], ['belum_scan', 'menunggu_selesai'], true));
+                @endphp
+                @if($slotAktif)
+                    <div class="border-b border-blue-100 bg-blue-50 px-4 py-2.5 text-xs text-blue-900">
+                        <span class="font-semibold">Sedang berlangsung:</span> Jam ke-{{ $slotAktif['urutan'] }} · {{ $slotAktif['kelas'] }} · {{ $slotAktif['mapel'] }}
+                        <span class="mt-0.5 block text-[11px] text-blue-800">{{ $slotAktif['statusLabel'] }}{{ $slotAktif['waktu_masuk'] ? ' (masuk '.$slotAktif['waktu_masuk'].')' : '' }}</span>
+                    </div>
+                @endif
+                <div class="divide-y divide-slate-100">
+                    @forelse($slotGuru as $slot)
+                        <div class="flex items-center justify-between gap-2 px-4 py-2.5 text-xs">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-slate-900">Jam ke-{{ $slot['urutan'] }} · {{ $slot['kelas'] }}</p>
+                                <p class="truncate text-[11px] text-slate-500">{{ $slot['mapel'] }} · {{ $slot['jam_mulai'] }}–{{ $slot['jam_selesai'] }}</p>
+                            </div>
+                            <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset {{ $slot['status'] === 'hadir' ? 'bg-emerald-50 text-emerald-800 ring-emerald-800/20' : ($slot['status'] === 'menunggu_selesai' ? 'bg-amber-50 text-amber-800 ring-amber-800/20' : 'bg-slate-100 text-slate-600 ring-slate-500/20') }}">
+                                {{ $slot['statusLabel'] }}
+                            </span>
+                        </div>
+                    @empty
+                        <p class="px-4 py-6 text-center text-xs text-slate-500">Belum ada jadwal mengajar hari ini.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <div x-show="jenis === 'siswa'" class="rounded-xl bg-white p-5 text-center shadow-xs ring-1 ring-slate-200/80">
                 <p id="scan-jam" class="text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">--:--:--</p>
                 <p id="scan-tanggal" class="mt-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">{{ now('Asia/Jakarta')->translatedFormat('l, d F Y') }}</p>
 
@@ -172,7 +202,29 @@
                 </div>
             </div>
 
-            <div class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+            <div x-show="jenis === 'guru'" x-cloak class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                <div class="border-b border-slate-200 px-4 py-3">
+                    <h2 class="text-xs font-bold tracking-wide text-slate-700 uppercase">Slot Guru Terakhir Hari Ini</h2>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    @forelse($slotTerakhir as $item)
+                        <div class="flex items-center justify-between gap-3 px-4 py-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-semibold text-slate-900">{{ $item->kelas?->nama_kelas ?? '-' }} · {{ $item->mataPelajaran?->nama_mata_pelajaran ?? '-' }}</p>
+                                <p class="truncate text-[11px] text-slate-500">Jam {{ $item->jamPelajaran?->urutan ?? '-' }} · {{ $item->waktu_masuk?->format('H:i') ?? '-' }}{{ $item->waktu_selesai ? '–'.$item->waktu_selesai->format('H:i') : '' }}</p>
+                            </div>
+                            @php
+                                $labelSlot = $item->isLengkap() ? 'Hadir' : ($item->status === 'hadir' ? 'Belum selesai' : ucfirst($item->status));
+                            @endphp
+                            <span class="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-800 ring-1 ring-inset ring-blue-800/20">{{ $labelSlot }}</span>
+                        </div>
+                    @empty
+                        <p class="px-4 py-8 text-center text-xs text-slate-500">Belum ada slot guru hari ini.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <div x-show="jenis === 'siswa'" class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
                 <div class="border-b border-slate-200 px-4 py-3">
                     <h2 class="text-xs font-bold tracking-wide text-slate-700 uppercase">Scan Siswa Terakhir Hari Ini</h2>
                 </div>
@@ -229,10 +281,10 @@
                     @endif
                 </div>
                 <p class="mt-3 text-lg font-bold text-slate-900">{{ $hasilScan['nama'] }}</p>
-                <p class="mt-0.5 font-mono text-xs text-slate-500">{{ $hasilScan['nisn'] }}</p>
+                <p class="mt-0.5 font-mono text-xs text-slate-500">{{ $hasilScan['sub'] ?? $hasilScan['nisn'] }}</p>
                 <div class="mt-3 flex items-center justify-center gap-2">
                     <x-status-badge :status="$hasilScan['status']" />
-                    <span class="text-xs font-medium text-slate-500 uppercase">{{ $hasilScan['mode'] }}</span>
+                    <span class="text-xs font-medium text-slate-500 uppercase">{{ $hasilScan['faseLabel'] ?? $hasilScan['mode'] }}</span>
                 </div>
             </div>
         </div>
