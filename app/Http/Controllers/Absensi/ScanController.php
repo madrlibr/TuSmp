@@ -15,10 +15,13 @@ use App\Services\Absensi\AbsensiGuruSlotService;
 use App\Services\Absensi\AbsensiToleransiService;
 use App\Services\Absensi\GeoLocationService;
 use App\Services\Absensi\JadwalEfektif;
+use App\Services\Absensi\JadwalPelajaranSlotResolver;
 use App\Services\Absensi\JadwalResolver;
 use App\Services\Absensi\QrCodeParser;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -34,12 +37,13 @@ class ScanController extends Controller
         private readonly AbsensiToleransiService $toleransi,
         private readonly GeoLocationService $geo,
         private readonly AbsensiGuruSlotService $slotService,
+        private readonly JadwalPelajaranSlotResolver $slotResolver,
     ) {}
 
     /**
      * Show the scan form for teachers and piket admins.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $waktu = Carbon::now('Asia/Jakarta');
         $jadwal = $this->jadwalResolver->resolve($waktu, null, null);
@@ -64,9 +68,20 @@ class ScanController extends Controller
 
         $pulangSelesai = $pulangMulai?->copy()->addMinutes($jadwal->durasi_pulang ?? 0)->toIso8601String();
 
+        $slotGuru = collect();
+        $slotTerakhir = collect();
+
+        $actor = $request->user();
+
+        if ($actor->hasRole(User::ROLE_GURU)) {
+            [$slotGuru, $slotTerakhir] = $this->jadwalSlotGuru($actor, $waktu);
+        }
+
         return view('absensi.guru.scan', [
             'pengaturan' => PengaturanAbsensi::current(),
             'terakhir' => $terakhir,
+            'slotGuru' => $slotGuru,
+            'slotTerakhir' => $slotTerakhir,
             'jadwal' => $jadwal,
             'toleransiSelesai' => $toleransiSelesai,
             'pulangMulai' => $pulangMulai?->toIso8601String(),
@@ -123,8 +138,10 @@ class ScanController extends Controller
                 ->with('scan_berhasil', [
                     'nama' => $actor->name,
                     'nisn' => 'Guru',
+                    'sub' => $hasil['detail'],
                     'status' => AbsensiGuruSlot::STATUS_HADIR,
                     'mode' => $hasil['fase'],
+                    'faseLabel' => $hasil['labelFase'],
                     'foto' => null,
                 ]);
         }
@@ -237,6 +254,60 @@ class ScanController extends Controller
                 'mode' => $mode,
                 'foto' => $siswa?->avatarThumbUrl(),
             ]);
+    }
+
+    /**
+     * Build today's teaching slot statuses and recent slot activity for a teacher.
+     *
+     * @return array{0: Collection<int, array<string, mixed>>, 1: Collection<int, AbsensiGuruSlot>}
+     */
+    private function jadwalSlotGuru(User $guru, Carbon $waktu): array
+    {
+        $entri = AbsensiGuruSlot::query()
+            ->with(['kelas:id,nama_kelas', 'mataPelajaran:id,nama_mata_pelajaran', 'jamPelajaran:id,urutan'])
+            ->untukTanggal($waktu->toDateString())
+            ->where('user_id', $guru->id)
+            ->get()
+            ->keyBy('jam_pelajaran_id');
+
+        $slotGuru = $this->slotResolver->slotsUntukGuru($guru, $waktu)
+            ->sortBy(fn ($item): int => (int) ($item->jamPelajaran?->urutan ?? 0))
+            ->map(function ($jadwal) use ($entri): array {
+                $catatan = $entri->get($jadwal->jam_pelajaran_id);
+                $status = 'belum_scan';
+                $statusLabel = 'Belum scan';
+
+                if ($catatan) {
+                    if ($catatan->isLengkap()) {
+                        $status = 'hadir';
+                        $statusLabel = 'Selesai';
+                    } elseif ($catatan->status !== AbsensiGuruSlot::STATUS_HADIR) {
+                        $status = $catatan->status;
+                        $statusLabel = ucfirst($catatan->status);
+                    } else {
+                        $status = 'menunggu_selesai';
+                        $statusLabel = 'Menunggu scan selesai';
+                    }
+                }
+
+                return [
+                    'jam_pelajaran_id' => $jadwal->jam_pelajaran_id,
+                    'urutan' => $jadwal->jamPelajaran?->urutan ?? '-',
+                    'jam_mulai' => substr((string) $jadwal->jamPelajaran?->jam_mulai, 0, 5),
+                    'jam_selesai' => substr((string) $jadwal->jamPelajaran?->jam_selesai, 0, 5),
+                    'kelas' => $jadwal->kelas?->nama_kelas ?? '-',
+                    'mapel' => $jadwal->mataPelajaran?->nama_mata_pelajaran ?? '-',
+                    'status' => $status,
+                    'statusLabel' => $statusLabel,
+                    'waktu_masuk' => $catatan?->waktu_masuk?->format('H:i'),
+                    'waktu_selesai' => $catatan?->waktu_selesai?->format('H:i'),
+                ];
+            })
+            ->values();
+
+        $slotTerakhir = $entri->sortByDesc('id')->take(8)->values();
+
+        return [$slotGuru, $slotTerakhir];
     }
 
     /**

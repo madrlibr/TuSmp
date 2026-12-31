@@ -52,7 +52,18 @@ class QrKelasTest extends TestCase
             ->assertOk()
             ->assertSee($kelas->nama_kelas)
             ->assertSee('data:image/svg+xml;base64,', false)
-            ->assertSee('K:'.$tokenLama);
+            ->assertSee('K:'.$tokenLama)
+            ->assertSee('@media print', false)
+            ->assertSee('class="no-print', false)
+            ->assertSee(route('admin.kelas.qr.pdf', $kelas), false)
+            ->assertDontSee('window.print()', false)
+            ->assertDontSee('id="tu-sidebar"', false)
+            ->assertDontSee('Cari menu');
+
+        $pdf = $this->actingAs($admin)->get(route('admin.kelas.qr.pdf', $kelas));
+        $pdf->assertOk();
+        $pdf->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
 
         $this->actingAs($admin)
             ->post(route('admin.kelas.qr.reset', $kelas))

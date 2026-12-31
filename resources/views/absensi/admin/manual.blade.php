@@ -55,7 +55,7 @@
                     </div>
                 </fieldset>
 
-                <fieldset>
+                <fieldset id="manual-mode">
                     <legend class="mb-1.5 text-sm font-medium text-slate-800">Mode</legend>
                     <div class="grid grid-cols-2 gap-3">
                         <label class="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
@@ -170,6 +170,47 @@
                     </table>
                 </div>
                 <p id="manual-jumlah-guru" class="mt-1.5 text-xs text-slate-500">0 guru dipilih.</p>
+
+                <div class="mt-4 grid gap-4 sm:grid-cols-[14rem_minmax(0,1fr)]">
+                    <div>
+                        <label for="manual-cakupan" class="mb-1.5 block text-sm font-medium text-slate-800">Cakupan Guru</label>
+                        <select id="manual-cakupan" name="cakupan" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                            <option value="slot" @selected(old('cakupan', 'slot') === 'slot')>Per Jam Pelajaran</option>
+                            <option value="harian" @selected(old('cakupan') === 'harian')>Sehari Penuh (luar jadwal)</option>
+                        </select>
+                        <p class="mt-1 text-xs text-slate-500">Gunakan "Sehari Penuh" bila ada acara/rapat dadakan tanpa jadwal mengajar.</p>
+                    </div>
+
+                    <div id="manual-slot-jam">
+                        <span class="mb-1.5 block text-sm font-medium text-slate-800">Pilih Jam Pelajaran</span>
+                        @forelse($jamPelajaranHariIni as $jam)
+                            <label class="mb-2 flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 transition-colors duration-150 hover:bg-blue-50/40">
+                                <input
+                                    type="checkbox"
+                                    name="jam_pelajaran_ids[]"
+                                    value="{{ $jam->id }}"
+                                    @checked(in_array($jam->id, array_map('intval', (array) old('jam_pelajaran_ids', []))))
+                                    class="pilih-jam mt-0.5 size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800"
+                                >
+                                <span class="min-w-0 text-xs">
+                                    <span class="font-semibold text-slate-900">Jam ke-{{ $jam->urutan }} · {{ substr((string) $jam->jam_mulai, 0, 5) }}–{{ substr((string) $jam->jam_selesai, 0, 5) }}</span>
+                                    <span class="mt-0.5 block text-slate-500">
+                                        @forelse($jam->jadwalPelajaran as $sel)
+                                            {{ $sel->kelas?->nama_kelas ?? '-' }} · {{ $sel->mataPelajaran?->nama_mata_pelajaran ?? '-' }}{{ ! $loop->last ? ' | ' : '' }}
+                                        @empty
+                                            Belum ada jadwal di jam ini
+                                        @endforelse
+                                    </span>
+                                </span>
+                            </label>
+                        @empty
+                            <p class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-500">Belum ada jam pelajaran aktif hari ini. Pilih cakupan "Sehari Penuh" bila diperlukan.</p>
+                        @endforelse
+                        @error('jam_pelajaran_ids')
+                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -191,9 +232,9 @@
                     <option value="terlambat" @selected(old('status') === 'terlambat') id="status-terlambat">Terlambat (T)</option>
                     <option value="sakit" @selected(old('status') === 'sakit')>Sakit (S)</option>
                     <option value="izin" @selected(old('status') === 'izin')>Izin (I)</option>
-                    <option value="alpa" @selected(old('status') === 'alpa')>Alpa (A)</option>
+                    <option value="alpa" id="status-alpa" @selected(old('status') === 'alpa')>Alpa (A)</option>
                 </select>
-                <p class="mt-1 text-xs text-slate-500">Guru tidak mengenal status terlambat.</p>
+                <p class="mt-1 text-xs text-slate-500">Guru hanya mengenal Hadir, Sakit, dan Izin; absensi Guru dicatat per jam pelajaran.</p>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -229,8 +270,9 @@
                         <tr>
                             <th scope="col" class="px-4 py-3 sm:pl-5">Nama</th>
                             <th scope="col" class="px-4 py-3">NISN</th>
-                            <th scope="col" class="px-4 py-3">Rombel</th>
-                            <th scope="col" class="px-4 py-3">Mode</th>
+                            <th scope="col" class="px-4 py-3">Rombel / Kelas</th>
+                            <th scope="col" class="px-4 py-3">Jenis</th>
+                            <th scope="col" class="px-4 py-3">Mode / Jam</th>
                             <th scope="col" class="px-4 py-3">Status</th>
                             <th scope="col" class="px-4 py-3">Waktu</th>
                             <th scope="col" class="px-4 py-3">Sumber</th>
@@ -239,17 +281,20 @@
                     <tbody id="manual-data-baris" class="divide-y divide-slate-200">
                         @forelse ($entri as $item)
                             <tr class="transition-colors duration-150 hover:bg-blue-50/40">
-                                <td class="px-4 py-3 font-medium text-slate-900 sm:pl-5">{{ $item->student?->nama ?? $item->guru?->name ?? '-' }}</td>
-                                <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ $item->student?->nisn ?? '-' }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $item->student?->kelas?->nama_kelas ?? '-' }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->mode) }}</td>
-                                <td class="px-4 py-3"><x-status-badge :status="$item->status" /></td>
-                                <td class="px-4 py-3 tabular-nums text-slate-600">{{ $item->waktu?->format('H:i') ?? '-' }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ ucfirst($item->sumber) }}</td>
+                                <td class="px-4 py-3 font-medium text-slate-900 sm:pl-5">{{ $item['nama'] }}</td>
+                                <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ $item['nisn'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $item['kelas'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $item['jenis'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $item['mode'] }}</td>
+                                <td class="px-4 py-3">
+                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {{ $item['status'] === 'hadir' ? 'bg-emerald-50 text-emerald-800' : ($item['status'] === 'terlambat' ? 'bg-orange-50 text-orange-800' : ($item['status'] === 'alpa' ? 'bg-red-50 text-red-800' : 'bg-blue-50 text-blue-800')) }}">{{ $item['status_label'] }}</span>
+                                </td>
+                                <td class="px-4 py-3 tabular-nums text-slate-600">{{ $item['waktu'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ ucfirst($item['sumber']) }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada absensi pada tanggal ini.</td>
+                                <td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada absensi pada tanggal ini.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -265,6 +310,12 @@
             const panelSiswa = document.getElementById('manual-siswa');
             const panelGuru = document.getElementById('manual-guru');
             const terlambat = document.getElementById('status-terlambat');
+            const alpa = document.getElementById('status-alpa');
+            const statusSelect = document.getElementById('manual-status');
+            const modeField = document.getElementById('manual-mode');
+            const cakupan = document.getElementById('manual-cakupan');
+            const slotJam = document.getElementById('manual-slot-jam');
+            const pilihJam = [...document.querySelectorAll('.pilih-jam')];
             const daftarSiswa = [...document.querySelectorAll('.baris-siswa')];
             const pilihSiswa = [...document.querySelectorAll('.pilih-siswa')];
             const jumlahPilih = document.getElementById('manual-jumlah-pilih');
@@ -275,13 +326,29 @@
             const waktuInput = document.getElementById('manual-waktu');
             const badanData = document.getElementById('manual-data-baris');
 
+            function sesuaikanCakupan() {
+                const untukSlot = jenisGuru.checked && cakupan.value === 'slot';
+                slotJam.hidden = ! untukSlot;
+                pilihJam.forEach(function (input) { input.disabled = ! untukSlot; });
+            }
+
             function sesuaikanJenis() {
                 const untukGuru = jenisGuru.checked;
+                modeField.hidden = untukGuru;
+                modeField.querySelectorAll('input').forEach(function (input) { input.disabled = untukGuru; });
                 panelSiswa.hidden = untukGuru;
                 panelGuru.hidden = ! untukGuru;
                 panelSiswa.querySelectorAll('input').forEach(function (input) { input.disabled = untukGuru; });
                 panelGuru.querySelectorAll('input').forEach(function (input) { input.disabled = ! untukGuru; });
+                cakupan.disabled = ! untukGuru;
                 terlambat.disabled = untukGuru;
+                alpa.disabled = untukGuru;
+
+                if (untukGuru && (statusSelect.value === 'terlambat' || statusSelect.value === 'alpa')) {
+                    statusSelect.value = 'hadir';
+                }
+
+                sesuaikanCakupan();
             }
 
             const pilihGuru = [...document.querySelectorAll('.pilih-guru')];
@@ -336,7 +403,7 @@
                     badanData.innerHTML = '';
 
                     if (baris.length === 0) {
-                        badanData.innerHTML = '<tr><td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada absensi pada tanggal ini.</td></tr>';
+                        badanData.innerHTML = '<tr><td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">Belum ada absensi pada tanggal ini.</td></tr>';
 
                         return;
                     }
@@ -348,8 +415,9 @@
                             '<td class="px-4 py-3 font-medium text-slate-900 sm:pl-5">' + aman(item.nama) + '</td>' +
                             '<td class="px-4 py-3 font-mono text-xs text-slate-600">' + aman(item.nisn) + '</td>' +
                             '<td class="px-4 py-3 text-slate-600">' + aman(item.kelas) + '</td>' +
+                            '<td class="px-4 py-3 text-slate-600">' + aman(item.jenis) + '</td>' +
                             '<td class="px-4 py-3 text-slate-600">' + aman(item.mode) + '</td>' +
-                            '<td class="px-4 py-3"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ' + warnaStatus(item.status) + '">' + aman(item.status) + '</span></td>' +
+                            '<td class="px-4 py-3"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ' + warnaStatus(item.status) + '">' + aman(item.status_label || item.status) + '</span></td>' +
                             '<td class="px-4 py-3 tabular-nums text-slate-600">' + aman(item.waktu) + '</td>' +
                             '<td class="px-4 py-3 text-slate-600">' + aman(item.sumber) + '</td>';
                         badanData.appendChild(tr);
@@ -361,6 +429,7 @@
 
             jenisSiswa.addEventListener('change', sesuaikanJenis);
             jenisGuru.addEventListener('change', sesuaikanJenis);
+            cakupan.addEventListener('change', sesuaikanCakupan);
             pilihSiswa.forEach(function (input) { input.addEventListener('change', perbaruiJumlah); });
             pilihGuru.forEach(function (input) { input.addEventListener('change', perbaruiJumlah); });
 

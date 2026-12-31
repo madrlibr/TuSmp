@@ -203,6 +203,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('absensi/rekap/guru/pratinjau', [RekapController::class, 'previewGuru'])->name('admin.rekap.guru.preview');
         Route::get('absensi/rekap/guru/export-pdf', [RekapController::class, 'exportPdfGuru'])->name('admin.rekap.guru.export-pdf');
         Route::get('absensi/rekap/guru/export-excel', [RekapController::class, 'exportExcelGuru'])->name('admin.rekap.guru.export-excel');
+        Route::get('absensi/rekap/guru/{user}/detail', [RekapController::class, 'detailGuru'])->name('admin.rekap.guru.detail');
+        Route::get('absensi/rekap/guru/{user}/detail/export-pdf', [RekapController::class, 'exportPdfGuruDetail'])->name('admin.rekap.guru.detail.export-pdf');
+        Route::get('absensi/rekap/guru/{user}/detail/export-excel', [RekapController::class, 'exportExcelGuruDetail'])->name('admin.rekap.guru.detail.export-excel');
         Route::get('absensi/rekap/export-excel', [RekapController::class, 'exportExcel'])->name('admin.rekap.export-excel');
         Route::get('absensi/rekap/export-pdf', [RekapController::class, 'exportPdf'])->name('admin.rekap.export-pdf');
     });
@@ -311,6 +314,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('kelas/bulk-destroy', [KelasController::class, 'bulkDestroy'])->name('kelas.bulk-destroy');
             Route::delete('kelas/destroy-all', [KelasController::class, 'destroyAll'])->name('kelas.destroy-all');
             Route::get('kelas/{kelas}/qr', [KelasController::class, 'qr'])->name('kelas.qr');
+            Route::get('kelas/{kelas}/qr/pdf', [KelasController::class, 'qrPdf'])->name('kelas.qr.pdf');
             Route::post('kelas/{kelas}/qr/reset', [KelasController::class, 'resetQr'])->name('kelas.qr.reset');
             Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
         });

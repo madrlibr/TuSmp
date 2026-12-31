@@ -606,6 +606,173 @@ final class RekapService
     }
 
     /**
+     * Build a single teacher's attendance detail for the chosen range.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function detailGuru(User $guru, array $filters): array
+    {
+        $rentang = strtolower((string) ($filters['rentang'] ?? 'bulan'));
+
+        if (! in_array($rentang, ['minggu', 'bulan', 'semester', 'tahun', 'total'], true)) {
+            $rentang = 'bulan';
+        }
+
+        $tahunAjaran = ! empty($filters['tahun_ajaran_id'])
+            ? TahunAjaran::find((int) $filters['tahun_ajaran_id'])
+            : (TahunAjaran::where('is_active', true)->first() ?? TahunAjaran::orderByDesc('tanggal_mulai')->first());
+
+        [$mulai, $akhir, $periodeLabel] = $this->rentangDetailGuru($rentang, $filters, $tahunAjaran);
+
+        $queryAbsensi = Absensi::query()->where('user_id', $guru->id)->whereNotNull('user_id');
+        $querySlot = AbsensiGuruSlot::query()->where('user_id', $guru->id);
+
+        if ($mulai !== null) {
+            $queryAbsensi->whereDate('tanggal', '>=', $mulai->toDateString());
+            $querySlot->whereDate('tanggal', '>=', $mulai->toDateString());
+        }
+
+        if ($akhir !== null) {
+            $queryAbsensi->whereDate('tanggal', '<=', $akhir->toDateString());
+            $querySlot->whereDate('tanggal', '<=', $akhir->toDateString());
+        }
+
+        $absensis = $queryAbsensi->orderBy('tanggal')->orderBy('id')->get();
+        $slots = $querySlot
+            ->with(['kelas:id,nama_kelas', 'mataPelajaran:id,kode_pelajaran,nama_mata_pelajaran', 'jamPelajaran:id,urutan'])
+            ->orderBy('tanggal')->orderBy('id')->get();
+
+        $entri = [];
+        $statusHarian = [];
+        $slotHadirPerTanggal = [];
+        $slotCounts = ['hadir' => 0, 'sakit' => 0, 'izin' => 0, 'belum_lengkap' => 0];
+
+        foreach ($absensis as $absensi) {
+            $tanggal = $absensi->tanggal->toDateString();
+            $statusHarian[$tanggal] = $absensi->status;
+            $entri[] = [
+                'tanggal' => $tanggal,
+                'urutan' => 0,
+                'jenis' => 'Absensi Harian',
+                'keterangan' => $absensi->keterangan ?: '-',
+                'masuk' => $absensi->status === Absensi::STATUS_HADIR ? $absensi->waktu?->format('H:i') : null,
+                'selesai' => null,
+                'status' => $absensi->status,
+                'statusLabel' => ucfirst($absensi->status),
+                'sumber' => $absensi->sumber,
+            ];
+        }
+
+        foreach ($slots as $slot) {
+            $tanggal = $slot->tanggal->toDateString();
+            $labelSlot = 'Jam '.($slot->jamPelajaran?->urutan ?? '-').' · '
+                .($slot->kelas?->nama_kelas ?? '-').' · '
+                .($slot->mataPelajaran?->nama_mata_pelajaran ?? '-');
+            $lengkap = $slot->isLengkap();
+            $status = $lengkap ? Absensi::STATUS_HADIR : $slot->status;
+
+            if ($lengkap) {
+                $slotHadirPerTanggal[$tanggal] = true;
+                $slotCounts['hadir']++;
+            } elseif (in_array($slot->status, [AbsensiGuruSlot::STATUS_SAKIT, AbsensiGuruSlot::STATUS_IZIN], true)) {
+                $slotCounts[$slot->status]++;
+            } else {
+                $slotCounts['belum_lengkap']++;
+            }
+
+            $entri[] = [
+                'tanggal' => $tanggal,
+                'urutan' => (int) ($slot->jamPelajaran?->urutan ?? 0),
+                'jenis' => 'Slot Mengajar',
+                'keterangan' => $slot->alasan ? $labelSlot.' · '.$slot->alasan : $labelSlot,
+                'masuk' => $slot->waktu_masuk?->format('H:i'),
+                'selesai' => $slot->waktu_selesai?->format('H:i'),
+                'status' => $status,
+                'statusLabel' => $lengkap ? 'Hadir' : ucfirst($slot->status),
+                'sumber' => $slot->sumber,
+            ];
+        }
+
+        $statusHarianGabungan = $statusHarian;
+        foreach (array_keys($slotHadirPerTanggal) as $tanggal) {
+            if (! isset($statusHarianGabungan[$tanggal])) {
+                $statusHarianGabungan[$tanggal] = Absensi::STATUS_HADIR;
+            }
+        }
+        ksort($statusHarianGabungan);
+
+        $counts = ['H' => 0, 'S' => 0, 'I' => 0];
+        foreach ($statusHarianGabungan as $status) {
+            $kode = strtoupper(substr($status, 0, 1));
+
+            if (isset($counts[$kode])) {
+                $counts[$kode]++;
+            }
+        }
+
+        $total = array_sum($counts);
+        usort($entri, fn (array $a, array $b): int => [$b['tanggal'], $a['urutan']] <=> [$a['tanggal'], $b['urutan']]);
+
+        return [
+            'guru' => $guru,
+            'rentang' => $rentang,
+            'periodeLabel' => $periodeLabel,
+            'mulai' => $mulai,
+            'akhir' => $akhir,
+            'entri' => $entri,
+            'counts' => $counts,
+            'total' => $total,
+            'persen' => $total > 0 ? round($counts['H'] / $total * 100, 1) : 0,
+            'slotCounts' => $slotCounts,
+            'profil' => SchoolProfile::current(),
+        ];
+    }
+
+    /**
+     * Resolve the date boundaries and label for the teacher detail range.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{0: ?Carbon, 1: ?Carbon, 2: string}
+     */
+    private function rentangDetailGuru(string $rentang, array $filters, ?TahunAjaran $tahunAjaran): array
+    {
+        $sekarang = Carbon::now('Asia/Jakarta');
+
+        return match ($rentang) {
+            'minggu' => (function () use ($filters, $sekarang): array {
+                $tanggal = ! empty($filters['tanggal']) ? Carbon::parse($filters['tanggal']) : $sekarang;
+                $mulai = $tanggal->copy()->startOfWeek(Carbon::MONDAY);
+                $akhir = $tanggal->copy()->endOfWeek(Carbon::SUNDAY);
+
+                return [$mulai, $akhir, $mulai->translatedFormat('d F Y').' – '.$akhir->translatedFormat('d F Y')];
+            })(),
+            'semester' => (function () use ($filters, $tahunAjaran, $sekarang): array {
+                $ganjil = strtolower((string) ($filters['semester'] ?? 'ganjil')) !== 'genap';
+                $tahun = (int) ($tahunAjaran?->tanggal_mulai
+                    ? Carbon::parse($tahunAjaran->tanggal_mulai)->format('Y')
+                    : $sekarang->format('Y'));
+                $mulai = $ganjil ? Carbon::create($tahun, 7, 1) : Carbon::create($tahun, 1, 1);
+                $akhir = $ganjil ? Carbon::create($tahun, 12, 31) : Carbon::create($tahun, 6, 30);
+
+                return [$mulai, $akhir, ($ganjil ? 'Ganjil' : 'Genap').' '.($tahunAjaran?->nama ?? $tahun)];
+            })(),
+            'tahun' => $tahunAjaran
+                ? [Carbon::parse($tahunAjaran->tanggal_mulai), Carbon::parse($tahunAjaran->tanggal_selesai), (string) $tahunAjaran->nama]
+                : [$sekarang->copy()->startOfYear(), $sekarang->copy()->endOfYear(), (string) $sekarang->year],
+            'total' => [null, null, 'Seluruh Data'],
+            default => (function () use ($filters, $sekarang): array {
+                $bulan = preg_match('/^\d{4}-\d{2}$/', (string) ($filters['bulan'] ?? ''))
+                    ? (string) $filters['bulan']
+                    : $sekarang->format('Y-m');
+                $mulai = Carbon::parse($bulan.'-01');
+
+                return [$mulai, $mulai->copy()->endOfMonth(), $mulai->translatedFormat('F Y')];
+            })(),
+        };
+    }
+
+    /**
      * @param  Builder  $query
      * @param  array<string, mixed>  $filters
      */

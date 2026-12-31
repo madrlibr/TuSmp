@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JamPelajaran extends Model
 {
@@ -241,6 +242,14 @@ class JamPelajaran extends Model
         $minutes = (int) $this->kbm_menit;
 
         return ($minutes > 0 ? '+' : '').$minutes.'m KBM';
+    }
+
+    /**
+     * Get the timetable cells using this time slot.
+     */
+    public function jadwalPelajaran(): HasMany
+    {
+        return $this->hasMany(JadwalPelajaran::class, 'jam_pelajaran_id');
     }
 
     /**

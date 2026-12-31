@@ -242,3 +242,13 @@
 ### Checkpoint S
 
 - [x] `php artisan test` hijau (374 test, 2874 assertions), `npm run build` hijau, pint hijau, verifikasi browser halaman QR kelas, scan, rekap guru & portal mandiri guru
+
+## Rekap Guru — Bar Persentase & Detail Tunggal (30 Des 2026)
+
+- [x] **RG1** Bar progress `% Hadir` pada tabel Rekap Guru + tautan "Lihat Detail" per guru
+- [x] **RG2** Halaman detail absensi satu guru (`admin.rekap.guru.detail`): data tunggal harian & slot mengajar, filter per minggu/bulan/semester/tahun/total, paginasi 15
+- [x] **RG3** Ekspor PDF (kop sekolah + logo + tanda tangan) dan Excel untuk detail guru sesuai filter aktif
+
+### Checkpoint T
+
+- [x] `php artisan test` hijau (379 test, 2904 assertions), `npm run build` hijau, pint hijau, verifikasi browser bar persentase & halaman detail

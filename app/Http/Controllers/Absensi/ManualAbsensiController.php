@@ -5,20 +5,28 @@ namespace App\Http\Controllers\Absensi;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\ManualAbsensiRequest;
 use App\Models\Absensi;
+use App\Models\AbsensiGuruSlot;
+use App\Models\JamPelajaran;
 use App\Models\Kelas;
 use App\Models\Student;
 use App\Models\Tingkat;
 use App\Models\User;
+use App\Services\Absensi\AbsensiManualGuruSlotService;
 use App\Support\StudentNameQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class ManualAbsensiController extends Controller
 {
+    public function __construct(
+        private readonly AbsensiManualGuruSlotService $slotService,
+    ) {}
+
     /**
      * Show the manual attendance form with live monitoring.
      */
@@ -33,6 +41,24 @@ class ManualAbsensiController extends Controller
         )->get();
 
         $entri = $this->entriTanggal($tanggal);
+        $hari = JamPelajaran::HARI_ORDER[Carbon::now('Asia/Jakarta')->dayOfWeekIso - 1] ?? 'senin';
+        $jamPelajaranHariIni = JamPelajaran::query()
+            ->with(['jadwalPelajaran' => function ($query) use ($hari): void {
+                $query->where('hari', $hari)
+                    ->with(['kelas:id,nama_kelas', 'mataPelajaran:id,kode_pelajaran,nama_mata_pelajaran']);
+            }])
+            ->where('status', JamPelajaran::STATUS_AKTIF)
+            ->where('tipe', JamPelajaran::TIPE_PELAJARAN)
+            ->whereJsonContains('hari', $hari)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get();
+
+        $slotHariIni = AbsensiGuruSlot::query()
+            ->with(['user:id,name', 'jamPelajaran:id,urutan', 'kelas:id,nama_kelas'])
+            ->untukTanggal($tanggal)
+            ->orderBy('id')
+            ->get();
 
         $statistik = [
             'hadir' => $entri->where('status', Absensi::STATUS_HADIR)->count(),
@@ -53,7 +79,9 @@ class ManualAbsensiController extends Controller
             'kelases' => Kelas::query()->orderBy('nama_kelas')->get(['id', 'nama_kelas', 'tingkat_id']),
             'tanggalHariIni' => $tanggal,
             'statistik' => $statistik,
-            'entri' => $entri,
+            'entri' => $entri->take(200)->values(),
+            'jamPelajaranHariIni' => $jamPelajaranHariIni,
+            'slotHariIni' => $slotHariIni,
         ]);
     }
 
@@ -65,7 +93,11 @@ class ManualAbsensiController extends Controller
         $tanggal = (string) $request->query('tanggal', Carbon::now('Asia/Jakarta')->toDateString());
 
         return response()->json(
-            $this->entriTanggal($tanggal)->map(fn (Absensi $item): array => $this->barisData($item))->all()
+            $this->entriTanggal($tanggal)
+                ->take(200)
+                ->map(fn (array $baris): array => Arr::except($baris, ['urutan']))
+                ->values()
+                ->all()
         );
     }
 
@@ -76,6 +108,26 @@ class ManualAbsensiController extends Controller
     {
         $validated = $request->validated();
         $actor = $request->user();
+
+        if ($validated['jenis'] === 'guru' && ($validated['cakupan'] ?? 'harian') === 'slot') {
+            $hasil = $this->slotService->catat($validated, $actor);
+
+            if ($hasil['error'] !== null) {
+                return back()->with('toast_error', $hasil['error']);
+            }
+
+            if ($hasil['tersimpan'] === 0) {
+                return back()->with('toast_error', 'Absensi slot pada tanggal tersebut sudah tercatat. Gunakan Koreksi Slot.');
+            }
+
+            $pesan = $hasil['tersimpan'].' absensi slot guru berhasil dicatat: '.$validated['status'].'.';
+
+            if ($hasil['ditolak'] > 0) {
+                $pesan .= ' '.$hasil['ditolak'].' entri dilewati karena sudah tercatat.';
+            }
+
+            return back()->with('toast_success', $pesan);
+        }
 
         if ($validated['jenis'] === 'guru') {
             $ids = $validated['user_ids'] ?? [$validated['user_id']];
@@ -99,13 +151,14 @@ class ManualAbsensiController extends Controller
             );
         }
 
+        $mode = $validated['mode'] ?? Absensi::MODE_MASUK;
         $tersimpan = 0;
         $ditolak = 0;
 
         foreach ($targets as $target) {
             $sudahAda = Absensi::entry(
                 $validated['tanggal'],
-                $validated['mode'],
+                $mode,
                 $target['student_id'],
                 $target['user_id']
             )->exists();
@@ -122,7 +175,7 @@ class ManualAbsensiController extends Controller
                 'tanggal' => $validated['tanggal'],
                 'student_id' => $target['student_id'],
                 'user_id' => $target['user_id'],
-                'mode' => $validated['mode'],
+                'mode' => $mode,
                 'waktu' => $validated['waktu'],
                 'status' => $validated['status'],
                 'sumber' => Absensi::SUMBER_MANUAL,
@@ -155,32 +208,76 @@ class ManualAbsensiController extends Controller
     }
 
     /**
-     * @return Collection<int, Absensi>
+     * Build a unified list of daily attendance and teacher slot rows.
+     *
+     * @return Collection<int, array<string, mixed>>
      */
     private function entriTanggal(string $tanggal): Collection
     {
-        return Absensi::query()
+        $absensiRows = Absensi::query()
             ->with(['student.kelas', 'guru'])
             ->whereDate('tanggal', $tanggal)
-            ->orderByDesc('id')
-            ->limit(200)
-            ->get();
+            ->get()
+            ->map(fn (Absensi $item): array => $this->barisDataAbsensi($item));
+
+        $slotRows = AbsensiGuruSlot::query()
+            ->with([
+                'user:id,name',
+                'kelas:id,nama_kelas',
+                'mataPelajaran:id,nama_mata_pelajaran',
+                'jamPelajaran:id,urutan',
+            ])
+            ->untukTanggal($tanggal)
+            ->get()
+            ->map(fn (AbsensiGuruSlot $slot): array => $this->barisDataSlot($slot));
+
+        return $absensiRows->concat($slotRows)->sortByDesc('urutan')->values();
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function barisData(Absensi $item): array
+    private function barisDataAbsensi(Absensi $item): array
     {
         return [
             'id' => $item->id,
+            'jenis' => 'Harian',
             'nama' => $item->student?->nama ?? $item->guru?->name ?? '-',
             'nisn' => $item->student?->nisn ?? '-',
             'kelas' => $item->student?->kelas?->nama_kelas ?? '-',
-            'mode' => $item->mode,
+            'mode' => ucfirst($item->mode),
             'status' => $item->status,
+            'status_label' => ucfirst($item->status),
             'waktu' => $item->waktu?->format('H:i') ?? '-',
             'sumber' => $item->sumber,
+            'urutan' => (($item->created_at?->timestamp ?? 0) * 1000) + $item->id,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function barisDataSlot(AbsensiGuruSlot $slot): array
+    {
+        $lengkap = $slot->isLengkap();
+        $waktu = $slot->waktu_masuk?->format('H:i');
+
+        if ($waktu !== null && $slot->waktu_selesai !== null) {
+            $waktu .= '–'.$slot->waktu_selesai->format('H:i');
+        }
+
+        return [
+            'id' => $slot->id,
+            'jenis' => 'Slot',
+            'nama' => $slot->user?->name ?? '-',
+            'nisn' => 'Guru',
+            'kelas' => $slot->kelas?->nama_kelas ?? '-',
+            'mode' => 'Jam ke-'.($slot->jamPelajaran?->urutan ?? '-'),
+            'status' => $lengkap ? Absensi::STATUS_HADIR : $slot->status,
+            'status_label' => $lengkap ? 'Hadir' : ($slot->status === AbsensiGuruSlot::STATUS_HADIR ? 'Belum selesai' : ucfirst($slot->status)),
+            'waktu' => $waktu ?? '-',
+            'sumber' => $slot->sumber,
+            'urutan' => (($slot->waktu_masuk?->timestamp ?? $slot->created_at?->timestamp ?? 0) * 1000) + $slot->id,
         ];
     }
 }
