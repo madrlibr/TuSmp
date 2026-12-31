@@ -43,11 +43,12 @@ class KonfigurasiAbsensiTest extends TestCase
             $this->assertTrue($user->can('absensi.manual_koordinat'));
         }
 
-        foreach ([User::ROLE_SISWA, User::ROLE_TENDIK] as $role) {
-            $user = User::factory()->withRole($role)->create();
+        $tendik = User::factory()->withRole(User::ROLE_TENDIK)->create();
+        $this->assertFalse($tendik->can('absensi.koreksi'));
+        $this->assertTrue($tendik->can('absensi.manual_koordinat'));
 
-            $this->assertFalse($user->can('absensi.koreksi'));
-            $this->assertFalse($user->can('absensi.manual_koordinat'));
-        }
+        $siswa = User::factory()->withRole(User::ROLE_SISWA)->create();
+        $this->assertFalse($siswa->can('absensi.koreksi'));
+        $this->assertFalse($siswa->can('absensi.manual_koordinat'));
     }
 }

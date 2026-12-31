@@ -24,7 +24,7 @@ class ScanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'jenis' => ['required', Rule::in(['siswa', 'guru'])],
+            'jenis' => ['required', Rule::in(['siswa', 'guru', 'tendik'])],
             'kode_qr' => ['required', 'string', 'max:255'],
             'mode' => [
                 'nullable',

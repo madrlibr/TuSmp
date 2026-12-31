@@ -154,6 +154,8 @@ export function initScanKamera(options) {
 
         if (nilai.startsWith('K:')) {
             pilihJenis('guru');
+        } else if (nilai.startsWith('R:')) {
+            pilihJenis('tendik');
         } else if (nilai.startsWith('S:')) {
             pilihJenis('siswa');
         }

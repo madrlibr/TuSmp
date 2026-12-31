@@ -77,7 +77,7 @@
             <div class="space-y-3 rounded-xl bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
                 <fieldset>
                     <legend class="mb-1.5 text-xs font-semibold text-slate-700">Jenis Absensi</legend>
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-3 gap-2">
                         <label class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 transition-colors duration-150 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-800">
                             <input type="radio" name="jenis" value="siswa" x-model="jenis" checked class="size-4 accent-blue-800">
                             <span>Siswa</span>
@@ -85,6 +85,10 @@
                         <label class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 transition-colors duration-150 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-800">
                             <input type="radio" name="jenis" value="guru" x-model="jenis" class="size-4 accent-blue-800">
                             <span>Guru</span>
+                        </label>
+                        <label class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 transition-colors duration-150 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-800">
+                            <input type="radio" name="jenis" value="tendik" x-model="jenis" class="size-4 accent-blue-800">
+                            <span>Tendik</span>
                         </label>
                     </div>
                 </fieldset>
@@ -96,7 +100,7 @@
                         name="kode_qr"
                         type="text"
                         autocomplete="off"
-                        :placeholder="jenis === 'guru' ? 'MIS. K:AbCd1234EfGh5678' : 'MIS. 1234567890 (ATAU URL KARTU)'"
+                        :placeholder="jenis === 'tendik' ? 'MIS. R:AbCd1234EfGh5678' : (jenis === 'guru' ? 'MIS. K:AbCd1234EfGh5678' : 'MIS. 1234567890 (ATAU URL KARTU)')"
                         class="block h-11 min-w-0 flex-1 rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800"
                     />
                     <button type="submit" class="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-blue-800 px-4 text-sm font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
@@ -106,6 +110,7 @@
                 </div>
                 <p class="text-[11px] text-slate-500" x-show="jenis === 'siswa'">Siswa: S:&lt;NISN&gt; · Mode aktif: <span id="scan-mode-label" class="font-semibold text-blue-800">SCAN MASUK</span> — arahkan kamera ke QR kartu.</p>
                 <p class="text-[11px] text-slate-500" x-show="jenis === 'guru'">Guru: K:&lt;token kelas&gt; · Pindai QR yang ditempel di kelas sesuai jadwal: <strong>scan pertama = masuk</strong>, <strong>scan kedua = selesai</strong>.</p>
+                <p class="text-[11px] text-slate-500" x-show="jenis === 'tendik'">Tendik: R:&lt;token ruangan&gt; · Pindai QR ruangan <strong>sekali sehari</strong>, tanpa aturan waktu; tetap dalam radius sekolah.</p>
 
                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -174,6 +179,33 @@
                     @empty
                         <p class="px-4 py-6 text-center text-xs text-slate-500">Belum ada jadwal mengajar hari ini.</p>
                     @endforelse
+                </div>
+            </div>
+
+            <div x-show="jenis === 'tendik'" x-cloak class="overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200/80">
+                <div class="border-b border-slate-200 px-4 py-3">
+                    <p class="text-xs font-bold tracking-wide text-slate-700 uppercase">Status Scan Tendik Hari Ini</p>
+                    <p class="mt-0.5 text-[11px] text-slate-500">Scan QR ruangan sekali per hari, tanpa batas waktu.</p>
+                </div>
+                <div class="px-4 py-3 text-xs">
+                    @if($absensiTendikHariIni)
+                        <p class="font-semibold text-emerald-800">Sudah absen: {{ $absensiTendikHariIni->ruangan?->nama_ruangan ?? '-' }} ({{ $absensiTendikHariIni->ruangan?->kode_ruangan ?? '-' }}) · {{ $absensiTendikHariIni->waktu?->format('H:i') ?? '-' }}</p>
+                    @else
+                        <p class="font-semibold text-amber-800">Belum scan hari ini.</p>
+                    @endif
+                </div>
+                <div class="border-t border-slate-100 px-4 py-2.5">
+                    <p class="mb-1.5 text-[11px] font-semibold uppercase text-slate-500">Daftar Ruangan Aktif</p>
+                    <ul class="space-y-1 text-xs">
+                        @forelse($ruanganAktif as $ruangan)
+                            <li class="flex items-center justify-between gap-2 text-slate-700">
+                                <span class="truncate">{{ $ruangan->nama_ruangan }}</span>
+                                <span class="font-mono text-[11px] text-slate-500">{{ $ruangan->kode_ruangan }}</span>
+                            </li>
+                        @empty
+                            <li class="text-slate-500">Belum ada ruangan aktif.</li>
+                        @endforelse
+                    </ul>
                 </div>
             </div>
 

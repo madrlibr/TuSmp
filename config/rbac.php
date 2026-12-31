@@ -271,6 +271,7 @@ return [
         ],
         'tendik' => [
             'dashboard' => ['view'],
+            'absensi_scan' => ['view', 'create'],
         ],
         'siswa' => [
             'dashboard' => ['view'],

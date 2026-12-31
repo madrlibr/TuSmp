@@ -7,11 +7,14 @@ use App\Http\Requests\Absensi\ScanRequest;
 use App\Models\Absensi;
 use App\Models\AbsensiGuruSlot;
 use App\Models\AbsensiKoordinatManualLog;
+use App\Models\AbsensiTendik;
 use App\Models\Alumni;
 use App\Models\PengaturanAbsensi;
+use App\Models\Ruangan;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Absensi\AbsensiGuruSlotService;
+use App\Services\Absensi\AbsensiTendikService;
 use App\Services\Absensi\AbsensiToleransiService;
 use App\Services\Absensi\GeoLocationService;
 use App\Services\Absensi\JadwalEfektif;
@@ -38,6 +41,7 @@ class ScanController extends Controller
         private readonly GeoLocationService $geo,
         private readonly AbsensiGuruSlotService $slotService,
         private readonly JadwalPelajaranSlotResolver $slotResolver,
+        private readonly AbsensiTendikService $tendikService,
     ) {}
 
     /**
@@ -77,11 +81,29 @@ class ScanController extends Controller
             [$slotGuru, $slotTerakhir] = $this->jadwalSlotGuru($actor, $waktu);
         }
 
+        $absensiTendikHariIni = null;
+        $ruanganAktif = collect();
+
+        if ($actor->hasRole(User::ROLE_TENDIK)) {
+            $absensiTendikHariIni = AbsensiTendik::query()
+                ->with('ruangan:id,kode_ruangan,nama_ruangan')
+                ->untukTanggal($waktu->toDateString())
+                ->where('user_id', $actor->id)
+                ->first();
+            $ruanganAktif = Ruangan::query()
+                ->aktif()
+                ->select(['id', 'kode_ruangan', 'nama_ruangan'])
+                ->orderBy('nama_ruangan')
+                ->get();
+        }
+
         return view('absensi.guru.scan', [
             'pengaturan' => PengaturanAbsensi::current(),
             'terakhir' => $terakhir,
             'slotGuru' => $slotGuru,
             'slotTerakhir' => $slotTerakhir,
+            'absensiTendikHariIni' => $absensiTendikHariIni,
+            'ruanganAktif' => $ruanganAktif,
             'jadwal' => $jadwal,
             'toleransiSelesai' => $toleransiSelesai,
             'pulangMulai' => $pulangMulai?->toIso8601String(),
@@ -116,6 +138,34 @@ class ScanController extends Controller
             }
 
             $this->catatKoordinatManual($request, 'diterima');
+        }
+
+        if ($validated['jenis'] === 'tendik') {
+            try {
+                $hasil = $this->tendikService->scan(
+                    $actor,
+                    (string) $validated['kode_qr'],
+                    $waktu,
+                    $validated['latitude'] !== null ? (float) $validated['latitude'] : null,
+                    $validated['longitude'] !== null ? (float) $validated['longitude'] : null,
+                    $manual,
+                    $validated['alasan'] ?? null,
+                );
+            } catch (InvalidArgumentException $exception) {
+                return $this->tolak($exception->getMessage());
+            }
+
+            return back()
+                ->with('toast_success', $hasil['pesan'])
+                ->with('scan_berhasil', [
+                    'nama' => $actor->name,
+                    'nisn' => 'Tendik',
+                    'sub' => $hasil['detail'],
+                    'status' => AbsensiTendik::STATUS_HADIR,
+                    'mode' => 'hadir',
+                    'faseLabel' => $hasil['labelFase'],
+                    'foto' => null,
+                ]);
         }
 
         if ($validated['jenis'] === 'guru') {
