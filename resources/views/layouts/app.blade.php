@@ -75,12 +75,13 @@
                 kategoriMenu(href) {
                     const p = String(href || '').toLowerCase();
                     if (p.includes('/dashboard')) return 'Utama';
-                    if (p.includes('/admin/students') || p.includes('/admin/kelas') || p.includes('/admin/tingkat') || p.includes('/admin/naik-kelas') || p.includes('/admin/alumni') || p.includes('/admin/cetak-kartu-masal') || p.includes('/admin/mata-pelajaran') || p.includes('/admin/jam-pelajaran') || p.includes('/admin/jadwal-pelajaran')) return 'Akademik';
+                    if (p.includes('/admin/students') || p.includes('/admin/kelas') || p.includes('/admin/wali-kelas') || p.includes('/admin/tingkat') || p.includes('/admin/naik-kelas') || p.includes('/admin/alumni') || p.includes('/admin/cetak-kartu-masal') || p.includes('/admin/mata-pelajaran') || p.includes('/admin/jam-pelajaran') || p.includes('/admin/jadwal-pelajaran')) return 'Akademik';
                     if (p.includes('/absensi') || p.includes('/admin/rekap') || p.includes('/admin/koreksi-massal') || p.includes('/admin/absensi-import')) return 'Absensi';
                     if (p.includes('/admin/users') || p.includes('/admin/manajemen-password') || p.includes('/admin/hak-akses')) return 'Akun';
                     if (p.includes('/admin/documents') || p.includes('/admin/berkas-guru') || p.includes('/admin/lokasi-arsip')) return 'Arsip';
                     if (p.includes('/admin/guru')) return 'Kepegawaian';
                     if (p.includes('/admin/profile_sekolah')) return 'Konten';
+                    if (p.includes('/admin/survey') || p.includes('/admin/kategori-survey') || p.includes('/admin/pertanyaan-survey') || p.includes('/admin/hasil-survey')) return 'Manajemen Survey';
                     if (p.includes('/admin/tahun-ajaran') || p.includes('/admin/jadwal-harian') || p.includes('/admin/kalender-libur')) return 'Jadwal';
                     return 'Menu';
                 },
@@ -368,12 +369,14 @@
                             $bisaProfilSekolah = $tuUser->canAksesModul('profile_sekolah', 'view');
 
                             $bisaGuru = $tuUser->canAksesModul('guru', 'view');
+                            $bisaTendik = $tuUser->canAksesModul('tendik', 'view');
                             $bisaBerkasGuru = $tuUser->canAksesModul('berkas_guru', 'view');
                             $bisaLokasiArsip = $tuUser->canAksesModul('lokasi_arsip', 'view');
-                            $bisaKepegawaian = $bisaGuru || $bisaBerkasGuru || $bisaLokasiArsip;
+                            $bisaKepegawaian = $bisaGuru || $bisaTendik || $bisaBerkasGuru || $bisaLokasiArsip;
 
                             $bisaStudents = $tuUser->canAksesModul('students', 'view');
                             $bisaKelas = $tuUser->canAksesModul('kelas', 'view');
+                            $bisaWaliKelas = $tuUser->canAksesModul('wali_kelas', 'view');
                             $bisaTingkat = $tuUser->canAksesModul('tingkat', 'view');
                             $bisaMapel = $tuUser->canAksesModul('mata_pelajaran', 'view');
                             $bisaJamPelajaran = $tuUser->canAksesModul('jam_pelajaran', 'view');
@@ -381,7 +384,7 @@
                             $bisaCetakKartu = $tuUser->canAksesModul('cetak_kartu', 'view');
                             $bisaNaikKelas = $tuUser->canAksesModul('naik_kelas', 'view');
                             $bisaAlumni = $tuUser->canAksesModul('alumni', 'view');
-                            $bisaAkademikSiswa = $bisaStudents || $bisaKelas || $bisaTingkat || $bisaMapel || $bisaJamPelajaran || $bisaJadwalPelajaran || $bisaCetakKartu || $bisaNaikKelas || $bisaAlumni;
+                            $bisaAkademikSiswa = $bisaStudents || $bisaKelas || $bisaWaliKelas || $bisaTingkat || $bisaMapel || $bisaJamPelajaran || $bisaJadwalPelajaran || $bisaCetakKartu || $bisaNaikKelas || $bisaAlumni;
 
                             $bisaScan = $tuUser->canAksesModul('absensi_scan', 'view');
                             $bisaManual = $tuUser->canAksesModul('absensi_manual', 'view');
@@ -392,6 +395,17 @@
                             $bisaPengaturanLokasi = $tuUser->canAksesModul('pengaturan_lokasi', 'view');
                             $bisaRekapitulasi = $bisaRekap || $bisaImportAbsensi;
                             $bisaAbsensi = $bisaScan || $bisaManual || $bisaKoreksi || $bisaKoreksiMassal || $bisaRekapitulasi || $bisaPengaturanLokasi;
+
+                            $bisaSurvey = $tuUser->canAksesModul('survey', 'view');
+                            $bisaKategoriSurvey = $tuUser->canAksesModul('kategori_survey', 'view');
+                            $bisaPertanyaanSurvey = $tuUser->canAksesModul('pertanyaan_survey', 'view');
+                            $bisaHasilSurvey = $tuUser->canAksesModul('hasil_survey', 'view');
+                            $bisaManajemenSurvey = $bisaSurvey || $bisaKategoriSurvey || $bisaPertanyaanSurvey || $bisaHasilSurvey;
+
+                            $isWaliKelasAktif = $tuUser->hasRole('guru') && \App\Models\WaliKelas::query()
+                                ->aktif()
+                                ->whereHas('guru', fn ($query) => $query->where('user_id', $tuUser->id))
+                                ->exists();
 
                             $bisaPortalSiswa = $tuUser->hasRole('siswa') && $tuUser->canAksesModul('portal_siswa', 'view');
                         @endphp
@@ -660,6 +674,18 @@
                                     </a>
                                 </li>
                                 @endif
+                                @if ($bisaTendik)
+                                <li>
+                                    <a
+                                        href="{{ route('admin.tendik.index') }}"
+                                        @if (request()->routeIs('admin.tendik.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        <span class="truncate">Data Tendik</span>
+                                    </a>
+                                </li>
+                                @endif
                                 @if ($bisaBerkasGuru)
                                 <li>
                                     <a
@@ -785,6 +811,19 @@
                                         </li>
                                         @endif
                                     </ul>
+                                </li>
+                                @endif
+
+                                @if ($bisaWaliKelas)
+                                <li>
+                                    <a
+                                        href="{{ route('admin.wali-kelas.index') }}"
+                                        @if (request()->routeIs('admin.wali-kelas.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="m16 11 2 2 4-4" /></svg>
+                                        <span class="truncate">Wali Kelas</span>
+                                    </a>
                                 </li>
                                 @endif
 
@@ -1002,6 +1041,66 @@
                         </div>
                     @endif
 
+                    @if ($bisaManajemenSurvey)
+                        <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
+
+                        <div>
+                            <span id="sidebar-manajemen-survey-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                                Manajemen Survey
+                            </span>
+                            <ul aria-labelledby="sidebar-manajemen-survey-section" class="flex flex-col gap-1">
+                                @if ($bisaSurvey)
+                                <li>
+                                    <a
+                                        href="{{ route('admin.survey.index') }}"
+                                        @if (request()->routeIs('admin.survey.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" /></svg>
+                                        <span class="truncate">Data Survey</span>
+                                    </a>
+                                </li>
+                                @endif
+                                @if ($bisaKategoriSurvey)
+                                <li>
+                                    <a
+                                        href="{{ route('admin.kategori-survey.index') }}"
+                                        @if (request()->routeIs('admin.kategori-survey.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" /><path d="M7 7h.01" /></svg>
+                                        <span class="truncate">Kategori Survey</span>
+                                    </a>
+                                </li>
+                                @endif
+                                @if ($bisaPertanyaanSurvey)
+                                <li>
+                                    <a
+                                        href="{{ route('admin.pertanyaan-survey.index') }}"
+                                        @if (request()->routeIs('admin.pertanyaan-survey.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
+                                        <span class="truncate">Pertanyaan Survey</span>
+                                    </a>
+                                </li>
+                                @endif
+                                @if ($bisaHasilSurvey)
+                                <li>
+                                    <a
+                                        href="{{ route('admin.hasil-survey.index') }}"
+                                        @if (request()->routeIs('admin.hasil-survey.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18" /><path d="M7 16v-4" /><path d="M12 16V8" /><path d="M17 16v-6" /></svg>
+                                        <span class="truncate">Hasil Survey</span>
+                                    </a>
+                                </li>
+                                @endif
+                            </ul>
+                        </div>
+                    @endif
+
                     @if (Auth::user()->hasRole('guru') && $bisaAbsensi)
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
@@ -1096,6 +1195,28 @@
                         </div>
                     @endif
 
+                    @if ($isWaliKelasAktif)
+                        <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
+
+                        <div>
+                            <span id="sidebar-guru-wali-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                                Wali Kelas
+                            </span>
+                            <ul aria-labelledby="sidebar-guru-wali-section" class="flex flex-col gap-1">
+                                <li>
+                                    <a
+                                        href="{{ route('guru.wali-kelas.survey') }}"
+                                        @if (request()->routeIs('guru.wali-kelas.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18" /><path d="M7 16v-4" /><path d="M12 16V8" /><path d="M17 16v-6" /></svg>
+                                        <span class="truncate">Survey Siswa</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    @endif
+
                     @if ($bisaPortalSiswa)
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
@@ -1142,6 +1263,26 @@
                                     >
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M12 18v-6" /><path d="m9 15 3-3 3 3" /></svg>
                                         <span class="truncate">Berkas Siswa</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
+                                        href="{{ route('siswa.survey.index') }}"
+                                        @if (request()->routeIs('siswa.survey.index', 'siswa.survey.start')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" /></svg>
+                                        <span class="truncate">Mulai Survey</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
+                                        href="{{ route('siswa.survey.riwayat') }}"
+                                        @if (request()->routeIs('siswa.survey.riwayat')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
+                                        <span class="truncate">Riwayat Survey</span>
                                     </a>
                                 </li>
                             </ul>

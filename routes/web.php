@@ -16,20 +16,27 @@ use App\Http\Controllers\Absensi\TahunAjaranController;
 use App\Http\Controllers\Admin\AlumniController;
 use App\Http\Controllers\Admin\BukuIndukController;
 use App\Http\Controllers\Admin\HakAksesController;
+use App\Http\Controllers\Admin\HasilSurveyController;
 use App\Http\Controllers\Admin\JadwalPelajaranController;
 use App\Http\Controllers\Admin\JamPelajaranController;
+use App\Http\Controllers\Admin\KategoriSurveyController;
 use App\Http\Controllers\Admin\KelasController;
 use App\Http\Controllers\Admin\ManajemenPasswordController;
 use App\Http\Controllers\Admin\MataPelajaranController;
+use App\Http\Controllers\Admin\PertanyaanSurveyController;
 use App\Http\Controllers\Admin\PromosiKelasController;
 use App\Http\Controllers\Admin\SchoolProfileController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentDocumentController;
+use App\Http\Controllers\Admin\SurveyController;
 use App\Http\Controllers\Admin\TingkatController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\WaliKelasController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Guru\WaliKelasSurveyController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Siswa\PortalAbsensiController;
+use App\Http\Controllers\Siswa\PortalSurveyController;
 use App\Http\Controllers\Siswa\StudentPortalController;
 use App\Models\Berita;
 use App\Models\GaleriSekolah;
@@ -312,6 +319,43 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::resource('kelas', KelasController::class)->parameters(['kelas' => 'kelas'])->except(['show']);
         });
 
+        Route::middleware('permission:wali_kelas')->group(function () {
+            Route::resource('wali-kelas', WaliKelasController::class)
+                ->parameters(['wali-kelas' => 'waliKelas'])
+                ->except(['show']);
+        });
+
+        Route::middleware('permission:survey')->group(function () {
+            Route::resource('survey', SurveyController::class)
+                ->parameters(['survey' => 'survey'])
+                ->except(['show']);
+        });
+
+        Route::middleware('permission:kategori_survey')->group(function () {
+            Route::resource('kategori-survey', KategoriSurveyController::class)
+                ->parameters(['kategori-survey' => 'kategoriSurvey'])
+                ->except(['show']);
+        });
+
+        Route::middleware('permission:pertanyaan_survey')->group(function () {
+            Route::get('pertanyaan-survey/export', [PertanyaanSurveyController::class, 'exportDownload'])->name('pertanyaan-survey.export');
+            Route::get('pertanyaan-survey/import', [PertanyaanSurveyController::class, 'importForm'])->name('pertanyaan-survey.import');
+            Route::post('pertanyaan-survey/import', [PertanyaanSurveyController::class, 'importStore'])->name('pertanyaan-survey.import.store');
+            Route::get('pertanyaan-survey/import-template', [PertanyaanSurveyController::class, 'importTemplate'])->name('pertanyaan-survey.import-template');
+            Route::resource('pertanyaan-survey', PertanyaanSurveyController::class)
+                ->parameters(['pertanyaan-survey' => 'pertanyaanSurvey'])
+                ->except(['show']);
+        });
+
+        Route::middleware('permission:hasil_survey,view')->prefix('hasil-survey')->name('hasil-survey.')->group(function () {
+            Route::get('/', [HasilSurveyController::class, 'index'])->name('index');
+            Route::get('export-pdf', [HasilSurveyController::class, 'exportPdf'])->name('export-pdf');
+            Route::get('export-excel', [HasilSurveyController::class, 'exportExcel'])->name('export-excel');
+            Route::get('{kelas}/export-pdf', [HasilSurveyController::class, 'exportPdfKelas'])->name('show.export-pdf');
+            Route::get('{kelas}/export-excel', [HasilSurveyController::class, 'exportExcelKelas'])->name('show.export-excel');
+            Route::get('{kelas}', [HasilSurveyController::class, 'show'])->name('show');
+        });
+
         Route::middleware('permission:documents')->group(function () {
             Route::resource('documents', StudentDocumentController::class)->parameters(['documents' => 'document'])->except(['show']);
         });
@@ -396,6 +440,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
 
         require __DIR__.'/guru.php';
+        require __DIR__.'/tendik.php';
     });
 
     Route::get('/guru/dashboard', [DashboardController::class, 'guru'])
@@ -404,6 +449,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:'.User::ROLE_GURU)->group(function () {
         Route::get('/guru/absensi', [AbsensiMandiriGuruController::class, 'index'])->name('guru.absensi.index');
         Route::post('/guru/absensi/mandiri', [AbsensiMandiriGuruController::class, 'store'])->name('guru.absensi.mandiri.store');
+        Route::get('/guru/wali-kelas/survey', [WaliKelasSurveyController::class, 'index'])->name('guru.wali-kelas.survey');
     });
 
     Route::get('/tendik/dashboard', function () use ($iconUsers, $iconBook, $iconFile, $iconCheck) {
@@ -464,6 +510,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('absensi', [PortalAbsensiController::class, 'index'])->name('absensi');
         Route::get('absensi/riwayat', [PortalAbsensiController::class, 'riwayat'])->name('absensi.riwayat');
+
+        Route::get('survey', [PortalSurveyController::class, 'index'])->name('survey.index');
+        Route::get('survey/riwayat', [PortalSurveyController::class, 'riwayat'])->name('survey.riwayat');
+        Route::get('survey/{survey}/mulai', [PortalSurveyController::class, 'start'])->name('survey.start');
+        Route::post('survey/{survey}/kirim', [PortalSurveyController::class, 'store'])->name('survey.store');
 
         Route::get('berkas', [StudentPortalController::class, 'documents'])->name('berkas.index');
         Route::post('berkas', [StudentPortalController::class, 'uploadDocument'])->name('berkas.store');
