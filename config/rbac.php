@@ -106,6 +106,13 @@ return [
             'urutan' => 14,
         ],
         [
+            'kode' => 'tendik',
+            'nama' => 'Data Tendik',
+            'grup' => 'Kepegawaian',
+            'deskripsi' => 'Data induk tenaga kependidikan (TU, operator, dan staf sekolah).',
+            'urutan' => 35,
+        ],
+        [
             'kode' => 'berkas_guru',
             'nama' => 'Jenis Berkas Guru',
             'grup' => 'Kepegawaian',

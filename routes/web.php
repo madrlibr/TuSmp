@@ -440,6 +440,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
 
         require __DIR__.'/guru.php';
+        require __DIR__.'/tendik.php';
     });
 
     Route::get('/guru/dashboard', [DashboardController::class, 'guru'])
