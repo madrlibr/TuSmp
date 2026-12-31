@@ -686,6 +686,18 @@
                                     </a>
                                 </li>
                                 @endif
+                                @if (Auth::user()->hasRole('admin'))
+                                <li>
+                                    <a
+                                        href="{{ route('admin.ruangan.index') }}"
+                                        @if (request()->routeIs('admin.ruangan.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+                                        <span class="truncate">Ruangan &amp; QR</span>
+                                    </a>
+                                </li>
+                                @endif
                                 @if ($bisaBerkasGuru)
                                 <li>
                                     <a

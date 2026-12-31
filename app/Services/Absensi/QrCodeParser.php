@@ -41,6 +41,24 @@ final class QrCodeParser
     }
 
     /**
+     * Extract the QR token of a room from the `R:<token>` payload.
+     *
+     * @throws InvalidArgumentException when the payload is not a room QR
+     */
+    public function parseRuangan(string $payload): string
+    {
+        $payload = trim($payload);
+
+        if (preg_match('/^R:([A-Za-z0-9]{8,32})$/', $payload, $matches) === 1) {
+            return $matches[1];
+        }
+
+        Log::warning('Format QR ruangan tidak dikenali.', ['payload' => $payload]);
+
+        throw new InvalidArgumentException('Format QR ruangan tidak dikenali. Lapor ke piket.');
+    }
+
+    /**
      * Extract the QR token of a classroom from the `K:<token>` payload.
      *
      * @throws InvalidArgumentException when the payload is not a classroom QR

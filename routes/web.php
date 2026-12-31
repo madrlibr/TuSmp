@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\JadwalPelajaranController;
 use App\Http\Controllers\Admin\JamPelajaranController;
 use App\Http\Controllers\Admin\KategoriSurveyController;
 use App\Http\Controllers\Admin\KelasController;
+use App\Http\Controllers\Admin\RuanganController;
 use App\Http\Controllers\Admin\ManajemenPasswordController;
 use App\Http\Controllers\Admin\MataPelajaranController;
 use App\Http\Controllers\Admin\PertanyaanSurveyController;
@@ -217,6 +218,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::middleware('role:'.User::ROLE_ADMIN)->group(function () {
+            Route::get('ruangan/{ruangan}/qr', [RuanganController::class, 'qr'])->name('ruangan.qr');
+            Route::get('ruangan/{ruangan}/qr/pdf', [RuanganController::class, 'qrPdf'])->name('ruangan.qr.pdf');
+            Route::post('ruangan/{ruangan}/qr/reset', [RuanganController::class, 'resetQr'])->name('ruangan.qr.reset');
+            Route::resource('ruangan', RuanganController::class);
+        });
+
         Route::middleware('permission:profile_sekolah')->group(function () {
             Route::get('profile_sekolah', [SchoolProfileController::class, 'index'])->name('profile_sekolah.index');
             Route::get('profile_sekolah/sambutan', [SchoolProfileController::class, 'sambutan'])->name('profile_sekolah.sambutan');
