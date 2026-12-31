@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\AlumniController;
 use App\Http\Controllers\Admin\BukuIndukController;
 use App\Http\Controllers\Admin\HakAksesController;
 use App\Http\Controllers\Admin\HasilSurveyController;
+use App\Http\Controllers\Admin\GuruPengajarController;
 use App\Http\Controllers\Admin\JadwalPelajaranController;
 use App\Http\Controllers\Admin\JamPelajaranController;
 use App\Http\Controllers\Admin\KategoriSurveyController;
@@ -301,6 +302,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             });
             Route::resource('mata-pelajaran', MataPelajaranController::class)
                 ->parameters(['mata-pelajaran' => 'mataPelajaran'])
+                ->except(['show']);
+        });
+
+        Route::middleware('permission:guru_pengajar')->group(function () {
+            Route::resource('guru-pengajar', GuruPengajarController::class)
+                ->parameters(['guru-pengajar' => 'guruPengajar'])
                 ->except(['show']);
         });
 

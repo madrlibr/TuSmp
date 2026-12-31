@@ -204,6 +204,13 @@ return [
             'urutan' => 27,
         ],
         [
+            'kode' => 'guru_pengajar',
+            'nama' => 'Guru Pengajar',
+            'grup' => 'Administrasi TU',
+            'deskripsi' => 'Pemetaan kode guru, nama guru, dan mata pelajaran yang diampu.',
+            'urutan' => 36,
+        ],
+        [
             'kode' => 'jam_pelajaran',
             'nama' => 'Jam Pelajaran',
             'grup' => 'Administrasi TU',
