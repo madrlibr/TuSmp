@@ -252,3 +252,16 @@
 ### Checkpoint T
 
 - [x] `php artisan test` hijau (379 test, 2904 assertions), `npm run build` hijau, pint hijau, verifikasi browser bar persentase & halaman detail
+
+## Absensi Tendik via QR Ruangan (31 Des 2026)
+
+> Rancangan: `docs/rancangan-absensi-tendik.md`
+
+- [x] **T1** Modul Ruangan (`ruangans`, QR `R:<token acak>`, CRUD admin, cetak QR & PDF A5, `RuanganDemoSeeder` 6 ruangan)
+- [x] **T2** `absensi_tendiks` & `absensi_tendik_logs`, scan 1x/hari via QR ruangan + radius sekolah (tanpa aturan waktu/libur), UI scan & kamera `R:` → tendik
+- [x] **T3** Portal absen mandiri tendik (`sakit`/`izin`, tanpa scan) + jalur manual piket `jenis=tendik` dengan ruangan opsional
+- [x] **T4** Rekap tendik (tempat & jam scan terakhir, bar `% Hadir`) + halaman detail satu tendik (filter minggu/bulan/semester/tahun/total, PDF & Excel)
+
+### Checkpoint U
+
+- [x] `php artisan test` hijau (434 test, 3350 assertions), `npm run build` hijau, pint hijau
