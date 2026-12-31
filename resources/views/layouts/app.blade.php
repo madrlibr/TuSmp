@@ -938,22 +938,11 @@
                     @if ($bisaAbsensi && ! $tuUser->hasRole('guru'))
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
-                        <div data-menu="absensi" x-data="{ buka: true }">
-                            <button
-                                type="button"
-                                id="sidebar-absensi-section"
-                                @click="buka = !buka"
-                                :aria-expanded="buka.toString()"
-                                aria-controls="sidebar-absensi-menu"
-                                class="flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                            >
-                                <span class="flex items-center gap-2.5">
-                                    <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 8v8"/><path d="M16 8v8"/></svg>
-                                    Absensi
-                                </span>
-                                <svg class="size-3.5 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': ! buka }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                            <ul id="sidebar-absensi-menu" aria-labelledby="sidebar-absensi-section" x-show="buka" x-cloak class="flex flex-col gap-1">
+                        <div>
+                            <span id="sidebar-absensi-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                                Absensi
+                            </span>
+                            <ul id="sidebar-absensi-menu" aria-labelledby="sidebar-absensi-section" class="flex flex-col gap-1">
                                 @if ($bisaScan)
                                 <li>
                                     <a
@@ -1002,53 +991,48 @@
                                     </a>
                                 </li>
                                 @endif
-                                @if ($bisaRekapitulasi)
-                                <li data-menu="rekapitulasi" x-data="{ buka: true }">
-                                    <button
-                                        type="button"
-                                        @click="buka = !buka"
-                                        :aria-expanded="buka.toString()"
-                                        class="flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                                @if ($bisaRekap)
+                                <li data-menu="rekap">
+                                    <a
+                                        href="{{ route('admin.rekap.index') }}"
+                                        @if (request()->routeIs('admin.rekap.*') && ! request()->routeIs('admin.rekap.guru.*', 'admin.rekap.tendik.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
                                     >
-                                        <span>Rekapitulasi</span>
-                                        <svg class="size-3.5 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': ! buka }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                                    </button>
-                                    <ul x-show="buka" x-cloak class="mt-1 flex flex-col gap-1 pl-4">
-                                        @if ($bisaRekap)
-                                        <li>
-                                            <a
-                                                href="{{ route('admin.rekap.index') }}"
-                                                @if (request()->routeIs('admin.rekap.*')) aria-current="page" @endif
-                                                class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
-                                            >
-                                                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>
-                                                <span class="truncate">Rekap Absensi</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a
-                                                href="{{ route('admin.rekap.guru.index') }}"
-                                                @if (request()->routeIs('admin.rekap.guru.*')) aria-current="page" @endif
-                                                class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
-                                            >
-                                                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-                                                <span class="truncate">Rekap Guru</span>
-                                            </a>
-                                        </li>
-                                        @endif
-                                        @if ($bisaImportAbsensi)
-                                        <li>
-                                            <a
-                                                href="{{ route('admin.absensi-import.index') }}"
-                                                @if (request()->routeIs('admin.absensi-import.*')) aria-current="page" @endif
-                                                class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
-                                            >
-                                                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-                                                <span class="truncate">Impor Absensi</span>
-                                            </a>
-                                        </li>
-                                        @endif
-                                    </ul>
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>
+                                        <span class="truncate">Rekap Absensi</span>
+                                    </a>
+                                </li>
+                                <li data-menu="rekap-guru">
+                                    <a
+                                        href="{{ route('admin.rekap.guru.index') }}"
+                                        @if (request()->routeIs('admin.rekap.guru.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                                        <span class="truncate">Rekap Guru</span>
+                                    </a>
+                                </li>
+                                <li data-menu="rekap-tendik">
+                                    <a
+                                        href="{{ route('admin.rekap.tendik.index') }}"
+                                        @if (request()->routeIs('admin.rekap.tendik.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        <span class="truncate">Rekap Tendik</span>
+                                    </a>
+                                </li>
+                                @endif
+                                @if ($bisaImportAbsensi)
+                                <li data-menu="impor-absensi">
+                                    <a
+                                        href="{{ route('admin.absensi-import.index') }}"
+                                        @if (request()->routeIs('admin.absensi-import.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                                        <span class="truncate">Impor Absensi</span>
+                                    </a>
                                 </li>
                                 @endif
                                 @if ($bisaPengaturanLokasi)
@@ -1209,23 +1193,11 @@
                                 <li>
                                     <a
                                         href="{{ route('admin.rekap.index') }}"
-                                        @if (request()->routeIs('admin.rekap.*')) aria-current="page" @endif
+                                        @if (request()->routeIs('admin.rekap.*') && ! request()->routeIs('admin.rekap.guru.*', 'admin.rekap.tendik.*')) aria-current="page" @endif
                                         class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
                                     >
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>
                                         <span class="truncate">Rekap Absensi</span>
-                                    </a>
-                                </li>
-                                @endif
-                                @if ($bisaRekap)
-                                <li>
-                                    <a
-                                        href="{{ route('admin.rekap.tendik.index') }}"
-                                        @if (request()->routeIs('admin.rekap.tendik.*')) aria-current="page" @endif
-                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
-                                    >
-                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>
-                                        <span class="truncate">Rekap Tendik</span>
                                     </a>
                                 </li>
                                 @endif
