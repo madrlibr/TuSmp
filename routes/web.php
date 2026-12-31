@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Absensi\AbsensiMandiriGuruController;
+use App\Http\Controllers\Absensi\AbsensiMandiriTendikController;
 use App\Http\Controllers\Absensi\KoreksiSlotGuruController;
 use App\Http\Controllers\Absensi\CetakKartuController;
 use App\Http\Controllers\Absensi\ImportAbsensiController;
@@ -458,6 +459,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/guru/absensi', [AbsensiMandiriGuruController::class, 'index'])->name('guru.absensi.index');
         Route::post('/guru/absensi/mandiri', [AbsensiMandiriGuruController::class, 'store'])->name('guru.absensi.mandiri.store');
         Route::get('/guru/wali-kelas/survey', [WaliKelasSurveyController::class, 'index'])->name('guru.wali-kelas.survey');
+    });
+
+    Route::middleware('role:'.User::ROLE_TENDIK)->group(function () {
+        Route::get('/tendik/absensi', [AbsensiMandiriTendikController::class, 'index'])->name('tendik.absensi.index');
+        Route::post('/tendik/absensi/mandiri', [AbsensiMandiriTendikController::class, 'store'])->name('tendik.absensi.mandiri.store');
     });
 
     Route::get('/tendik/dashboard', function () use ($iconUsers, $iconBook, $iconFile, $iconCheck) {

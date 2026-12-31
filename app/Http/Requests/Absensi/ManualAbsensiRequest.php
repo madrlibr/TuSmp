@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Absensi;
 
 use App\Models\Absensi;
+use App\Models\AbsensiTendik;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -25,7 +26,7 @@ class ManualAbsensiRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'jenis' => ['required', Rule::in(['siswa', 'guru'])],
+            'jenis' => ['required', Rule::in(['siswa', 'guru', 'tendik'])],
             'student_id' => [
                 'nullable',
                 'exists:students,id',
@@ -42,8 +43,9 @@ class ManualAbsensiRequest extends FormRequest
             ],
             'user_ids' => ['nullable', 'array', 'min:1', 'prohibited_if:jenis,siswa'],
             'user_ids.*' => ['integer', 'exists:users,id'],
-            'cakupan' => ['nullable', Rule::in(['slot', 'harian']), 'prohibited_if:jenis,siswa'],
-            'jam_pelajaran_ids' => ['nullable', 'array', 'min:1', 'prohibited_if:jenis,siswa'],
+            'ruangan_id' => ['nullable', 'integer', 'exists:ruangans,id', 'prohibited_unless:jenis,tendik'],
+            'cakupan' => ['nullable', Rule::in(['slot', 'harian']), 'prohibited_unless:jenis,guru'],
+            'jam_pelajaran_ids' => ['nullable', 'array', 'min:1', 'prohibited_unless:jenis,guru'],
             'jam_pelajaran_ids.*' => ['integer', 'exists:jam_pelajaran,id'],
             'mode' => [
                 'nullable',
@@ -73,6 +75,13 @@ class ManualAbsensiRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                if ($this->input('jenis') === 'tendik'
+                    && ! array_key_exists($this->input('status'), AbsensiTendik::STATUS_OPTIONS)) {
+                    $validator->errors()->add('status', 'Status tendik hanya boleh hadir, sakit, atau izin.');
+
+                    return;
+                }
+
                 if ($this->input('jenis') !== 'guru') {
                     return;
                 }

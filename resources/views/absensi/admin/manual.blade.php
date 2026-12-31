@@ -43,14 +43,18 @@
             <div class="grid gap-4 lg:grid-cols-2">
                 <fieldset>
                     <legend class="mb-1.5 text-sm font-medium text-slate-800">Jenis Absensi</legend>
-                    <div class="grid grid-cols-2 gap-3">
-                        <label class="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
                             <input type="radio" id="manual-jenis-siswa" name="jenis" value="siswa" checked class="size-4 accent-blue-800">
                             <span class="text-sm font-medium text-slate-800">Siswa</span>
                         </label>
-                        <label class="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
+                        <label class="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
                             <input type="radio" id="manual-jenis-guru" name="jenis" value="guru" @checked(old('jenis') === 'guru') class="size-4 accent-blue-800">
                             <span class="text-sm font-medium text-slate-800">Guru</span>
+                        </label>
+                        <label class="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 has-[:checked]:border-blue-800 has-[:checked]:bg-blue-50 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-800">
+                            <input type="radio" id="manual-jenis-tendik" name="jenis" value="tendik" @checked(old('jenis') === 'tendik') class="size-4 accent-blue-800">
+                            <span class="text-sm font-medium text-slate-800">Tendik</span>
                         </label>
                     </div>
                 </fieldset>
@@ -213,6 +217,50 @@
                 </div>
             </div>
 
+            <div id="manual-tendik" hidden>
+                <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-800">Pilih Tendik</h2>
+                        <p class="mt-0.5 text-xs text-slate-500">Satu entri per tendik per hari. Centang satu atau beberapa tendik.</p>
+                        <div class="mt-2 max-h-60 overflow-auto rounded-lg border border-slate-200">
+                            <table class="w-full text-left text-sm">
+                                <thead class="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                                    <tr>
+                                        <th scope="col" class="px-3.5 py-2.5"><span class="sr-only">Pilih</span></th>
+                                        <th scope="col" class="px-3 py-2.5">Nama</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    @forelse($tendiks as $tendik)
+                                        <tr class="baris-tendik transition-colors duration-150 hover:bg-blue-50/40" data-teks="{{ strtolower($tendik->name) }}">
+                                            <td class="px-3.5 py-2.5">
+                                                <input type="checkbox" name="user_ids[]" value="{{ $tendik->id }}" class="pilih-tendik size-4 rounded border-slate-300 text-blue-800 focus:ring-blue-800" aria-label="Pilih {{ $tendik->name }}">
+                                            </td>
+                                            <td class="px-3 py-2.5 font-medium text-slate-900">{{ $tendik->name }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="2" class="px-4 py-6 text-center text-xs text-slate-500">Belum ada akun tendik.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        <p id="manual-jumlah-tendik" class="mt-1.5 text-xs text-slate-500">0 tendik dipilih.</p>
+                    </div>
+                    <div>
+                        <label for="manual-ruangan" class="mb-1.5 block text-sm font-medium text-slate-800">Ruangan <span class="font-normal text-slate-500">(opsional, untuk Hadir)</span></label>
+                        <select id="manual-ruangan" name="ruangan_id" class="block h-11 w-full rounded-lg border-0 bg-slate-50 px-3 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:bg-white focus:ring-2 focus:ring-inset focus:ring-blue-800">
+                            <option value="">Tanpa ruangan</option>
+                            @foreach($ruangans as $ruangan)
+                                <option value="{{ $ruangan->id }}" @selected((string) old('ruangan_id') === (string) $ruangan->id)>{{ $ruangan->nama_ruangan }} ({{ $ruangan->kode_ruangan }})</option>
+                            @endforeach
+                        </select>
+                        @error('ruangan_id')
+                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+            </div>
+
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="manual-tanggal" class="mb-1.5 block text-sm font-medium text-slate-800">Tanggal</label>
@@ -234,7 +282,7 @@
                     <option value="izin" @selected(old('status') === 'izin')>Izin (I)</option>
                     <option value="alpa" id="status-alpa" @selected(old('status') === 'alpa')>Alpa (A)</option>
                 </select>
-                <p class="mt-1 text-xs text-slate-500">Guru hanya mengenal Hadir, Sakit, dan Izin; absensi Guru dicatat per jam pelajaran.</p>
+                <p class="mt-1 text-xs text-slate-500">Guru &amp; Tendik hanya mengenal Hadir, Sakit, dan Izin; absensi Guru dicatat per jam pelajaran, Tendik sekali sehari.</p>
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -307,8 +355,11 @@
         document.addEventListener('DOMContentLoaded', function () {
             const jenisSiswa = document.getElementById('manual-jenis-siswa');
             const jenisGuru = document.getElementById('manual-jenis-guru');
+            const jenisTendik = document.getElementById('manual-jenis-tendik');
             const panelSiswa = document.getElementById('manual-siswa');
             const panelGuru = document.getElementById('manual-guru');
+            const panelTendik = document.getElementById('manual-tendik');
+            const ruanganSelect = document.getElementById('manual-ruangan');
             const terlambat = document.getElementById('status-terlambat');
             const alpa = document.getElementById('status-alpa');
             const statusSelect = document.getElementById('manual-status');
@@ -334,17 +385,23 @@
 
             function sesuaikanJenis() {
                 const untukGuru = jenisGuru.checked;
-                modeField.hidden = untukGuru;
-                modeField.querySelectorAll('input').forEach(function (input) { input.disabled = untukGuru; });
-                panelSiswa.hidden = untukGuru;
-                panelGuru.hidden = ! untukGuru;
-                panelSiswa.querySelectorAll('input').forEach(function (input) { input.disabled = untukGuru; });
-                panelGuru.querySelectorAll('input').forEach(function (input) { input.disabled = ! untukGuru; });
-                cakupan.disabled = ! untukGuru;
-                terlambat.disabled = untukGuru;
-                alpa.disabled = untukGuru;
+                const untukTendik = jenisTendik.checked;
+                const nonSiswa = untukGuru || untukTendik;
 
-                if (untukGuru && (statusSelect.value === 'terlambat' || statusSelect.value === 'alpa')) {
+                modeField.hidden = nonSiswa;
+                modeField.querySelectorAll('input').forEach(function (input) { input.disabled = nonSiswa; });
+                panelSiswa.hidden = nonSiswa;
+                panelGuru.hidden = ! untukGuru;
+                panelTendik.hidden = ! untukTendik;
+                panelSiswa.querySelectorAll('input').forEach(function (input) { input.disabled = nonSiswa; });
+                panelGuru.querySelectorAll('input').forEach(function (input) { input.disabled = ! untukGuru; });
+                panelTendik.querySelectorAll('input, select').forEach(function (input) { input.disabled = ! untukTendik; });
+                cakupan.disabled = ! untukGuru;
+                ruanganSelect.disabled = ! untukTendik;
+                terlambat.disabled = nonSiswa;
+                alpa.disabled = nonSiswa;
+
+                if (nonSiswa && (statusSelect.value === 'terlambat' || statusSelect.value === 'alpa')) {
                     statusSelect.value = 'hadir';
                 }
 
@@ -354,10 +411,13 @@
             const pilihGuru = [...document.querySelectorAll('.pilih-guru')];
             const jumlahGuru = document.getElementById('manual-jumlah-guru');
             const cariGuru = document.getElementById('manual-cari-guru');
+            const pilihTendik = [...document.querySelectorAll('.pilih-tendik')];
+            const jumlahTendik = document.getElementById('manual-jumlah-tendik');
 
             function perbaruiJumlah() {
                 jumlahPilih.textContent = pilihSiswa.filter(function (input) { return input.checked; }).length + ' siswa dipilih.';
                 jumlahGuru.textContent = pilihGuru.filter(function (input) { return input.checked; }).length + ' guru dipilih.';
+                jumlahTendik.textContent = pilihTendik.filter(function (input) { return input.checked; }).length + ' tendik dipilih.';
             }
 
             function terapkanFilter() {
@@ -429,9 +489,11 @@
 
             jenisSiswa.addEventListener('change', sesuaikanJenis);
             jenisGuru.addEventListener('change', sesuaikanJenis);
+            jenisTendik.addEventListener('change', sesuaikanJenis);
             cakupan.addEventListener('change', sesuaikanCakupan);
             pilihSiswa.forEach(function (input) { input.addEventListener('change', perbaruiJumlah); });
             pilihGuru.forEach(function (input) { input.addEventListener('change', perbaruiJumlah); });
+            pilihTendik.forEach(function (input) { input.addEventListener('change', perbaruiJumlah); });
 
             cariGuru.addEventListener('input', function () {
                 const cari = cariGuru.value.trim().toLowerCase();

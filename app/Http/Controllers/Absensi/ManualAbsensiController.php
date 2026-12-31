@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Absensi\ManualAbsensiRequest;
 use App\Models\Absensi;
 use App\Models\AbsensiGuruSlot;
+use App\Models\AbsensiTendik;
 use App\Models\JamPelajaran;
 use App\Models\Kelas;
+use App\Models\Ruangan;
 use App\Models\Student;
 use App\Models\Tingkat;
 use App\Models\User;
 use App\Services\Absensi\AbsensiManualGuruSlotService;
+use App\Services\Absensi\AbsensiTendikService;
 use App\Support\StudentNameQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,11 +23,13 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class ManualAbsensiController extends Controller
 {
     public function __construct(
         private readonly AbsensiManualGuruSlotService $slotService,
+        private readonly AbsensiTendikService $tendikService,
     ) {}
 
     /**
@@ -75,6 +80,16 @@ class ManualAbsensiController extends Controller
                 ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_GURU])
                 ->orderBy('name')
                 ->get(),
+            'tendiks' => User::query()
+                ->select(['id', 'name'])
+                ->where('role', User::ROLE_TENDIK)
+                ->orderBy('name')
+                ->get(),
+            'ruangans' => Ruangan::query()
+                ->aktif()
+                ->select(['id', 'kode_ruangan', 'nama_ruangan'])
+                ->orderBy('nama_ruangan')
+                ->get(),
             'tingkats' => Tingkat::query()->orderBy('nama_tingkat')->get(['id', 'nama_tingkat']),
             'kelases' => Kelas::query()->orderBy('nama_kelas')->get(['id', 'nama_kelas', 'tingkat_id']),
             'tanggalHariIni' => $tanggal,
@@ -108,6 +123,51 @@ class ManualAbsensiController extends Controller
     {
         $validated = $request->validated();
         $actor = $request->user();
+
+        if ($validated['jenis'] === 'tendik') {
+            $ids = $validated['user_ids'] ?? [$validated['user_id']];
+            $ruangan = ! empty($validated['ruangan_id'])
+                ? Ruangan::query()->aktif()->find((int) $validated['ruangan_id'])
+                : null;
+            $waktu = Carbon::parse($validated['waktu']);
+            $tersimpan = 0;
+            $ditolak = 0;
+
+            foreach ($ids as $id) {
+                $target = User::findOrFail($id);
+
+                if (! $target->hasRole(User::ROLE_TENDIK)) {
+                    return back()->with('toast_error', 'Target yang dipilih bukan akun tendik.');
+                }
+
+                try {
+                    $this->tendikService->catat(
+                        $target,
+                        $validated['status'],
+                        AbsensiTendik::SUMBER_MANUAL,
+                        Carbon::parse($validated['tanggal']),
+                        $validated['status'] === AbsensiTendik::STATUS_HADIR ? $waktu : null,
+                        $validated['status'] === AbsensiTendik::STATUS_HADIR ? $ruangan : null,
+                        $validated['alasan'],
+                    );
+                    $tersimpan++;
+                } catch (InvalidArgumentException) {
+                    $ditolak++;
+                }
+            }
+
+            if ($tersimpan === 0) {
+                return back()->with('toast_error', 'Absensi tendik pada tanggal tersebut sudah tercatat. Gunakan Koreksi Absensi.');
+            }
+
+            $pesan = $tersimpan.' absensi manual tendik berhasil dicatat: '.$validated['status'].'.';
+
+            if ($ditolak > 0) {
+                $pesan .= ' '.$ditolak.' entri dilewati karena sudah tercatat.';
+            }
+
+            return back()->with('toast_success', $pesan);
+        }
 
         if ($validated['jenis'] === 'guru' && ($validated['cakupan'] ?? 'harian') === 'slot') {
             $hasil = $this->slotService->catat($validated, $actor);

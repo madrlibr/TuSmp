@@ -1207,6 +1207,40 @@
                         </div>
                     @endif
 
+                    @if (Auth::user()->hasRole('tendik'))
+                        <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
+
+                        <div>
+                            <span id="sidebar-tendik-absensi-section" class="block px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                                Absensi
+                            </span>
+                            <ul aria-labelledby="sidebar-tendik-absensi-section" class="flex flex-col gap-1">
+                                @if ($bisaScan)
+                                <li>
+                                    <a
+                                        href="{{ route('absensi.scan') }}"
+                                        @if (request()->routeIs('absensi.scan*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 8v8"/><path d="M16 8v8"/></svg>
+                                        <span class="truncate">Scan Absensi</span>
+                                    </a>
+                                </li>
+                                @endif
+                                <li>
+                                    <a
+                                        href="{{ route('tendik.absensi.index') }}"
+                                        @if (request()->routeIs('tendik.absensi.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16h6"/></svg>
+                                        <span class="truncate">Absen Mandiri</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    @endif
+
                     @if ($isWaliKelasAktif)
                         <span aria-hidden="true" class="my-2 block h-px w-full bg-white/20"></span>
 
