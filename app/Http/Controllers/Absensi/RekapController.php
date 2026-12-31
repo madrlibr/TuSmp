@@ -281,6 +281,100 @@ class RekapController extends Controller
     }
 
     /**
+     * Display the tendik attendance recap with scan room, time, and percentage bar.
+     */
+    public function indexTendik(Request $request): View
+    {
+        $filters = $this->filters($request);
+
+        return view('absensi.admin.rekap_tendik', [
+            'laporan' => $this->rekapService->laporanTendik($filters),
+            'filters' => $filters,
+            'tahunAjarans' => TahunAjaran::query()->select(['id', 'nama'])->orderByDesc('tanggal_mulai')->get(),
+        ]);
+    }
+
+    /**
+     * Show one tendik's detailed attendance for the chosen range.
+     */
+    public function detailTendik(Request $request, User $user): View
+    {
+        $detail = $this->detailTendikData($request, $user);
+        $entri = collect($detail['entri']);
+        $halaman = max(1, (int) $request->query('page', 1));
+        $perHalaman = 15;
+
+        return view('absensi.admin.rekap_tendik_detail', [
+            'detail' => $detail,
+            'entriPage' => new LengthAwarePaginator(
+                $entri->forPage($halaman, $perHalaman)->values()->all(),
+                $entri->count(),
+                $perHalaman,
+                $halaman,
+                ['path' => $request->url(), 'query' => $request->query()]
+            ),
+            'filters' => $this->detailFilters($request),
+            'tahunAjarans' => TahunAjaran::query()->select(['id', 'nama'])->orderByDesc('tanggal_mulai')->get(),
+        ]);
+    }
+
+    /**
+     * Export one tendik's detail as PDF.
+     */
+    public function exportPdfTendikDetail(Request $request, User $user)
+    {
+        return PDF::loadView('absensi.admin.rekap_tendik_detail_pdf', [
+            'detail' => $this->detailTendikData($request, $user),
+        ])->setPaper('a4', 'landscape')
+            ->download('detail-absensi-tendik-'.Str::slug($user->name).'-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    /**
+     * Export one tendik's detail as XLSX.
+     */
+    public function exportExcelTendikDetail(Request $request, User $user): BinaryFileResponse
+    {
+        $detail = $this->detailTendikData($request, $user);
+
+        $rows = [
+            [(string) config('school.name')],
+            [(string) config('school.address')],
+            ['DETAIL ABSENSI TENDIK: '.$user->name],
+            ['Periode: '.$detail['periodeLabel']],
+            ['Hadir: '.$detail['counts']['H'].' | Sakit: '.$detail['counts']['S'].' | Izin: '.$detail['counts']['I'].' | % Hadir: '.$detail['persen'].'%'],
+            [],
+            ['Tanggal', 'Tempat Scan', 'Jam Scan', 'Status', 'Sumber', 'Alasan'],
+        ];
+
+        foreach ($detail['entri'] as $item) {
+            $rows[] = [
+                $item['tanggal'],
+                $item['ruangan'],
+                $item['waktu'],
+                $item['statusLabel'],
+                $item['sumber'],
+                $item['alasan'] ?? '-',
+            ];
+        }
+
+        $path = StudentSpreadsheetHelper::createXlsxFile($rows, 6);
+
+        return response()->download($path, 'detail-absensi-tendik-'.Str::slug($user->name).'-'.now()->format('Ymd-His').'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function detailTendikData(Request $request, User $user): array
+    {
+        abort_unless($user->hasRole(User::ROLE_TENDIK), 404);
+
+        return $this->rekapService->detailTendik($user, $this->detailFilters($request));
+    }
+
+    /**
      * Export the filtered recap as PDF with school header and signature.
      */
     public function exportPdf(Request $request)

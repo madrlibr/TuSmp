@@ -4,6 +4,7 @@ namespace App\Services\Absensi;
 
 use App\Models\Absensi;
 use App\Models\AbsensiGuruSlot;
+use App\Models\AbsensiTendik;
 use App\Models\Kelas;
 use App\Models\SchoolProfile;
 use App\Models\Student;
@@ -725,6 +726,174 @@ final class RekapService
             'total' => $total,
             'persen' => $total > 0 ? round($counts['H'] / $total * 100, 1) : 0,
             'slotCounts' => $slotCounts,
+            'profil' => SchoolProfile::current(),
+        ];
+    }
+
+    /**
+     * Build the tendik attendance recap with last scan room, time, and percentage.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function laporanTendik(array $filters): array
+    {
+        $tahunAjaran = ! empty($filters['tahun_ajaran_id'])
+            ? TahunAjaran::find((int) $filters['tahun_ajaran_id'])
+            : (TahunAjaran::where('is_active', true)->first() ?? TahunAjaran::orderByDesc('tanggal_mulai')->first());
+
+        $periode = strtolower((string) ($filters['periode'] ?? 'bulan'));
+        $rentang = in_array($periode, ['semester', 'tahun'], true) ? $periode : 'bulan';
+        [$mulai, $akhir, $periodeLabel] = $this->rentangDetailGuru($rentang, array_merge($filters, [
+            'bulan' => preg_match('/^\d{4}-\d{2}$/', (string) ($filters['bulan'] ?? ''))
+                ? (string) $filters['bulan']
+                : Carbon::now('Asia/Jakarta')->format('Y-m'),
+            'semester' => $filters['semester'] ?? 'ganjil',
+        ]), $tahunAjaran);
+
+        $tendiks = User::query()
+            ->select(['id', 'name'])
+            ->where('role', User::ROLE_TENDIK)
+            ->orderBy('name')
+            ->get();
+
+        $entri = AbsensiTendik::query()
+            ->with('ruangan:id,kode_ruangan,nama_ruangan')
+            ->whereIn('user_id', $tendiks->pluck('id')->all() ?: [0])
+            ->when($mulai !== null, fn ($query) => $query->whereDate('tanggal', '>=', $mulai->toDateString()))
+            ->when($akhir !== null, fn ($query) => $query->whereDate('tanggal', '<=', $akhir->toDateString()))
+            ->orderBy('tanggal')
+            ->orderBy('id')
+            ->get();
+
+        $perTendik = [];
+
+        foreach ($entri as $item) {
+            $userId = (int) $item->user_id;
+            $perTendik[$userId] ??= ['counts' => ['H' => 0, 'S' => 0, 'I' => 0], 'scanTerakhir' => null];
+
+            $kode = strtoupper(substr($item->status, 0, 1));
+
+            if (isset($perTendik[$userId]['counts'][$kode])) {
+                $perTendik[$userId]['counts'][$kode]++;
+            }
+
+            if ($item->status === AbsensiTendik::STATUS_HADIR
+                && $item->ruangan_id !== null
+                && ($perTendik[$userId]['scanTerakhir'] === null
+                    || $item->tanggal->toDateString() >= $perTendik[$userId]['scanTerakhir']['tanggal'])) {
+                $perTendik[$userId]['scanTerakhir'] = [
+                    'tanggal' => $item->tanggal->toDateString(),
+                    'ruangan' => $item->ruangan?->nama_ruangan ?? '-',
+                    'kode_ruangan' => $item->ruangan?->kode_ruangan ?? '-',
+                    'waktu' => $item->waktu?->format('H:i') ?? '-',
+                ];
+            }
+        }
+
+        $rows = [];
+        $rekapitulasi = ['H' => 0, 'S' => 0, 'I' => 0];
+
+        foreach ($tendiks as $index => $tendik) {
+            $counts = $perTendik[$tendik->id]['counts'] ?? ['H' => 0, 'S' => 0, 'I' => 0];
+            $scan = $perTendik[$tendik->id]['scanTerakhir'] ?? null;
+            $total = array_sum($counts);
+
+            foreach ($counts as $kode => $nilai) {
+                $rekapitulasi[$kode] += $nilai;
+            }
+
+            $rows[] = [
+                'no' => $index + 1,
+                'kode' => (string) $tendik->id,
+                'nama' => $tendik->name,
+                'counts' => $counts,
+                'total' => $total,
+                'persen' => $total > 0 ? round($counts['H'] / $total * 100, 1) : 0,
+                'ruangan_terakhir' => $scan['ruangan'] ?? '-',
+                'kode_ruangan_terakhir' => $scan['kode_ruangan'] ?? '-',
+                'waktu_scan_terakhir' => $scan['waktu'] ?? '-',
+                'tanggal_scan_terakhir' => $scan['tanggal'] ?? '-',
+            ];
+        }
+
+        return [
+            'reports' => [['rows' => $rows]],
+            'summaryGroups' => [['rows' => $rows, 'rekapitulasi' => $rekapitulasi]],
+            'profil' => SchoolProfile::current(),
+            'tahunAjaran' => $tahunAjaran,
+            'periodeLabel' => $periodeLabel,
+            'jenisLaporan' => $rentang,
+        ];
+    }
+
+    /**
+     * Build one tendik's detailed attendance for the chosen range.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function detailTendik(User $tendik, array $filters): array
+    {
+        $rentang = strtolower((string) ($filters['rentang'] ?? 'bulan'));
+
+        if (! in_array($rentang, ['minggu', 'bulan', 'semester', 'tahun', 'total'], true)) {
+            $rentang = 'bulan';
+        }
+
+        $tahunAjaran = ! empty($filters['tahun_ajaran_id'])
+            ? TahunAjaran::find((int) $filters['tahun_ajaran_id'])
+            : (TahunAjaran::where('is_active', true)->first() ?? TahunAjaran::orderByDesc('tanggal_mulai')->first());
+
+        [$mulai, $akhir, $periodeLabel] = $this->rentangDetailGuru($rentang, $filters, $tahunAjaran);
+
+        $query = AbsensiTendik::query()
+            ->with('ruangan:id,kode_ruangan,nama_ruangan')
+            ->where('user_id', $tendik->id);
+
+        if ($mulai !== null) {
+            $query->whereDate('tanggal', '>=', $mulai->toDateString());
+        }
+
+        if ($akhir !== null) {
+            $query->whereDate('tanggal', '<=', $akhir->toDateString());
+        }
+
+        $entri = [];
+        $counts = ['H' => 0, 'S' => 0, 'I' => 0];
+
+        foreach ($query->orderByDesc('tanggal')->orderByDesc('id')->get() as $item) {
+            $kode = strtoupper(substr($item->status, 0, 1));
+
+            if (isset($counts[$kode])) {
+                $counts[$kode]++;
+            }
+
+            $entri[] = [
+                'tanggal' => $item->tanggal->toDateString(),
+                'ruangan' => $item->ruangan
+                    ? $item->ruangan->nama_ruangan.' ('.$item->ruangan->kode_ruangan.')'
+                    : '-',
+                'waktu' => $item->waktu?->format('H:i') ?? '-',
+                'status' => $item->status,
+                'statusLabel' => ucfirst($item->status),
+                'sumber' => $item->sumber,
+                'alasan' => $item->alasan,
+            ];
+        }
+
+        $total = array_sum($counts);
+
+        return [
+            'tendik' => $tendik,
+            'rentang' => $rentang,
+            'periodeLabel' => $periodeLabel,
+            'mulai' => $mulai,
+            'akhir' => $akhir,
+            'entri' => $entri,
+            'counts' => $counts,
+            'total' => $total,
+            'persen' => $total > 0 ? round($counts['H'] / $total * 100, 1) : 0,
             'profil' => SchoolProfile::current(),
         ];
     }

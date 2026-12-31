@@ -205,6 +205,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('absensi/rekap/guru/pratinjau', [RekapController::class, 'previewGuru'])->name('admin.rekap.guru.preview');
         Route::get('absensi/rekap/guru/export-pdf', [RekapController::class, 'exportPdfGuru'])->name('admin.rekap.guru.export-pdf');
         Route::get('absensi/rekap/guru/export-excel', [RekapController::class, 'exportExcelGuru'])->name('admin.rekap.guru.export-excel');
+        Route::get('absensi/rekap/tendik', [RekapController::class, 'indexTendik'])->name('admin.rekap.tendik.index');
+        Route::get('absensi/rekap/tendik/{user}/detail', [RekapController::class, 'detailTendik'])->name('admin.rekap.tendik.detail');
+        Route::get('absensi/rekap/tendik/{user}/detail/export-pdf', [RekapController::class, 'exportPdfTendikDetail'])->name('admin.rekap.tendik.detail.export-pdf');
+        Route::get('absensi/rekap/tendik/{user}/detail/export-excel', [RekapController::class, 'exportExcelTendikDetail'])->name('admin.rekap.tendik.detail.export-excel');
         Route::get('absensi/rekap/guru/{user}/detail', [RekapController::class, 'detailGuru'])->name('admin.rekap.guru.detail');
         Route::get('absensi/rekap/guru/{user}/detail/export-pdf', [RekapController::class, 'exportPdfGuruDetail'])->name('admin.rekap.guru.detail.export-pdf');
         Route::get('absensi/rekap/guru/{user}/detail/export-excel', [RekapController::class, 'exportExcelGuruDetail'])->name('admin.rekap.guru.detail.export-excel');
