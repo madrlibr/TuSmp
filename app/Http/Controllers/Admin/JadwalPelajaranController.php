@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\GuruPengajar;
 use App\Models\JadwalPelajaran;
 use App\Models\JamPelajaran;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\SchoolProfile;
+use App\Models\TahunAjaran;
 use App\Models\Tingkat;
 use App\Services\Akademik\JadwalPelajaranService;
 use App\Support\StudentSpreadsheetHelper;
@@ -26,47 +29,86 @@ class JadwalPelajaranController extends Controller
     ) {}
 
     /**
-     * Display the timetable grid for the selected day and class filter.
+     * Display the full interactive timetable matrix with teacher code legend and conflict highlighting.
      */
     public function index(Request $request): View
     {
-        $hari = $this->service->resolveIndexHari($request->query('hari'));
+        $hariFilter = strtolower(trim((string) $request->query('hari', '')));
         $tingkatId = trim((string) $request->query('tingkat_id', ''));
         $kelasList = $this->service->kelasList($tingkatId);
-        $jamList = $this->service->jamListForHari($hari);
-        $scheduleMap = $this->service->scheduleMap($hari, $kelasList, $jamList);
+        $tingkatGroups = $this->service->groupedKelasByTingkat($kelasList);
 
-        $mapels = MataPelajaran::query()
+        $hariList = in_array($hariFilter, JamPelajaran::HARI_ORDER, true)
+            ? [$hariFilter]
+            : JamPelajaran::HARI_ORDER;
+
+        $matrix = $this->service->buildMatrixData($hariList, $kelasList);
+
+        $guruPengajarList = GuruPengajar::query()
+            ->with([
+                'guru:id,nama_lengkap,gelar',
+                'mataPelajaran:id,kode_pelajaran,nama_mata_pelajaran',
+            ])
+            ->orderByRaw('LENGTH(kode_guru), kode_guru')
+            ->get();
+
+        $linkedMapelIds = $guruPengajarList->pluck('mata_pelajaran_id')->unique()->all();
+
+        $pickerItems = $guruPengajarList->map(static function (GuruPengajar $gp): array {
+            return [
+                'type' => 'guru_pengajar',
+                'guru_pengajar_id' => (int) $gp->id,
+                'mata_pelajaran_id' => (int) $gp->mata_pelajaran_id,
+                'guru_id' => (int) $gp->guru_id,
+                'kode_guru' => (string) $gp->kode_guru,
+                'display_code' => (string) $gp->kode_guru,
+                'nama_guru' => (string) ($gp->guru?->nama_gelar ?? ''),
+                'kode_mapel' => (string) ($gp->mataPelajaran?->kode_pelajaran ?? ''),
+                'nama_mapel' => (string) ($gp->mataPelajaran?->nama_mata_pelajaran ?? ''),
+                'teacher_key' => 'g-'.$gp->guru_id,
+            ];
+        })->values()->all();
+
+        $standaloneMapels = MataPelajaran::query()
             ->select(['id', 'kode_pelajaran', 'nama_mata_pelajaran', 'guru_id', 'status'])
-            ->with(['guru:id,nama_lengkap,gelar,nuptk,nip'])
-            ->orderBy('nama_mata_pelajaran')
+            ->with(['guru:id,nama_lengkap,gelar'])
+            ->whereNotIn('id', $linkedMapelIds ?: [0])
+            ->orderBy('kode_pelajaran')
             ->orderBy('id')
             ->get();
 
-        $mapelPickerData = $mapels
-            ->map(static fn (MataPelajaran $mapel): array => [
-                'id' => (int) $mapel->id,
-                'kode' => (string) ($mapel->kode_pelajaran ?? ''),
-                'nama' => (string) ($mapel->nama_mata_pelajaran ?? ''),
-                'guru' => $mapel->guru?->nama_gelar ?? '',
-                'nuptk' => (string) ($mapel->guru?->nuptk ?? ''),
-                'nip' => (string) ($mapel->guru?->nip ?? ''),
-                'aktif' => $mapel->status === MataPelajaran::STATUS_AKTIF,
-            ])
-            ->values()
-            ->all();
+        foreach ($standaloneMapels as $mapel) {
+            $pickerItems[] = [
+                'type' => 'mapel',
+                'guru_pengajar_id' => null,
+                'mata_pelajaran_id' => (int) $mapel->id,
+                'guru_id' => $mapel->guru_id ? (int) $mapel->guru_id : null,
+                'kode_guru' => '',
+                'display_code' => (string) ($mapel->kode_pelajaran ?? '?'),
+                'nama_guru' => (string) ($mapel->guru?->nama_gelar ?? ''),
+                'kode_mapel' => (string) ($mapel->kode_pelajaran ?? ''),
+                'nama_mapel' => (string) ($mapel->nama_mata_pelajaran ?? ''),
+                'teacher_key' => $mapel->guru_id ? 'g-'.$mapel->guru_id : '',
+            ];
+        }
+
+        $schoolProfile = SchoolProfile::current();
+        $tahunAjaranAktif = TahunAjaran::query()->where('is_active', true)->first();
 
         return view('admin.jadwal-pelajaran.index', [
-            'hari' => $hari,
-            'labelHari' => JamPelajaran::HARI_OPTIONS[$hari] ?? ucfirst($hari),
-            'todayHari' => $this->service->todayHari(),
+            'hariFilter' => in_array($hariFilter, JamPelajaran::HARI_ORDER, true) ? $hariFilter : '',
             'hariOptions' => JamPelajaran::HARI_OPTIONS,
             'tingkats' => $this->tingkatOptions(),
             'selectedTingkatId' => $tingkatId,
             'kelasList' => $kelasList,
-            'jamList' => $jamList,
-            'scheduleMap' => $scheduleMap,
-            'mapelPickerData' => $mapelPickerData,
+            'tingkatGroups' => $tingkatGroups,
+            'matrixDays' => $matrix['days'],
+            'conflictKeys' => $matrix['conflict_keys'],
+            'conflictCount' => $matrix['conflict_count'],
+            'guruPengajarList' => $guruPengajarList,
+            'pickerItems' => $pickerItems,
+            'schoolProfile' => $schoolProfile,
+            'tahunAjaranAktif' => $tahunAjaranAktif,
         ]);
     }
 
@@ -134,6 +176,7 @@ class JadwalPelajaranController extends Controller
             'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
             'jam_pelajaran_id' => ['required', 'integer', 'exists:jam_pelajaran,id'],
             'mata_pelajaran_id' => ['nullable', 'integer', 'exists:mata_pelajaran,id'],
+            'guru_pengajar_id' => ['nullable', 'integer', 'exists:guru_pengajar,id'],
             'tingkat_id' => ['nullable', 'string', 'max:20'],
         ], [
             'hari.required' => 'Hari wajib dipilih.',
@@ -176,7 +219,13 @@ class JadwalPelajaranController extends Controller
             'tingkat_id' => filled($validated['tingkat_id'] ?? null) ? $validated['tingkat_id'] : null,
         ], fn ($value) => filled($value));
 
-        if (empty($validated['mata_pelajaran_id'])) {
+        $guruPengajar = ! empty($validated['guru_pengajar_id'])
+            ? GuruPengajar::query()->with(['guru:id,nama_lengkap,gelar', 'mataPelajaran:id,kode_pelajaran,nama_mata_pelajaran'])->find($validated['guru_pengajar_id'])
+            : null;
+
+        $mataPelajaranId = $guruPengajar?->mata_pelajaran_id ?? ($validated['mata_pelajaran_id'] ?? null);
+
+        if (empty($mataPelajaranId)) {
             JadwalPelajaran::query()
                 ->where('hari', $validated['hari'])
                 ->where('kelas_id', $validated['kelas_id'])
@@ -188,6 +237,7 @@ class JadwalPelajaranController extends Controller
             if ($request->expectsJson()) {
                 return response()->json([
                     'message' => $message,
+                    'cell' => null,
                     'mata_pelajaran' => null,
                 ]);
             }
@@ -197,33 +247,58 @@ class JadwalPelajaranController extends Controller
                 ->with('toast_success', $message);
         }
 
-        JadwalPelajaran::query()->updateOrCreate(
+        $entry = JadwalPelajaran::query()->updateOrCreate(
             [
                 'hari' => $validated['hari'],
                 'kelas_id' => $validated['kelas_id'],
                 'jam_pelajaran_id' => $validated['jam_pelajaran_id'],
             ],
             [
-                'mata_pelajaran_id' => $validated['mata_pelajaran_id'],
+                'mata_pelajaran_id' => $mataPelajaranId,
+                'guru_pengajar_id' => $guruPengajar?->id,
             ]
         );
 
         $message = 'Jadwal pelajaran berhasil disimpan.';
 
         if ($request->expectsJson()) {
-            $mapel = MataPelajaran::query()
+            $mapel = $guruPengajar?->mataPelajaran ?? MataPelajaran::query()
                 ->with(['guru:id,nama_lengkap,gelar,nuptk,nip'])
-                ->find($validated['mata_pelajaran_id']);
+                ->find($mataPelajaranId);
+
+            $guru = $guruPengajar?->guru ?? $mapel?->guru;
+            $teacherKey = '';
+            if ($guruPengajar?->guru_id) {
+                $teacherKey = 'g-'.$guruPengajar->guru_id;
+            } elseif ($mapel?->guru_id) {
+                $teacherKey = 'g-'.$mapel->guru_id;
+            } elseif ($guruPengajar) {
+                $teacherKey = 'gp-'.$guruPengajar->id;
+            }
+
+            $displayCode = $guruPengajar?->kode_guru ?: ($mapel?->kode_pelajaran ?? '?');
 
             return response()->json([
                 'message' => $message,
+                'cell' => [
+                    'id' => (int) $entry->id,
+                    'hari' => (string) $entry->hari,
+                    'jam_pelajaran_id' => (int) $entry->jam_pelajaran_id,
+                    'kelas_id' => (int) $entry->kelas_id,
+                    'guru_pengajar_id' => $guruPengajar?->id ? (int) $guruPengajar->id : null,
+                    'mata_pelajaran_id' => $mapel?->id ? (int) $mapel->id : null,
+                    'kode_guru' => (string) ($guruPengajar?->kode_guru ?? ''),
+                    'kode_mapel' => (string) ($mapel?->kode_pelajaran ?? ''),
+                    'nama_mapel' => (string) ($mapel?->nama_mata_pelajaran ?? ''),
+                    'nama_guru' => (string) ($guru?->nama_gelar ?? ''),
+                    'display_code' => (string) $displayCode,
+                    'teacher_key' => $teacherKey,
+                ],
                 'mata_pelajaran' => [
                     'id' => (int) $mapel->id,
                     'kode' => (string) ($mapel->kode_pelajaran ?? ''),
                     'nama' => (string) ($mapel->nama_mata_pelajaran ?? ''),
-                    'guru' => $mapel->guru?->nama_gelar ?? '',
-                    'nuptk' => (string) ($mapel->guru?->nuptk ?? ''),
-                    'nip' => (string) ($mapel->guru?->nip ?? ''),
+                    'guru' => $guru?->nama_gelar ?? '',
                 ],
             ]);
         }
@@ -295,32 +370,49 @@ class JadwalPelajaranController extends Controller
     }
 
     /**
-     * Download the timetable PDF for one day or all days.
+     * Download the colored timetable PDF matching the on-screen matrix layout.
      */
     public function exportPdf(Request $request): Response
     {
-        $semua = $request->boolean('semua');
-        $hari = $this->service->resolveHari($request->query('hari'));
+        $hariParam = strtolower(trim((string) $request->query('hari', '')));
+        $semua = $request->boolean('semua', $hariParam === '');
         $tingkatId = trim((string) $request->query('tingkat_id', ''));
         $kelasList = $this->service->kelasList($tingkatId);
-        $hariList = $semua ? JamPelajaran::HARI_ORDER : [$hari];
-        $days = $this->service->buildExportDays($hariList, $kelasList);
-        $labelHari = JamPelajaran::HARI_OPTIONS[$hari] ?? ucfirst($hari);
+        $tingkatGroups = $this->service->groupedKelasByTingkat($kelasList);
+
+        $hariList = $semua || ! in_array($hariParam, JamPelajaran::HARI_ORDER, true)
+            ? JamPelajaran::HARI_ORDER
+            : [$hariParam];
+
+        $matrix = $this->service->buildMatrixData($hariList, $kelasList);
+        $guruPengajarList = GuruPengajar::query()
+            ->with(['guru:id,nama_lengkap,gelar', 'mataPelajaran:id,kode_pelajaran,nama_mata_pelajaran'])
+            ->orderByRaw('LENGTH(kode_guru), kode_guru')
+            ->get();
+
+        $schoolProfile = SchoolProfile::current();
+        $tahunAjaranAktif = TahunAjaran::query()->where('is_active', true)->first();
+
+        $judul = $semua
+            ? 'Jadwal Proses Belajar Mengajar'
+            : 'Jadwal Pelajaran Hari '.(JamPelajaran::HARI_OPTIONS[$hariParam] ?? ucfirst($hariParam));
 
         $pdf = PDF::loadView('admin.jadwal-pelajaran.pdf', [
-            'days' => $days,
+            'days' => $matrix['days'],
+            'conflictKeys' => $matrix['conflict_keys'],
             'kelasList' => $kelasList,
-            'judul' => $semua
-                ? 'Jadwal Pelajaran Semua Hari'
-                : 'Jadwal Pelajaran Hari '.$labelHari,
-            'hariAktif' => $labelHari,
+            'tingkatGroups' => $tingkatGroups,
+            'guruPengajarList' => $guruPengajarList,
+            'schoolProfile' => $schoolProfile,
+            'tahunAjaranAktif' => $tahunAjaranAktif,
+            'judul' => $judul,
         ])->setPaper('a4', 'landscape');
 
         $filename = $semua
             ? 'jadwal-pelajaran-semua-hari-'.now()->format('Ymd-His').'.pdf'
-            : 'jadwal-pelajaran-'.$hari.'-'.now()->format('Ymd-His').'.pdf';
+            : 'jadwal-pelajaran-'.$hariParam.'-'.now()->format('Ymd-His').'.pdf';
 
-        return $pdf->download($filename);
+        return $pdf->stream($filename);
     }
 
     /**

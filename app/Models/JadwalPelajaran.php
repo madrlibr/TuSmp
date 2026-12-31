@@ -24,6 +24,7 @@ class JadwalPelajaran extends Model
         'kelas_id',
         'jam_pelajaran_id',
         'mata_pelajaran_id',
+        'guru_pengajar_id',
     ];
 
     /**
@@ -37,6 +38,7 @@ class JadwalPelajaran extends Model
             'kelas_id' => 'integer',
             'jam_pelajaran_id' => 'integer',
             'mata_pelajaran_id' => 'integer',
+            'guru_pengajar_id' => 'integer',
         ];
     }
 
@@ -62,6 +64,14 @@ class JadwalPelajaran extends Model
     public function mataPelajaran(): BelongsTo
     {
         return $this->belongsTo(MataPelajaran::class, 'mata_pelajaran_id');
+    }
+
+    /**
+     * Get the assigned teacher mapping (kode guru) for this timetable cell.
+     */
+    public function guruPengajar(): BelongsTo
+    {
+        return $this->belongsTo(GuruPengajar::class, 'guru_pengajar_id');
     }
 
     /**

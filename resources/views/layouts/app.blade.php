@@ -379,12 +379,13 @@
                             $bisaWaliKelas = $tuUser->canAksesModul('wali_kelas', 'view');
                             $bisaTingkat = $tuUser->canAksesModul('tingkat', 'view');
                             $bisaMapel = $tuUser->canAksesModul('mata_pelajaran', 'view');
+                            $bisaGuruPengajar = $tuUser->canAksesModul('guru_pengajar', 'view');
                             $bisaJamPelajaran = $tuUser->canAksesModul('jam_pelajaran', 'view');
                             $bisaJadwalPelajaran = $tuUser->canAksesModul('jadwal_pelajaran', 'view');
                             $bisaCetakKartu = $tuUser->canAksesModul('cetak_kartu', 'view');
                             $bisaNaikKelas = $tuUser->canAksesModul('naik_kelas', 'view');
                             $bisaAlumni = $tuUser->canAksesModul('alumni', 'view');
-                            $bisaAkademikSiswa = $bisaStudents || $bisaKelas || $bisaWaliKelas || $bisaTingkat || $bisaMapel || $bisaJamPelajaran || $bisaJadwalPelajaran || $bisaCetakKartu || $bisaNaikKelas || $bisaAlumni;
+                            $bisaAkademikSiswa = $bisaStudents || $bisaKelas || $bisaWaliKelas || $bisaTingkat || $bisaMapel || $bisaGuruPengajar || $bisaJamPelajaran || $bisaJadwalPelajaran || $bisaCetakKartu || $bisaNaikKelas || $bisaAlumni;
 
                             $bisaScan = $tuUser->canAksesModul('absensi_scan', 'view');
                             $bisaManual = $tuUser->canAksesModul('absensi_manual', 'view');
@@ -836,6 +837,19 @@
                                     >
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /></svg>
                                         <span class="truncate">Mata Pelajaran</span>
+                                    </a>
+                                </li>
+                                @endif
+
+                                @if ($bisaGuruPengajar)
+                                <li>
+                                    <a
+                                        href="{{ route('admin.guru-pengajar.index') }}"
+                                        @if (request()->routeIs('admin.guru-pengajar.*')) aria-current="page" @endif
+                                        class="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-blue-100 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-blue-800 aria-[current=page]:shadow-xs lg:h-9"
+                                    >
+                                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></svg>
+                                        <span class="truncate">Guru Pengajar</span>
                                     </a>
                                 </li>
                                 @endif
