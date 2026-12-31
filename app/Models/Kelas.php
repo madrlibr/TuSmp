@@ -91,4 +91,12 @@ class Kelas extends Model
     {
         return $this->hasMany(Student::class, 'kelas_id');
     }
+
+    /**
+     * Get the wali kelas assignments for this kelas.
+     */
+    public function waliKelas(): HasMany
+    {
+        return $this->hasMany(WaliKelas::class, 'kelas_id');
+    }
 }
